@@ -125,7 +125,7 @@ For each contact in the ERP `Contact` table, the integration will:
 ### A. Base Address Payload (From Address Table)
 
 | ERP Field                       | Magento Field         | Notes/Transformation        |
-|---------------------------------|------------------------|------------------------------|
+|--------------------------------|------------------------|------------------------------|
 | `AddressFields_Address1`       | `Street Address[0]`    | Direct mapping               |
 | `AddressFields_Address2`       | `Street Address[1]`    | Direct mapping               |
 | `AddressFields_Address3`       | `Street Address[2]`    | Direct mapping               |
@@ -141,21 +141,20 @@ For each contact in the ERP `Contact` table, the integration will:
 
 4. For each matching contact, create a **copy of the base address payload** and enrich it with customer-related fields, based on `AssociatedCustomerId`.
 
-### B. Enriched Fields (From Customer Table via AssociatedCustomerId)
+### B. Enriched Fields (From **Contact** and **Customer** Tables via `AssociatedCustomerId`)
 
-| ERP Field (via AssociatedCustomerId)   | Magento Field          | Notes/Transformation                  |
-|----------------------------------------|-------------------------|----------------------------------------|
-| `AssociatedCustomerId`                 | `Name Prefix`           | Lookup ERP `Customer.NamePrefix`              |
-| `AssociatedCustomerId`                 | `Last Name`             | Lookup ERP `Customer.LastName`                |
-| `AssociatedCustomerId`                 | `First Name`            | Lookup ERP `Customer.FirstName`               |
-| `AssociatedCustomerId`                 | `Name Suffix`           | Lookup ERP `Customer.NameSuffix`              |
-| `AssociatedCustomerId`                 | `Middle Name/Initial`   | Lookup ERP `Customer.MiddleName`              |
-| `AssociatedCustomerId`                 | `Company`               | Lookup ERP `Customer.Name`                    |
-| `AssociatedCustomerId`                 | `Phone Number`          | Lookup ERP `Customer.Phone`                   |
-| `AssociatedCustomerId`                 | `VAT Number`            | Lookup ERP `Customer.IntracommunityVATNumber`|
-| `AssociatedCustomerId`                 | `Email Contact`         | Lookup ERP `Customer.Email`                   |
+| ERP Field (via `AssociatedCustomerId`) | Magento Field   | Notes/Transformation                              |
+|----------------------------------------|------------------|----------------------------------------------------|
+| `AssociatedCustomerId`                 | `Name Prefix`    | Lookup **Contact.ContactFields_Civility**         |
+| `AssociatedCustomerId`                 | `Last Name`      | Lookup **Contact.ContactFields_Name**             |
+| `AssociatedCustomerId`                 | `First Name`     | Lookup **Contact.ContactFields_FirstName**        |
+| `AssociatedCustomerId`                 | `Company`        | Lookup **Customer.Name**                          |
+| `AssociatedCustomerId`                 | `Phone Number`   | Lookup **Contact.ContactFields_Phone**            |
+| `AssociatedCustomerId`                 | `VAT Number`     | Lookup **Customer.IntracommunityVATNumber**       |
+| `AssociatedCustomerId`                 | `Email Contact`  | Lookup **Contact.ContactFields_Email**            |
 
-5. The number of address payloads generated for each address equals the number of matching contacts.
+- **Note:** Each **Address** will generate **as many payloads as there are matching Contacts** with the same `AssociatedCustomerId`.
+
 
 ---
 
