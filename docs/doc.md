@@ -33,7 +33,7 @@ For each contact in the ERP `Contact` table, the integration will:
 
 | ERP Field                   | Magento Field     | Notes/Transformation                                      |
 |-----------------------------|--------------------|------------------------------------------------------------|
-| `sysCreatedDate`           | `Customer Since`   | Use the smaller date between existing Customer Since (if present) and ERP sysCreatedDate            |
+| `sysCreatedDate`           | `Customer Since`   | Use the smaller date between existing Customer Since (if present) and ERP sysCreatedDate |
 | `ContactFields_Civility`   | `Gender`           | Infer from civility (e.g., Mr. → Male, Ms. → Female)       |
 | `ContactFields_Civility`   | `Name Prefix`      | Direct mapping                                             |
 | `ContactFields_Name`       | `Last Name`        | Direct mapping                                             |
@@ -61,7 +61,7 @@ For each contact in the ERP `Contact` table, the integration will:
 | `AddressFields_ZipCode`        | `Postal Code`          | Direct mapping                                             |
 | `AddressFields_City`           | `City`                 | Direct mapping                                             |
 | `AddressFields_State`          | `State/Province`       | Direct mapping                                             |
-| `AddressFields_CountryIsoCode` | `Country`              | Direct code                                           |
+| `AddressFields_CountryIsoCode` | `Country`              | Direct mapping                                             |
 | `AssociatedCustomerId`         | `Company`              | Lookup ERP `Customer.Name`                                 |
 | `AssociatedCustomerId`         | `VAT Number`           | Lookup ERP `Customer.IntracommunityVATNumber`              |
 
@@ -84,7 +84,7 @@ For each contact in the ERP `Contact` table, the integration will:
 | `OtherAddressFields_ZipCode`        | `Postal Code`          | Direct mapping                                             |
 | `OtherAddressFields_City`           | `City`                 | Direct mapping                                             |
 | `OtherAddressFields_State`          | `State/Province`       | Direct mapping                                             |
-| `OtherAddressFields_CountryIsoCode` | `Country`              | Direct code                                           |
+| `OtherAddressFields_CountryIsoCode` | `Country`              | Direct mapping                                             |
 | `AssociatedCustomerId`              | `Company`              | Lookup ERP `Customer.Name`                                 |
 | `AssociatedCustomerId`              | `VAT Number`           | Lookup ERP `Customer.IntracommunityVATNumber`              |
 
@@ -115,6 +115,60 @@ For each contact in the ERP `Contact` table, the integration will:
   If any of these fields are missing or empty, **skip creation or update** for that address payload.
 
 - **Note:** Logic to determine **unique identifier** between ERP Address and Magento Address is still pending.  
-  _(e.g., hash of address fields or external_id.)_
+---
+
+## Step 4: Process ERP Addresses
+
+1. Loop through all entries in the ERP `Address` table.
+2. For each address, generate a **Base Address Payload** using the following mappings:
+
+### A. Base Address Payload (From Address Table)
+
+| ERP Field                       | Magento Field         | Notes/Transformation        |
+|---------------------------------|------------------------|------------------------------|
+| `AddressFields_Address1`       | `Street Address[0]`    | Direct mapping               |
+| `AddressFields_Address2`       | `Street Address[1]`    | Direct mapping               |
+| `AddressFields_Address3`       | `Street Address[2]`    | Direct mapping               |
+| `AddressFields_Address4`       | `Street Address[3]`    | Direct mapping               |
+| `AddressFields_ZipCode`        | `Postal Code`          | Direct mapping               |
+| `AddressFields_City`           | `City`                 | Direct mapping               |
+| `AddressFields_State`          | `State/Province`       | Direct mapping               |
+| `AddressFields_CountryIsoCode` | `Country`              | Direct mapping               |
+| `IsMainInvoicing`              | `Default Billing`      | Direct mapping               |
+| `IsMainDelivery`               | `Default Shipping`     | Direct mapping               |
+
+3. For each `Address`, find all `Contact` rows where `Contact.AssociatedCustomerId == Address.AssociatedCustomerId`.
+
+4. For each matching contact, create a **copy of the base address payload** and enrich it with customer-related fields, based on `AssociatedCustomerId`.
+
+### B. Enriched Fields (From Customer Table via AssociatedCustomerId)
+
+| ERP Field (via AssociatedCustomerId)   | Magento Field          | Notes/Transformation                  |
+|----------------------------------------|-------------------------|----------------------------------------|
+| `AssociatedCustomerId`                 | `Name Prefix`           | Lookup ERP `Customer.NamePrefix`              |
+| `AssociatedCustomerId`                 | `Last Name`             | Lookup ERP `Customer.LastName`                |
+| `AssociatedCustomerId`                 | `First Name`            | Lookup ERP `Customer.FirstName`               |
+| `AssociatedCustomerId`                 | `Name Suffix`           | Lookup ERP `Customer.NameSuffix`              |
+| `AssociatedCustomerId`                 | `Middle Name/Initial`   | Lookup ERP `Customer.MiddleName`              |
+| `AssociatedCustomerId`                 | `Company`               | Lookup ERP `Customer.Name`                    |
+| `AssociatedCustomerId`                 | `Phone Number`          | Lookup ERP `Customer.Phone`                   |
+| `AssociatedCustomerId`                 | `VAT Number`            | Lookup ERP `Customer.IntracommunityVATNumber`|
+| `AssociatedCustomerId`                 | `Email Contact`         | Lookup ERP `Customer.Email`                   |
+
+5. The number of address payloads generated for each address equals the number of matching contacts.
 
 ---
+
+## Step 5: Send Address Payloads to Magento
+
+- **Prerequisite:** Magento `customerID` obtained from Step 2 for each corresponding contact.
+- **API:** `POST` or `PUT` to `/V1/addresses/{customerID}`
+- **Payloads:** All generated address payloads from Step 4
+
+- **Condition:**  
+  Send an address payload **only if** the following fields are present:
+  - `AddressFields_Address1`
+  - `AddressFields_City`
+  - `AddressFields_CountryIsoCode`
+
+- **Note:** Logic to determine **unique identifier** between ERP Address and Magento Address is still pending.
