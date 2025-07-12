@@ -109,7 +109,7 @@ For each contact in the ERP `Contact` table, the integration will:
 
 - **Condition:**  
   Send address payload **only if all three fields** are filled:
-  - `Address1`
+  - `Street Address[0]`
   - `City`
   - `Country`  
   If any of these fields are missing or empty, **skip creation or update** for that address payload.
@@ -166,8 +166,8 @@ For each contact in the ERP `Contact` table, the integration will:
 
 - **Condition:**  
   Send an address payload **only if** the following fields are present:
-  - `AddressFields_Address1`
-  - `AddressFields_City`
-  - `AddressFields_CountryIsoCode`
+  - `Street Address[0]`
+  - `City`
+  - `Country`
 
 - **Note:** Logic to determine **unique identifier** between ERP Address and Magento Address is still pending.
