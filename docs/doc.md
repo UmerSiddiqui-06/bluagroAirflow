@@ -187,7 +187,7 @@ This document outlines the process of synchronizing data from the ERP system to 
 | `MainInvoicingContact_Email`       | `company_email`       | Direct mapping                                                                                          |
 | `SubFamilyId`                      | `customer_group_id`   | Use `auxillaryData[SubFamilyId]` to retrieve Classification Group ID                                    |
 | `IntracommunityVATNumber`          | `vat_id`              | Direct mapping                                                                                          |
-
+| `SIREN`                            | `extension_attributes.amcompany_custom_attributes._1747233074347_347`| Add `SIREN` under `extension_attributes.amcompany_custom_attributes` as a JSON-encoded string           |
 ---
 
 ## Step 7: Send Company Payloads to Magento
