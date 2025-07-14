@@ -51,7 +51,6 @@ For each contact in the ERP `Contact` table, the integration will:
 
 | ERP Field                   | Payload Field     | Notes/Transformation                                      |
 |-----------------------------|--------------------|------------------------------------------------------------|
-| `sysCreatedDate`           | `Customer Since`   | Use the smaller date between existing Customer Since (if present) and ERP sysCreatedDate |
 | `ContactFields_Civility`   | `gender`           | Infer from civility:<br>• Male → `1`<br>• Female → `2`<br>• Not set / Unknown → `0` or leave it out |
 | `ContactFields_Civility`   | `prefix`           | Direct mapping                                             |
 | `ContactFields_Name`       | `lastname`         | Direct mapping                                             |
