@@ -15,6 +15,14 @@ This document outlines the process of synchronizing data from the ERP system to 
 
 ---
 
+## Step 0: Sync CustomerSubFamily to Classification Group
+
+- **Action:** Sync ERP `CustomerSubFamily` records to Magento `Classification Group` entities.
+- **Status:** _In progress_  
+  _(Detailed mapping and logic to be defined.)_
+
+---
+
 ## Step 1: Process ERP Contacts
 
 For each contact in the ERP `Contact` table, the integration will:
@@ -115,6 +123,7 @@ For each contact in the ERP `Contact` table, the integration will:
   If any of these fields are missing or empty, **skip creation or update** for that address payload.
 
 - **Note:** Logic to determine **unique identifier** between ERP Address and Magento Address is still pending.  
+
 ---
 
 ## Step 4: Process ERP Addresses
@@ -154,7 +163,6 @@ For each contact in the ERP `Contact` table, the integration will:
 | `AssociatedCustomerId`                 | `Email Contact`  | Lookup **Contact.ContactFields_Email**            |
 
 - **Note:** Each **Address** will generate **as many payloads as there are matching Contacts** with the same `AssociatedCustomerId`.
-
 
 ---
 
