@@ -43,18 +43,21 @@ This document outlines the process of synchronizing data from the ERP system to 
 
 ### A. Customer Payload Mapping
 
-| ERP Field                   | Payload Field     | Notes/Transformation                                      |
-|-----------------------------|--------------------|------------------------------------------------------------|
-| `ContactFields_Civility`   | `gender`           | Infer from civility:<br>• Male → `1`<br>• Female → `2`<br>• Not set / Unknown → `0` or leave it out           |
-| `ContactFields_Civility`   | `prefix`           | Direct mapping                                             |
-| `ContactFields_Name`       | `lastname`         | Direct mapping                                             |
-| `ContactFields_FirstName`  | `firstname`        | Direct mapping                                             |
-| `ContactFields_Fax`        | `fax`              | Direct mapping                                             |
-| `ContactFields_Email`      | `email`            | Direct mapping                                             |
-| `AssociatedCustomerId`     | `company`          | Lookup ERP `Customer.Name`                                 |
-| `AssociatedCustomerId`     | `group_id`         | If `isMainDelivery == true` in associated address:<br>1. Lookup `Customer.SubFamilyId`<br>2. Use `auxillaryData[SubFamilyId]` to get `group_id` |
-| `AssociatedCustomerId`     | `Modalité de paiement` | Lookup `Customer.SettlementModeId`                     |
-| `AssociatedCustomerId`     | `Franco de port`   | Lookup `Customer.xx_Seuil_frais_de_port_gratuit_web`      |
+| ERP Field                   | Payload Field                                 | Notes/Transformation                                                                                                     |
+|-----------------------------|-----------------------------------------------|--------------------------------------------------------------------------------------------------------------------------|
+| `ContactFields_Civility`   | `gender`                                      | Infer from civility:<br>• Male → `1`<br>• Female → `2`<br>• Not set / Unknown → `0` or leave it out                     |
+| `ContactFields_Civility`   | `prefix`                                      | Direct mapping                                                                                                           |
+| `ContactFields_Name`       | `lastname`                                    | Direct mapping                                                                                                           |
+| `ContactFields_FirstName`  | `firstname`                                   | Direct mapping                                                                                                           |
+| `ContactFields_Fax`        | `fax`                                         | Direct mapping                                                                                                           |
+| `ContactFields_Email`      | `email`                                       | Direct mapping                                                                                                           |
+| `AssociatedCustomerId`     | `company`                                     | Lookup ERP `Customer.Name`                                                                                               |
+| `AssociatedCustomerId`     | `group_id`                                    | If `isMainDelivery == true` in associated address:<br>1. Lookup `Customer.SubFamilyId`<br>2. Use `auxillaryData[SubFamilyId]` to get `group_id` |
+| `AssociatedCustomerId`     | `custom_attributes[].modalite_paiement`       | Lookup `Customer.SettlementModeId`<br>Set as `{ "attribute_code": "modalite_paiement", "value": ... }`                  |
+| `AssociatedCustomerId`     | `custom_attributes[].franco_port`             | Lookup `Customer.xx_Seuil_frais_de_port_gratuit_web`<br>Set as `{ "attribute_code": "franco_port", "value": ... }`       |
+| `AssociatedCustomerId`     | `custom_attributes[].company_name`            | Lookup `Customer.Name`<br>Set as `{ "attribute_code": "company_name", "value": ... }`                                    |
+
+
 
 ### B. Address Payload 1 (Primary Address)
 
