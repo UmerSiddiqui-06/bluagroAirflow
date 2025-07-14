@@ -21,9 +21,8 @@ This document outlines the process of synchronizing data from the ERP system to 
 
 - **Behavior:**
   - On **create/update**, the Magento API returns the **full Classification Group object**, including the generated or updated `id`.
-  - Store a mapping of:
-    - `CustomerSubFamily.id` → `Classification Group.id`  
-    in an auxiliary structure called `auxillaryData`.
+  - Store the following mappings in an auxiliary structure called `auxillaryData`:
+    - `CustomerSubFamily.id` → `Classification Group.id`
 
 - **Purpose:**  
   This mapping will be reused during contact/customer creation to associate Magento Customers with the correct Classification Group.
@@ -42,7 +41,6 @@ For each contact in the ERP `Contact` table, the integration will:
    - **Customer Payload** (Magento Customer)
    - **Address Payload 1** (Primary Address)
    - **Address Payload 2** (Secondary/Other Address)
-
 ---
 
 ## Field Mapping and Payload Construction
@@ -61,6 +59,7 @@ For each contact in the ERP `Contact` table, the integration will:
 | `AssociatedCustomerId`     | `group_id`         | **Set only if** `IsMainDelivery` is `true` in any associated address for the contact.<br>Steps:<br>1. Find `Customer` where `Customer.Id == Contact.AssociatedCustomerId`<br>2. Get `Customer.SubFamilyId`<br>3. Lookup `Classification Group.id` using `auxillaryData[Customer.SubFamilyId]`<br>4. Set `group_id = Classification Group.id` |
 | `AssociatedCustomerId`               | `Modalité de paiement`     | Lookup ERP `Customer.SettlementModeId`   |
 | `AssociatedCustomerId`               | `Franco de port`           | Lookup ERP <br>`Customer.xx_Seuil_frais_de_port_gratuit_web`|
+
 ---
 
 ### B. Address Payload 1 (Primary Address)
@@ -104,7 +103,7 @@ For each contact in the ERP `Contact` table, the integration will:
 | `OtherAddressFields_City`           | `City`                 | Direct mapping                                             |
 | `OtherAddressFields_State`          | `State/Province`       | Direct mapping                                             |
 | `OtherAddressFields_CountryIsoCode` | `Country`              | Direct mapping                                             |
-| `AssociatedCustomerId`              | `company_name`              | Lookup ERP `Customer.Name`                                 |
+| `AssociatedCustomerId`              | `company_name`         | Lookup ERP `Customer.Name`                                 |
 | `AssociatedCustomerId`              | `VAT Number`           | Lookup ERP `Customer.IntracommunityVATNumber`              |
 
 ---
@@ -113,6 +112,8 @@ For each contact in the ERP `Contact` table, the integration will:
 
 - **Action:** Create or update Magento customer.
 - **API:** `POST` or `PUT` to `/V1/customers/`
+- **Post-action:** Store in `auxillaryData`:
+  - `Contact.Id` → `Magento Customer.Id`
 - **Note:** Logic to determine **unique identifier** between ERP `Contact` and Magento `Customer` is pending.  
   _(e.g., based on email, external_id, or custom attribute.)_
 
