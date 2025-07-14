@@ -49,17 +49,17 @@ For each contact in the ERP `Contact` table, the integration will:
 
 ### A. Customer Payload
 
-| ERP Field                   | Magento Field     | Notes/Transformation                                      |
+| ERP Field                   | Payload Field     | Notes/Transformation                                      |
 |-----------------------------|--------------------|------------------------------------------------------------|
 | `sysCreatedDate`           | `Customer Since`   | Use the smaller date between existing Customer Since (if present) and ERP sysCreatedDate |
-| `ContactFields_Civility`   | `gender`           | Infer from civility (e.g., Mr. → Male, Ms. → Female)       |
-| `ContactFields_Civility`   | `prefix`      | Direct mapping                                             |
-| `ContactFields_Name`       | `lastname`        | Direct mapping                                             |
-| `ContactFields_FirstName`  | `firstname`       | Direct mapping                                             |
+| `ContactFields_Civility`   | `gender`           | Infer from civility:<br>• Male → `1`<br>• Female → `2`<br>• Not set / Unknown → `0` or leave it out |
+| `ContactFields_Civility`   | `prefix`           | Direct mapping                                             |
+| `ContactFields_Name`       | `lastname`         | Direct mapping                                             |
+| `ContactFields_FirstName`  | `firstname`        | Direct mapping                                             |
 | `ContactFields_Fax`        | `Fax`              | Direct mapping                                             |
 | `ContactFields_Email`      | `email`            | Direct mapping                                             |
 | `AssociatedCustomerId`     | `company`          | Lookup ERP `Customer.Name`                                 |
-| `AssociatedCustomerId`     | `group_id`         | **Set only if** `IsMainDelivery` is `true` in any associated address for the contact. <br>Steps: <br>1. Find `Customer` where `Customer.Id == Contact.AssociatedCustomerId` <br>2. Get `Customer.SubFamilyId` <br>3. Lookup `Classification Group.id` using `auxillaryData[Customer.SubFamilyId]` <br>4. Set `group_id = Classification Group.id` |
+| `AssociatedCustomerId`     | `group_id`         | **Set only if** `IsMainDelivery` is `true` in any associated address for the contact.<br>Steps:<br>1. Find `Customer` where `Customer.Id == Contact.AssociatedCustomerId`<br>2. Get `Customer.SubFamilyId`<br>3. Lookup `Classification Group.id` using `auxillaryData[Customer.SubFamilyId]`<br>4. Set `group_id = Classification Group.id` |
 
 ---
 
@@ -165,13 +165,13 @@ For each contact in the ERP `Contact` table, the integration will:
 
 | ERP Field (via `AssociatedCustomerId`) | Payload Field   | Notes/Transformation                              |
 |----------------------------------------|------------------|----------------------------------------------------|
-| `AssociatedCustomerId`                 | `Name Prefix`    | Lookup **Contact.ContactFields_Civility**         |
-| `AssociatedCustomerId`                 | `Last Name`      | Lookup **Contact.ContactFields_Name**             |
-| `AssociatedCustomerId`                 | `First Name`     | Lookup **Contact.ContactFields_FirstName**        |
-| `AssociatedCustomerId`                 | `Company`        | Lookup **Customer.Name**                          |
-| `AssociatedCustomerId`                 | `Phone Number`   | Lookup **Contact.ContactFields_Phone**            |
-| `AssociatedCustomerId`                 | `VAT Number`     | Lookup **Customer.IntracommunityVATNumber**       |
-| `AssociatedCustomerId`                 | `Email Contact`  | Lookup **Contact.ContactFields_Email**            |
+| `AssociatedCustomerId`                 | `Name Prefix`    | Lookup `Contact.ContactFields_Civility`         |
+| `AssociatedCustomerId`                 | `Last Name`      | Lookup `Contact.ContactFields_Name`             |
+| `AssociatedCustomerId`                 | `First Name`     | Lookup `Contact.ContactFields_FirstName`        |
+| `AssociatedCustomerId`                 | `Company`        | Lookup `Customer.Name`                          |
+| `AssociatedCustomerId`                 | `Phone Number`   | Lookup `Contact.ContactFields_Phone`            |
+| `AssociatedCustomerId`                 | `VAT Number`     | Lookup `Customer.IntracommunityVATNumber`       |
+| `AssociatedCustomerId`                 | `Email Contact`  | Lookup `Contact.ContactFields_Email`            |
 
 - **Note:** Each **Address** will generate **as many payloads as there are matching Contacts** with the same `AssociatedCustomerId`.
 
