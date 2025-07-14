@@ -103,7 +103,7 @@ For each contact in the ERP `Contact` table, the integration will:
 | `OtherAddressFields_City`           | `City`                 | Direct mapping                                             |
 | `OtherAddressFields_State`          | `State/Province`       | Direct mapping                                             |
 | `OtherAddressFields_CountryIsoCode` | `Country`              | Direct mapping                                             |
-| `AssociatedCustomerId`              | `Company`              | Lookup ERP `Customer.Name`                                 |
+| `AssociatedCustomerId`              | `company_name`              | Lookup ERP `Customer.Name`                                 |
 | `AssociatedCustomerId`              | `VAT Number`           | Lookup ERP `Customer.IntracommunityVATNumber`              |
 
 ---
