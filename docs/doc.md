@@ -49,7 +49,7 @@ This document outlines the process of synchronizing data from the ERP system to 
 | `ContactFields_Civility`   | `prefix`           | Direct mapping                                             |
 | `ContactFields_Name`       | `lastname`         | Direct mapping                                             |
 | `ContactFields_FirstName`  | `firstname`        | Direct mapping                                             |
-| `ContactFields_Fax`        | `Fax`              | Direct mapping                                             |
+| `ContactFields_Fax`        | `fax`              | Direct mapping                                             |
 | `ContactFields_Email`      | `email`            | Direct mapping                                             |
 | `AssociatedCustomerId`     | `company`          | Lookup ERP `Customer.Name`                                 |
 | `AssociatedCustomerId`     | `group_id`         | If `isMainDelivery == true` in associated address:<br>1. Lookup `Customer.SubFamilyId`<br>2. Use `auxillaryData[SubFamilyId]` to get `group_id` |
