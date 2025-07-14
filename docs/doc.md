@@ -20,174 +20,185 @@ This document outlines the process of synchronizing data from the ERP system to 
 - **Action:** Sync ERP `CustomerSubFamily` records to Magento `Classification Group` entities.
 
 - **Behavior:**
-  - On **create/update**, the Magento API returns the **full Classification Group object**, including the generated or updated `id`.
-  - Store the following mappings in an auxiliary structure called `auxillaryData`:
+  - On **create/update**, the Magento API returns the full `Classification Group` object including the generated or updated `id`.
+  - Store the following mappings in `auxillaryData`:
     - `CustomerSubFamily.id` → `Classification Group.id`
 
 - **Purpose:**  
-  This mapping will be reused during contact/customer creation to associate Magento Customers with the correct Classification Group.
-
-- **Status:** _In progress_  
-  _(Detailed field mappings and payload shape to be defined.)_
+  This mapping is reused during Contact/Customer creation to assign the correct Customer Group in Magento.
 
 ---
 
 ## Step 1: Process ERP Contacts
 
-For each contact in the ERP `Contact` table, the integration will:
+- **Action:**
+  1. Loop through all ERP `Contact` entries.
+  2. **Condition:**  
+     - **Skip** processing if the associated ERP `Customer` has `isCustomerAccount == false`.
 
-1. Loop through all ERP `Contact` entries.
-2. For each contact, generate three payloads:
-   - **Customer Payload** (Magento Customer)
-   - **Address Payload 1** (Primary Address)
-   - **Address Payload 2** (Secondary/Other Address)
----
+  3. For each **valid** contact (i.e. associated with a customer where `isCustomerAccount == true`), generate:
+     - **Customer Payload** (Magento Customer)
+     - **Address Payload 1** (Primary)
+     - **Address Payload 2** (Secondary)
 
-## Field Mapping and Payload Construction
-
-### A. Customer Payload
+### A. Customer Payload Mapping
 
 | ERP Field                   | Payload Field     | Notes/Transformation                                      |
 |-----------------------------|--------------------|------------------------------------------------------------|
-| `ContactFields_Civility`   | `gender`           | Infer from civility:<br>• Male → `1`<br>• Female → `2`<br>• Not set / Unknown → `0` or leave it out |
+| `ContactFields_Civility`   | `gender`           | Infer from civility:<br>• Male → `1`<br>• Female → `2`<br>• Not set / Unknown → `0` or leave it out           |
 | `ContactFields_Civility`   | `prefix`           | Direct mapping                                             |
 | `ContactFields_Name`       | `lastname`         | Direct mapping                                             |
 | `ContactFields_FirstName`  | `firstname`        | Direct mapping                                             |
 | `ContactFields_Fax`        | `Fax`              | Direct mapping                                             |
 | `ContactFields_Email`      | `email`            | Direct mapping                                             |
 | `AssociatedCustomerId`     | `company`          | Lookup ERP `Customer.Name`                                 |
-| `AssociatedCustomerId`     | `group_id`         | **Set only if** `IsMainDelivery` is `true` in any associated address for the contact.<br>Steps:<br>1. Find `Customer` where `Customer.Id == Contact.AssociatedCustomerId`<br>2. Get `Customer.SubFamilyId`<br>3. Lookup `Classification Group.id` using `auxillaryData[Customer.SubFamilyId]`<br>4. Set `group_id = Classification Group.id` |
-| `AssociatedCustomerId`               | `Modalité de paiement`     | Lookup ERP `Customer.SettlementModeId`   |
-| `AssociatedCustomerId`               | `Franco de port`           | Lookup ERP <br>`Customer.xx_Seuil_frais_de_port_gratuit_web`|
-
----
+| `AssociatedCustomerId`     | `group_id`         | If `isMainDelivery == true` in associated address:<br>1. Lookup `Customer.SubFamilyId`<br>2. Use `auxillaryData[SubFamilyId]` to get `group_id` |
+| `AssociatedCustomerId`     | `Modalité de paiement` | Lookup `Customer.SettlementModeId`                     |
+| `AssociatedCustomerId`     | `Franco de port`   | Lookup `Customer.xx_Seuil_frais_de_port_gratuit_web`      |
 
 ### B. Address Payload 1 (Primary Address)
 
-| ERP Field                       | Payload Field         | Notes/Transformation                                      |
-|---------------------------------|------------------------|------------------------------------------------------------|
-| `ContactFields_Civility`       | `Name Prefix`          | Direct mapping                                             |
-| `ContactFields_Name`           | `Last Name`            | Direct mapping                                             |
-| `ContactFields_FirstName`      | `First Name`           | Direct mapping                                             |
-| `ContactFields_Phone`          | `Phone Number`         | Direct mapping                                             |
-| `ContactFields_CellPhone`      | `Mobile Number`        | Direct mapping                                             |
-| `ContactFields_Email`          | `Email Contact`        | Direct mapping                                             |
-| `AddressFields_Address1`       | `Street Address[0]`    | Direct mapping                                             |
-| `AddressFields_Address2`       | `Street Address[1]`    | Direct mapping                                             |
-| `AddressFields_Address3`       | `Street Address[2]`    | Direct mapping                                             |
-| `AddressFields_Address4`       | `Street Address[3]`    | Direct mapping                                             |
-| `AddressFields_ZipCode`        | `Postal Code`          | Direct mapping                                             |
-| `AddressFields_City`           | `City`                 | Direct mapping                                             |
-| `AddressFields_State`          | `State/Province`       | Direct mapping                                             |
-| `AddressFields_CountryIsoCode` | `Country`              | Direct mapping                                             |
-| `AssociatedCustomerId`         | `Company`              | Lookup ERP `Customer.Name`                                 |
-| `AssociatedCustomerId`         | `VAT Number`           | Lookup ERP `Customer.IntracommunityVATNumber`              |
-
----
+| ERP Field                       | Payload Field         | Notes/Transformation          |
+|---------------------------------|------------------------|-------------------------------|
+| `ContactFields_Civility`       | `Name Prefix`          | Direct mapping                |
+| `ContactFields_Name`           | `Last Name`            | Direct mapping                |
+| `ContactFields_FirstName`      | `First Name`           | Direct mapping                |
+| `ContactFields_Phone`          | `Phone Number`         | Direct mapping                |
+| `ContactFields_CellPhone`      | `Mobile Number`        | Direct mapping                |
+| `ContactFields_Email`          | `Email Contact`        | Direct mapping                |
+| `AddressFields_Address1`       | `Street Address[0]`    | Direct mapping                |
+| `AddressFields_Address2`       | `Street Address[1]`    | Direct mapping                |
+| `AddressFields_Address3`       | `Street Address[2]`    | Direct mapping                |
+| `AddressFields_Address4`       | `Street Address[3]`    | Direct mapping                |
+| `AddressFields_ZipCode`        | `Postal Code`          | Direct mapping                |
+| `AddressFields_City`           | `City`                 | Direct mapping                |
+| `AddressFields_State`          | `State/Province`       | Direct mapping                |
+| `AddressFields_CountryIsoCode` | `Country`              | Direct mapping                |
+| `AssociatedCustomerId`         | `Company`              | Lookup ERP `Customer.Name`    |
+| `AssociatedCustomerId`         | `VAT Number`           | Lookup `Customer.IntracommunityVATNumber` |
 
 ### C. Address Payload 2 (Secondary Address)
 
-| ERP Field                            | Payload Field         | Notes/Transformation                                      |
-|--------------------------------------|------------------------|------------------------------------------------------------|
-| `ContactFields_Civility`            | `Name Prefix`          | Direct mapping                                             |
-| `ContactFields_Name`                | `Last Name`            | Direct mapping                                             |
-| `ContactFields_FirstName`           | `First Name`           | Direct mapping                                             |
-| `ContactFields_Phone`               | `Phone Number`         | Direct mapping                                             |
-| `ContactFields_CellPhone`           | `Mobile Number`        | Direct mapping                                             |
-| `ContactFields_Email`               | `Email Contact`        | Direct mapping                                             |
-| `OtherAddressFields_Address1`       | `Street Address[0]`    | Direct mapping                                             |
-| `OtherAddressFields_Address2`       | `Street Address[1]`    | Direct mapping                                             |
-| `OtherAddressFields_Address3`       | `Street Address[2]`    | Direct mapping                                             |
-| `OtherAddressFields_Address4`       | `Street Address[3]`    | Direct mapping                                             |
-| `OtherAddressFields_ZipCode`        | `Postal Code`          | Direct mapping                                             |
-| `OtherAddressFields_City`           | `City`                 | Direct mapping                                             |
-| `OtherAddressFields_State`          | `State/Province`       | Direct mapping                                             |
-| `OtherAddressFields_CountryIsoCode` | `Country`              | Direct mapping                                             |
-| `AssociatedCustomerId`              | `company_name`         | Lookup ERP `Customer.Name`                                 |
-| `AssociatedCustomerId`              | `VAT Number`           | Lookup ERP `Customer.IntracommunityVATNumber`              |
+| ERP Field                            | Payload Field         | Notes/Transformation           |
+|--------------------------------------|------------------------|--------------------------------|
+| `ContactFields_Civility`            | `Name Prefix`          | Direct mapping                 |
+| `ContactFields_Name`                | `Last Name`            | Direct mapping                 |
+| `ContactFields_FirstName`           | `First Name`           | Direct mapping                 |
+| `ContactFields_Phone`               | `Phone Number`         | Direct mapping                 |
+| `ContactFields_CellPhone`           | `Mobile Number`        | Direct mapping                 |
+| `ContactFields_Email`               | `Email Contact`        | Direct mapping                 |
+| `OtherAddressFields_Address1`       | `Street Address[0]`    | Direct mapping                 |
+| `OtherAddressFields_Address2`       | `Street Address[1]`    | Direct mapping                 |
+| `OtherAddressFields_Address3`       | `Street Address[2]`    | Direct mapping                 |
+| `OtherAddressFields_Address4`       | `Street Address[3]`    | Direct mapping                 |
+| `OtherAddressFields_ZipCode`        | `Postal Code`          | Direct mapping                 |
+| `OtherAddressFields_City`           | `City`                 | Direct mapping                 |
+| `OtherAddressFields_State`          | `State/Province`       | Direct mapping                 |
+| `OtherAddressFields_CountryIsoCode` | `Country`              | Direct mapping                 |
+| `AssociatedCustomerId`              | `company_name`         | Lookup `Customer.Name`         |
+| `AssociatedCustomerId`              | `VAT Number`           | Lookup `Customer.IntracommunityVATNumber` |
 
 ---
 
 ## Step 2: Send Customer Payload to Magento
 
-- **Action:** Create or update Magento customer.
 - **API:** `POST` or `PUT` to `/V1/customers/`
 - **Post-action:** Store in `auxillaryData`:
-  - `Contact.Id` → `Magento Customer.Id`
+-  - `Contact.Id` → `Magento Customer.Id`
 - **Note:** Logic to determine **unique identifier** between ERP `Contact` and Magento `Customer` is pending.  
-  _(e.g., based on email, external_id, or custom attribute.)_
+-  _(e.g., based on email, external_id, or custom attribute.)_
 
 ---
 
 ## Step 3: Send Address Payloads to Magento
 
-- **Prerequisite:** Magento `customerID` obtained from Step 2.
 - **API:** `POST` or `PUT` to `/V1/addresses/{customerID}`
-- **Payloads:**
-  - Address Payload 1 (Primary)
-  - Address Payload 2 (Secondary)
-
-- **Condition:**  
-  Send address payload **only if all three fields** are filled:
-  - `Street Address[0]`
-  - `City`
-  - `Country`  
-  If any of these fields are missing or empty, **skip creation or update** for that address payload.
-
-- **Note:** Logic to determine **unique identifier** between ERP Address and Magento Address is still pending.  
+- **Condition:** Only send payloads where:
+  - `Street Address[0]`, `City`, and `Country` are present.
+- **Note:** Unique matching logic for Magento Address is pending.
 
 ---
 
 ## Step 4: Process ERP Addresses
 
-1. Loop through all entries in the ERP `Address` table.
-2. For each address, generate a **Base Address Payload** using the following mappings:
+1. Loop through `Address` table.
+2. For each address, build a **Base Address Payload**:
 
-### A. Base Address Payload (From Address Table)
+### A. Base Address Payload Mapping
 
-| ERP Field                       | Payload Field         | Notes/Transformation        |
-|--------------------------------|------------------------|------------------------------|
-| `AddressFields_Address1`       | `Street Address[0]`    | Direct mapping               |
-| `AddressFields_Address2`       | `Street Address[1]`    | Direct mapping               |
-| `AddressFields_Address3`       | `Street Address[2]`    | Direct mapping               |
-| `AddressFields_Address4`       | `Street Address[3]`    | Direct mapping               |
-| `AddressFields_ZipCode`        | `Postal Code`          | Direct mapping               |
-| `AddressFields_City`           | `City`                 | Direct mapping               |
-| `AddressFields_State`          | `State/Province`       | Direct mapping               |
-| `AddressFields_CountryIsoCode` | `Country`              | Direct mapping               |
-| `IsMainInvoicing`              | `Default Billing`      | Direct mapping               |
-| `IsMainDelivery`               | `Default Shipping`     | Direct mapping               |
+| ERP Field                       | Payload Field         | Notes/Transformation      |
+|--------------------------------|------------------------|----------------------------|
+| `AddressFields_Address1`       | `Street Address[0]`    | Direct mapping             |
+| `AddressFields_Address2`       | `Street Address[1]`    | Direct mapping             |
+| `AddressFields_Address3`       | `Street Address[2]`    | Direct mapping             |
+| `AddressFields_Address4`       | `Street Address[3]`    | Direct mapping             |
+| `AddressFields_ZipCode`        | `Postal Code`          | Direct mapping             |
+| `AddressFields_City`           | `City`                 | Direct mapping             |
+| `AddressFields_State`          | `State/Province`       | Direct mapping             |
+| `AddressFields_CountryIsoCode` | `Country`              | Direct mapping             |
+| `IsMainInvoicing`              | `Default Billing`      | Direct mapping             |
+| `IsMainDelivery`               | `Default Shipping`     | Direct mapping             |
 
-3. For each `Address`, find all `Contact` rows where `Contact.AssociatedCustomerId == Address.AssociatedCustomerId`.
+3. For each address, find matching contacts via `AssociatedCustomerId`.
+4. Enrich each payload with the following fields:
 
-4. For each matching contact, create a **copy of the base address payload** and enrich it with customer-related fields, based on `AssociatedCustomerId`.
+### B. Enriched Fields via Associated Contact
 
-### B. Enriched Fields (From **Contact** and **Customer** Tables via `AssociatedCustomerId`)
-
-| ERP Field (via `AssociatedCustomerId`) | Payload Field   | Notes/Transformation                              |
-|----------------------------------------|------------------|----------------------------------------------------|
-| `AssociatedCustomerId`                 | `Name Prefix`    | Lookup `Contact.ContactFields_Civility`         |
-| `AssociatedCustomerId`                 | `Last Name`      | Lookup `Contact.ContactFields_Name`             |
-| `AssociatedCustomerId`                 | `First Name`     | Lookup `Contact.ContactFields_FirstName`        |
-| `AssociatedCustomerId`                 | `Company`        | Lookup `Customer.Name`                          |
-| `AssociatedCustomerId`                 | `Phone Number`   | Lookup `Contact.ContactFields_Phone`            |
-| `AssociatedCustomerId`                 | `VAT Number`     | Lookup `Customer.IntracommunityVATNumber`       |
-| `AssociatedCustomerId`                 | `Email Contact`  | Lookup `Contact.ContactFields_Email`            |
-
-- **Note:** Each **Address** will generate **as many payloads as there are matching Contacts** with the same `AssociatedCustomerId`.
+| ERP Field Source                 | Payload Field     | Notes                             |
+|----------------------------------|--------------------|------------------------------------|
+| `Contact.ContactFields_Civility` | `Name Prefix`      | From contact                       |
+| `Contact.ContactFields_Name`     | `Last Name`        | From contact                       |
+| `Contact.ContactFields_FirstName`| `First Name`       | From contact                       |
+| `Contact.ContactFields_Phone`    | `Phone Number`     | From contact                       |
+| `Contact.ContactFields_Email`    | `Email Contact`    | From contact                       |
+| `Customer.Name`                  | `Company`          | From associated customer           |
+| `Customer.IntracommunityVATNumber`| `VAT Number`     | From associated customer           |
 
 ---
 
 ## Step 5: Send Address Payloads to Magento
 
-- **Prerequisite:** Magento `customerID` obtained from Step 2 for each corresponding contact.
 - **API:** `POST` or `PUT` to `/V1/addresses/{customerID}`
-- **Payloads:** All generated address payloads from Step 4
+- **Condition:** `Street Address[0]`, `City`, and `Country` must be present.
+- **Note:** Address deduplication or ID matching logic still pending.
 
-- **Condition:**  
-  Send an address payload **only if** the following fields are present:
-  - `Street Address[0]`
-  - `City`
-  - `Country`
+---
 
-- **Note:** Logic to determine **unique identifier** between ERP Address and Magento Address is still pending.
+## Step 6: Process ERP Customers
+
+- **Action:** Generate and send Magento Company Payloads from ERP Customers.
+
+### A. Company Payload Mapping
+
+| ERP Field                          | Payload Field        | Notes/Transformation                                                                                   |
+|------------------------------------|-----------------------|----------------------------------------------------------------------------------------------------------|
+| `Id`                               | `super_user_id`       | Lookup `Contact.Id` where `IsMainDelivery == true`, then `auxillaryData[Contact.Id]`                    |
+| `Name`                             | `company_name`        | Direct mapping                                                                                          |
+| `Name`                             | `legal_name`          | Direct mapping                                                                                          |
+| `MainInvoicingAddress_Address1`    | `street[0]`           | Direct mapping                                                                                          |
+| `MainInvoicingAddress_Address2`    | `street[1]`           | Direct mapping                                                                                          |
+| `MainInvoicingAddress_Address3`    | `street[2]`           | Direct mapping                                                                                          |
+| `MainInvoicingAddress_Address4`    | `street[3]`           | Direct mapping                                                                                          |
+| `MainInvoicingAddress_ZipCode`     | `postcode`            | Direct mapping                                                                                          |
+| `MainInvoicingAddress_City`        | `city`                | Direct mapping                                                                                          |
+| `MainInvoicingAddress_State`       | `state`               | Direct mapping                                                                                          |
+| `MainInvoicingAddress_CountryIsoCode` | `country_id`      | Direct mapping                                                                                          |
+| `MainInvoicingContact_Phone`       | `telephone`           | Direct mapping                                                                                          |
+| `MainInvoicingContact_Email`       | `company_email`       | Direct mapping                                                                                          |
+| `SubFamilyId`                      | `customer_group_id`   | Use `auxillaryData[SubFamilyId]` to retrieve Classification Group ID                                    |
+| `IntracommunityVATNumber`          | `vat_id`              | Direct mapping                                                                                          |
+
+---
+
+## Step 7: Send Company Payloads to Magento
+
+- **API Endpoints:**
+  - `POST /V1/amcompany/company/` – for new Company creation
+  - `PUT /V1/amcompany/company/{CompanyId}` – for updating existing companies
+
+- **Condition:**
+  - Use `POST` if Company is new (no existing mapping).
+  - Use `PUT` if Magento `CompanyId` is known or retrieved previously.
+
+- **Note:**  
+  Ensure that `super_user_id` refers to a valid Magento Customer created in **Step 2**.
