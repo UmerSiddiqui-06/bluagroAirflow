@@ -59,7 +59,8 @@ For each contact in the ERP `Contact` table, the integration will:
 | `ContactFields_Email`      | `email`            | Direct mapping                                             |
 | `AssociatedCustomerId`     | `company`          | Lookup ERP `Customer.Name`                                 |
 | `AssociatedCustomerId`     | `group_id`         | **Set only if** `IsMainDelivery` is `true` in any associated address for the contact.<br>Steps:<br>1. Find `Customer` where `Customer.Id == Contact.AssociatedCustomerId`<br>2. Get `Customer.SubFamilyId`<br>3. Lookup `Classification Group.id` using `auxillaryData[Customer.SubFamilyId]`<br>4. Set `group_id = Classification Group.id` |
-
+| `AssociatedCustomerId`               | `Modalité de paiement`     | Lookup ERP `Customer.SettlementModeId`   |
+| `AssociatedCustomerId`               | `Franco de port`           | Lookup ERP <br>`Customer.xx_Seuil_frais_de_port_gratuit_web`|
 ---
 
 ### B. Address Payload 1 (Primary Address)
