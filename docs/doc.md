@@ -18,8 +18,18 @@ This document outlines the process of synchronizing data from the ERP system to 
 ## Step 0: Sync CustomerSubFamily to Classification Group
 
 - **Action:** Sync ERP `CustomerSubFamily` records to Magento `Classification Group` entities.
+
+- **Behavior:**
+  - On **create/update**, the Magento API returns the **full Classification Group object**, including the generated or updated `id`.
+  - Store a mapping of:
+    - `CustomerSubFamily.id` → `Classification Group.id`  
+    in an auxiliary structure called `auxillaryData`.
+
+- **Purpose:**  
+  This mapping will be reused during contact/customer creation to associate Magento Customers with the correct Classification Group.
+
 - **Status:** _In progress_  
-  _(Detailed mapping and logic to be defined.)_
+  _(Detailed field mappings and payload shape to be defined.)_
 
 ---
 
