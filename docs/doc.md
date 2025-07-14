@@ -52,13 +52,13 @@ For each contact in the ERP `Contact` table, the integration will:
 | ERP Field                   | Magento Field     | Notes/Transformation                                      |
 |-----------------------------|--------------------|------------------------------------------------------------|
 | `sysCreatedDate`           | `Customer Since`   | Use the smaller date between existing Customer Since (if present) and ERP sysCreatedDate |
-| `ContactFields_Civility`   | `Gender`           | Infer from civility (e.g., Mr. → Male, Ms. → Female)       |
-| `ContactFields_Civility`   | `Name Prefix`      | Direct mapping                                             |
-| `ContactFields_Name`       | `Last Name`        | Direct mapping                                             |
-| `ContactFields_FirstName`  | `First Name`       | Direct mapping                                             |
+| `ContactFields_Civility`   | `gender`           | Infer from civility (e.g., Mr. → Male, Ms. → Female)       |
+| `ContactFields_Civility`   | `prefix`      | Direct mapping                                             |
+| `ContactFields_Name`       | `lastname`        | Direct mapping                                             |
+| `ContactFields_FirstName`  | `firstname`       | Direct mapping                                             |
 | `ContactFields_Fax`        | `Fax`              | Direct mapping                                             |
-| `ContactFields_Email`      | `Email`            | Direct mapping                                             |
-| `AssociatedCustomerId`     | `Company Name`     | Lookup ERP `Customer.Name`                                 |
+| `ContactFields_Email`      | `email`            | Direct mapping                                             |
+| `AssociatedCustomerId`     | `company`          | Lookup ERP `Customer.Name`                                 |
 | `AssociatedCustomerId`     | `group_id`         | **Set only if** `IsMainDelivery` is `true` in any associated address for the contact. <br>Steps: <br>1. Find `Customer` where `Customer.Id == Contact.AssociatedCustomerId` <br>2. Get `Customer.SubFamilyId` <br>3. Lookup `Classification Group.id` using `auxillaryData[Customer.SubFamilyId]` <br>4. Set `group_id = Classification Group.id` |
 
 ---
