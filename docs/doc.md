@@ -65,7 +65,7 @@ For each contact in the ERP `Contact` table, the integration will:
 
 ### B. Address Payload 1 (Primary Address)
 
-| ERP Field                       | Magento Field         | Notes/Transformation                                      |
+| ERP Field                       | Payload Field         | Notes/Transformation                                      |
 |---------------------------------|------------------------|------------------------------------------------------------|
 | `ContactFields_Civility`       | `Name Prefix`          | Direct mapping                                             |
 | `ContactFields_Name`           | `Last Name`            | Direct mapping                                             |
@@ -88,7 +88,7 @@ For each contact in the ERP `Contact` table, the integration will:
 
 ### C. Address Payload 2 (Secondary Address)
 
-| ERP Field                            | Magento Field         | Notes/Transformation                                      |
+| ERP Field                            | Payload Field         | Notes/Transformation                                      |
 |--------------------------------------|------------------------|------------------------------------------------------------|
 | `ContactFields_Civility`            | `Name Prefix`          | Direct mapping                                             |
 | `ContactFields_Name`                | `Last Name`            | Direct mapping                                             |
@@ -144,7 +144,7 @@ For each contact in the ERP `Contact` table, the integration will:
 
 ### A. Base Address Payload (From Address Table)
 
-| ERP Field                       | Magento Field         | Notes/Transformation        |
+| ERP Field                       | Payload Field         | Notes/Transformation        |
 |--------------------------------|------------------------|------------------------------|
 | `AddressFields_Address1`       | `Street Address[0]`    | Direct mapping               |
 | `AddressFields_Address2`       | `Street Address[1]`    | Direct mapping               |
@@ -163,7 +163,7 @@ For each contact in the ERP `Contact` table, the integration will:
 
 ### B. Enriched Fields (From **Contact** and **Customer** Tables via `AssociatedCustomerId`)
 
-| ERP Field (via `AssociatedCustomerId`) | Magento Field   | Notes/Transformation                              |
+| ERP Field (via `AssociatedCustomerId`) | Payload Field   | Notes/Transformation                              |
 |----------------------------------------|------------------|----------------------------------------------------|
 | `AssociatedCustomerId`                 | `Name Prefix`    | Lookup **Contact.ContactFields_Civility**         |
 | `AssociatedCustomerId`                 | `Last Name`      | Lookup **Contact.ContactFields_Name**             |
