@@ -101,8 +101,7 @@ This document outlines the process of synchronizing data from the ERP system to 
 | `AssociatedCustomerId`         | `prefix`              | **Lookup ERP** `Contact.ContactFields_Civility` where `IsMainDelivery == true` |
 | `AssociatedCustomerId`         | `firstname`           | **Lookup ERP** `Contact.ContactFields_FirstName` where `IsMainDelivery == true` |
 | `AssociatedCustomerId`         | `lastname`            | **Lookup ERP** `Contact.ContactFields_Name` where `IsMainDelivery == true`     |
-| `AssociatedCustomerId`         | `Phone Number`        | **Lookup ERP** `Contact.ContactFields_Phone` where `IsMainDelivery == true`    |
-| `AssociatedCustomerId`         | `telephone`           | **Lookup ERP** `Contact.ContactFields_CellPhone` where `IsMainDelivery == true` |
+| `AssociatedCustomerId`         | `telephone`        | **Lookup ERP** `Contact.ContactFields_Phone` where `IsMainDelivery == true`; if not present, use `Contact.ContactFields_CellPhone` |
 | `AssociatedCustomerId`         | `email`               | **Lookup ERP** `Contact.ContactFields_Email` where `IsMainDelivery == true`    |
 | `AssociatedCustomerId`         | `company_name`        | **Lookup ERP** `Customer.Name`                                                 |
 | `AssociatedCustomerId`         | `vat_tax_id`          | **Lookup ERP** `Customer.IntracommunityVATNumber`                              |
