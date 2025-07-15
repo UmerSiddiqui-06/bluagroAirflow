@@ -2,11 +2,10 @@ import requests
 import json
 import logging
 import os
-from dotenv import load_dotenv  # ✅ NEW
+from dotenv import load_dotenv
 
-# ✅ Load environment variables from .env file
+# Load environment variables from .env file
 load_dotenv()
-
 
 def setup_logger(log_to_console=True, log_file='magento_api.log'):
     logger = logging.getLogger("MagentoAPI")
@@ -25,7 +24,6 @@ def setup_logger(log_to_console=True, log_file='magento_api.log'):
         logger.addHandler(console_handler)
 
     return logger
-
 
 class MagentoAPIClient:
     def __init__(self, base_url, integration_token, log_to_console=True):
@@ -128,7 +126,7 @@ class MagentoAPIClient:
 
         customer_payload["customer"]["custom_attributes"].extend(custom_fields)
 
-        response = requests.post(url, headers=headers, json=customer_payload)
+        response = requests.post(url, headers=headers, json=payload)
         if response.status_code in [200, 201]:
             self.logger.info("✅ Customer created successfully!")
             self.logger.debug(json.dumps(response.json(), indent=4))
@@ -175,6 +173,60 @@ class MagentoAPIClient:
             self.logger.debug(json.dumps(response.json(), indent=4))
         else:
             self.logger.error(f"❌ Failed to update customer: {response.status_code} - {response.text}")
+
+    def create_customer_address(self, customer_id, address_payload):
+        url = f"{self.base_url}/rest/V1/customers/{customer_id}/addresses"
+        headers = {
+            "Authorization": f"Bearer {self.integration_token}",
+            "Content-Type": "application/json"
+        }
+
+        payload = {"customerAddress": address_payload}
+
+        self.logger.info(f"Creating a new address for customer ID {customer_id}...")
+        response = requests.post(url, headers=headers, json=payload)
+
+        if response.status_code in [200, 201]:
+            self.logger.info("✅ Address created successfully.")
+            self.logger.debug(json.dumps(response.json(), indent=4))
+        else:
+            self.logger.error(f"❌ Failed to create address: {response.status_code} - {response.text}")
+
+    def update_customer_address(self, address_id, updated_address):
+        url = f"{self.base_url}/rest/V1/customers/addresses/{address_id}"
+        headers = {
+            "Authorization": f"Bearer {self.integration_token}",
+            "Content-Type": "application/json"
+        }
+
+        payload = {"customerAddress": updated_address}
+
+        self.logger.info(f"Updating address ID {address_id}...")
+        response = requests.put(url, headers=headers, json=payload)
+
+        if response.status_code == 200:
+            self.logger.info("✅ Address updated successfully.")
+            self.logger.debug(json.dumps(response.json(), indent=4))
+        else:
+            self.logger.error(f"❌ Failed to update address: {response.status_code} - {response.text}")
+
+    def delete_customer_address(self, address_id):
+        url = f"{self.base_url}/rest/V1/customers/addresses/{address_id}"
+        headers = {
+            "Authorization": f"Bearer {self.integration_token}",
+            "Content-Type": "application/json"
+        }
+
+        self.logger.info(f"Deleting address ID {address_id}...")
+        response = requests.delete(url, headers=headers)
+
+        if response.status_code == 200:
+            self.logger.info("✅ Address deleted successfully.")
+        else:
+            self.logger.error(f"❌ Failed to delete address: {response.status_code} - {response.text}")
+    
+    
+    
 
 
 # ----------------- ✅ Example Usage -----------------
@@ -246,3 +298,38 @@ if __name__ == "__main__":
 
     # client.create_customer(customer_payload)  # ✅ uses values from .env
 
+    # Example: Add a new address
+new_address_payload = {
+    "customer_id": 14,
+    "firstname": "John",
+    "lastname": "Doe",
+    "street": ["456 New Street"],
+    "city": "Lyon",
+    "region": "Auvergne-Rhône-Alpes",
+    "postcode": "69000",
+    "country_id": "FR",
+    "telephone": "0111222333",
+    "default_shipping": False,
+    "default_billing": False
+}
+# client.create_customer_address(customer_id=14, address_payload=new_address_payload)
+
+# Example: Update address with ID 123
+updated_address = {
+    "id": 123,
+    "customer_id": 14,
+    "firstname": "UpdatedName",
+    "lastname": "UpdatedLast",
+    "street": ["999 Updated Street"],
+    "city": "Nice",
+    "region": "Provence-Alpes-Côte d'Azur",
+    "postcode": "06000",
+    "country_id": "FR",
+    "telephone": "0999888777",
+    "default_shipping": True,
+    "default_billing": True
+}
+# client.update_customer_address(address_id=123, updated_address=updated_address)
+
+# # Example: Delete address with ID 123
+# client.delete_customer_address(address_id=123)
