@@ -67,12 +67,8 @@ This document outlines the process of synchronizing data from the ERP system to 
 | `ContactFields_FirstName`  | `firstname`                                   | Direct mapping                                                                                             |
 | `ContactFields_Fax`        | `fax`                                         | Direct mapping                                                                                             |
 | `ContactFields_Email`      | `email`                                       | Direct mapping (unique)                                                                                    |
-| `AssociatedCustomerId`     | `company`                                     | **Lookup ERP** `Customer.Name`                                                                             |
-| `AssociatedCustomerId`     | `group_id`                                    | **Lookup Magento Group using ERP `Customer.SubFamily.caption`**                                           |
 | `AssociatedCustomerId`     | `custom_attributes[].modalite_paiement`       | **Lookup ERP** `Customer.SettlementModeId`                                                                 |
 | `AssociatedCustomerId`     | `custom_attributes[].franco_port`             | **Lookup ERP** `Customer.xx_Seuil_frais_de_port_gratuit_web`                                               |
-| `AssociatedCustomerId`     | `custom_attributes[].company_name`            | **Lookup ERP** `Customer.Name`                                                                             |
-
 ---
 
 ## Step 1.2: Send Customer Payloads to Magento
