@@ -160,7 +160,7 @@ def address_default_to_address_id(email, default_type):
 | `MainInvoicingAddress_Address4`    | `street[3]`           | Direct mapping                                                            |
 | `MainInvoicingAddress_ZipCode`     | `postcode`            | Direct mapping                                                            |
 | `MainInvoicingAddress_City`        | `city`                | Direct mapping                                                            |
-| `MainInvoicingAddress_Country`     | `country_id`          | Direct mapping                                                            |
+| `MainInvoicingAddress_CountryIsoCode`     | `country_id`          | Direct mapping                                                            |
 | `MainInvoicingContact_Phone`       | `telephone`           | Direct mapping                                                            |
 | `MainInvoicingContact_Email`       | `company_email`       | Direct mapping                                                            |
 | `SubFamilyId`                      | `customer_group_id`   | **Use**: `CustomerSubFamily_caption_to_CustomerGroup_id(caption)`         |
