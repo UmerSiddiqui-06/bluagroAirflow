@@ -28,10 +28,31 @@ This document outlines the process of synchronizing data from the ERP system to 
 
 ## Step 0: Generate All Payloads
 
+Each generated payload must be passed to a **validation function**:
+
+```python
+def check_payload_status(payload_type, payload):
+    # return:
+    # -1 → payload does not exist in Magento (add to create list)
+    #  0 → payload exists and is up-to-date (skip)
+    #  1 → payload exists but is different (add to update list)
+```
+
+For each payload type, prepare two lists:
+- `create_<type>_payloads`
+- `update_<type>_payloads`
+
+---
+
 ### 0.1: Generate Customer Group Payloads from ERP CustomerSubFamily
 
 - **Action:** Loop through ERP `CustomerSubFamily` records and generate Magento payloads.
-- **Behavior:** After generating each payload, **append it to a list of `customer_group_payloads`**.
+- **Behavior:** After generating each payload:
+  - Call `check_payload_status("customer_group", payload)`
+  - Add to:
+    - `create_customer_group_payloads` if result is `-1`
+    - `update_customer_group_payloads` if result is `1`
+    - Skip if result is `0`
 
 | ERP Field | Payload Field | Notes          |
 |-----------|---------------|----------------|
@@ -45,7 +66,11 @@ This document outlines the process of synchronizing data from the ERP system to 
 2. Skip contact if the associated ERP `Customer` has `isCustomerAccount == false`.
 3. If `Contact.IsMainDelivery == true`:
    - Generate **Customer Payload**
-   - **Append it to list `customer_payloads`**
+   - Call `check_payload_status("customer", payload)`
+   - Add to:
+     - `create_customer_payloads` if result is `-1`
+     - `update_customer_payloads` if result is `1`
+     - Skip if result is `0`
 
 | ERP Field                   | Payload Field                                 | Notes                                                                                                     |
 |-----------------------------|-----------------------------------------------|------------------------------------------------------------------------------------------------------------|
@@ -65,8 +90,12 @@ This document outlines the process of synchronizing data from the ERP system to 
 - Loop through entries in the ERP `Address` table.
 - **Skip any address where _both_ `IsMainDelivery` and `IsMainInvoicing` are `false`.**
 - For each valid address:
-  - Generate full address payload with enriched fields
-  - **Append it to list `address_payloads`**
+  - Generate full address payload
+  - Call `check_payload_status("address", payload)`
+  - Add to:
+    - `create_address_payloads` if result is `-1`
+    - `update_address_payloads` if result is `1`
+    - Skip if result is `0`
 
 | ERP Field Source                | Payload Field         | Notes                                                                 |
 |--------------------------------|------------------------|-----------------------------------------------------------------------|
@@ -80,24 +109,28 @@ This document outlines the process of synchronizing data from the ERP system to 
 | `AddressFields_CountryIsoCode` | `country_id`          | Direct mapping                                                        |
 | `IsMainInvoicing`              | `default_billing`     | Direct mapping                                                        |
 | `IsMainDelivery`               | `default_shipping`    | Direct mapping                                                        |
-| `AssociatedCustomerId`         | `prefix`              | **Lookup ERP** `Contact.ContactFields_Civility` where `IsMainDelivery == true` |
-| `AssociatedCustomerId`         | `firstname`           | **Lookup ERP** `Contact.ContactFields_FirstName` where `IsMainDelivery == true` |
-| `AssociatedCustomerId`         | `lastname`            | **Lookup ERP** `Contact.ContactFields_Name` where `IsMainDelivery == true`     |
-| `AssociatedCustomerId`         | `telephone`           | **Lookup ERP** `Contact.ContactFields_Phone` where `IsMainDelivery == true`; if not present, use `Contact.ContactFields_CellPhone` |
-| `AssociatedCustomerId`         | `email`               | **Lookup ERP** `Contact.ContactFields_Email` where `IsMainDelivery == true`    |
-| `AssociatedCustomerId`         | `company_name`        | **Lookup ERP** `Customer.Name`                                                 |
-| `AssociatedCustomerId`         | `vat_tax_id`          | **Lookup ERP** `Customer.IntracommunityVATNumber`                              |
+| `AssociatedCustomerId`         | `prefix`              | Lookup ERP `Contact.ContactFields_Civility` where `IsMainDelivery == true` |
+| `AssociatedCustomerId`         | `firstname`           | Lookup ERP `Contact.ContactFields_FirstName` where `IsMainDelivery == true` |
+| `AssociatedCustomerId`         | `lastname`            | Lookup ERP `Contact.ContactFields_Name` where `IsMainDelivery == true`     |
+| `AssociatedCustomerId`         | `telephone`           | Lookup ERP `Contact.ContactFields_Phone` where `IsMainDelivery == true`; fallback: `ContactFields_CellPhone` |
+| `AssociatedCustomerId`         | `email`               | Lookup ERP `Contact.ContactFields_Email` where `IsMainDelivery == true`    |
+| `AssociatedCustomerId`         | `company_name`        | Lookup ERP `Customer.Name`                                                 |
+| `AssociatedCustomerId`         | `vat_tax_id`          | Lookup ERP `Customer.IntracommunityVATNumber`                              |
 
 ---
 
 ### 0.4: Generate Company Payloads from ERP Customers
 
 - For each ERP `Customer`, generate Magento Company payload
-- **Append each to list `company_payloads`**
+- Call `check_payload_status("company", payload)`
+- Add to:
+  - `create_company_payloads` if result is `-1`
+  - `update_company_payloads` if result is `1`
+  - Skip if result is `0`
 
 | ERP Field                          | Payload Field        | Notes                                                    |
 |------------------------------------|-----------------------|-----------------------------------------------------------|
-| `Id`                               | `super_user_id`       | **Lookup ERP** `Contact` with `IsMainDelivery == true`, then use their `email` to fetch Magento ID |
+| `Id`                               | `super_user_id`       | Lookup `Contact` with `IsMainDelivery == true`, use email to fetch Magento ID |
 | `Name`                             | `company_name`        | Direct mapping                                            |
 | `Name`                             | `legal_name`          | Direct mapping                                            |
 | `MainInvoicingAddress_Address1`    | `street[0]`           | Direct mapping                                            |
@@ -106,7 +139,7 @@ This document outlines the process of synchronizing data from the ERP system to 
 | `MainInvoicingAddress_Country`     | `country_id`          | Direct mapping                                            |
 | `MainInvoicingContact_Phone`       | `telephone`           | Direct mapping                                            |
 | `MainInvoicingContact_Email`       | `company_email`       | Direct mapping                                            |
-| `SubFamilyId`                      | `customer_group_id`   | **Use** `CustomerSubFamily.caption` to find Magento Group |
+| `SubFamilyId`                      | `customer_group_id`   | Use `CustomerSubFamily.caption` to find Magento Group     |
 | `IntracommunityVATNumber`          | `vat_id`              | Direct mapping                                            |
 | `SIREN`                            | custom attribute      | Add under `extension_attributes.amcompany_custom_attributes._1747233074347_347` as JSON |
 
@@ -114,42 +147,30 @@ This document outlines the process of synchronizing data from the ERP system to 
 
 ## Step 1: Send All Payloads
 
-### 1.1: Send Customer Group Payloads to Magento
+### 1.1: Send Customer Group Payloads
 
-- **Send all `customer_group_payloads`**
-- **API Endpoint:** `POST /V1/customerGroups`
-- **Behavior:**
-  - On success, the Magento API returns the created `Customer Group` object.
-  - Magento-side references can later be retrieved using `caption` (group.code).
+- **API:** `POST /V1/customerGroups` for `create_customer_group_payloads`
+- **API:** `PUT /V1/customerGroups/{id}` for `update_customer_group_payloads`
 
 ---
 
-### 1.2: Send Customer Payloads to Magento
+### 1.2: Send Customer Payloads
 
-- **Send all `customer_payloads`**
-- **API:** `POST` or `PUT` to `/V1/customers/`
-- **Identifier:** `email` (unique per contact)
-- **Post-action:**  
-  Use `email` to look up the `Customer Id` later if needed.
+- **API:** `POST /V1/customers/` for `create_customer_payloads`
+- **API:** `PUT /V1/customers/{id}` for `update_customer_payloads`
 
 ---
 
-### 1.3: Send ERP Address Payloads to Magento
+### 1.3: Send Customer Address Payloads
 
-- **Send all `address_payloads`**
-- **API:** `POST` or `PUT` to `/V1/customers/addresses/{addressId}`
-- **Magento Address Identification Strategy:**
-  - Since only `IsMainDelivery` or `IsMainInvoicing` addresses are synced:
-    - Use the customer `email` (from main delivery contact) to retrieve the Magento Customer.
-    - Identify existing addresses via `default_billing` and `default_shipping` flags.
-    - If matching address exists for that flag, **update** it.
-    - Else, **create** new.
+- **API:** `POST /V1/customers/addresses/` for `create_address_payloads`
+- **API:** `PUT /V1/customers/addresses/{id}` for `update_address_payloads`
+- **Identification:** Use `email` and `default_billing/default_shipping` to find existing address
 
 ---
 
-### 1.4: Send Company Payloads to Magento
+### 1.4: Send Company Payloads
 
-- **Send all `company_payloads`**
-- **Create:** `POST /V1/amcompany/company/`
-- **Update:** `PUT /V1/amcompany/company/{CompanyId}`
-- **Customer Lookup:** Use `SIREN` as unique identifier to find or match Magento company
+- **API:** `POST /V1/amcompany/company/` for `create_company_payloads`
+- **API:** `PUT /V1/amcompany/company/{CompanyId}` for `update_company_payloads`
+- **Identification:** Use `SIREN` to find or match company
