@@ -19,18 +19,19 @@ This document outlines the process of synchronizing data from the ERP system to 
 
 | ERP → Magento Entity           | Unique Cross-Platform Identifier       | Notes                                                                 |
 |--------------------------------|----------------------------------------|-----------------------------------------------------------------------|
-| `Customer` → `Company`         | `SIRET`                                | Used to match and deduplicate companies across ERP and Magento         |
+| `Customer` → `Company`         | `SIREN`                                | Used to match and deduplicate companies across ERP and Magento         |
 | `Contact` → `Customer`         | `email`                                | Used as the unique identifier for customer sync and updates            |
 | `Address` → `Customer Address` | `default_billing`, `default_shipping`  | Since only `IsMainInvoicing` or `IsMainDelivery` addresses are synced, they can be uniquely resolved via these flags |
 | `CustomerSubFamily` → `Customer Group` | `caption` ↔ `name`            | Used to cross-reference ERP `CustomerSubFamily` with Magento Customer Groups |
 
-
 ---
 
-## Step 0.1: Generate Customer Group Payloads from ERP CustomerSubFamily
+## Step 0: Generate All Payloads
+
+### 0.1: Generate Customer Group Payloads from ERP CustomerSubFamily
 
 - **Action:** Loop through ERP `CustomerSubFamily` records and generate Magento payloads.
-- **Mapping:**
+- **Behavior:** After generating each payload, **append it to a list of `customer_group_payloads`**.
 
 | ERP Field | Payload Field | Notes          |
 |-----------|---------------|----------------|
@@ -38,26 +39,13 @@ This document outlines the process of synchronizing data from the ERP system to 
 
 ---
 
-## Step 0.2: Send Customer Group Payloads to Magento
-
-- **API Endpoint:** `POST /V1/customerGroups`
-- **Behavior:**
-  - On success, the Magento API returns the created `Customer Group` object.
-  - Magento-side references can later be retrieved using `caption` (group.code).
-
----
-
-## Step 1.1: Generate Payloads from ERP Contacts
+### 0.2: Generate Customer Payloads from ERP Contacts
 
 1. Loop through all ERP `Contact` entries.
 2. Skip contact if the associated ERP `Customer` has `isCustomerAccount == false`.
-
-- If `Contact.IsMainDelivery == true`:
-  - Generate **Customer Payload**
-
----
-
-### A. Customer Payload 
+3. If `Contact.IsMainDelivery == true`:
+   - Generate **Customer Payload**
+   - **Append it to list `customer_payloads`**
 
 | ERP Field                   | Payload Field                                 | Notes                                                                                                     |
 |-----------------------------|-----------------------------------------------|------------------------------------------------------------------------------------------------------------|
@@ -69,22 +57,16 @@ This document outlines the process of synchronizing data from the ERP system to 
 | `ContactFields_Email`      | `email`                                       | Direct mapping (unique)                                                                                    |
 | `AssociatedCustomerId`     | `custom_attributes[].modalite_paiement`       | **Lookup ERP** `Customer.SettlementModeId`                                                                 |
 | `AssociatedCustomerId`     | `custom_attributes[].franco_port`             | **Lookup ERP** `Customer.xx_Seuil_frais_de_port_gratuit_web`                                               |
----
-
-## Step 1.2: Send Customer Payloads to Magento
-
-- **API:** `POST` or `PUT` to `/V1/customers/`
-- **Identifier:** `email` (unique per contact)
-- **Post-action:**  
-  Use `email` to look up the `Customer Id` later if needed.
 
 ---
 
-## Step 2.1: Generate ERP Address Payloads
+### 0.3: Generate Customer Address Payloads from ERP Address Table
 
 - Loop through entries in the ERP `Address` table.
 - **Skip any address where _both_ `IsMainDelivery` and `IsMainInvoicing` are `false`.**
-- For each valid address, generate the full address payload with enriched fields.
+- For each valid address:
+  - Generate full address payload with enriched fields
+  - **Append it to list `address_payloads`**
 
 | ERP Field Source                | Payload Field         | Notes                                                                 |
 |--------------------------------|------------------------|-----------------------------------------------------------------------|
@@ -101,26 +83,17 @@ This document outlines the process of synchronizing data from the ERP system to 
 | `AssociatedCustomerId`         | `prefix`              | **Lookup ERP** `Contact.ContactFields_Civility` where `IsMainDelivery == true` |
 | `AssociatedCustomerId`         | `firstname`           | **Lookup ERP** `Contact.ContactFields_FirstName` where `IsMainDelivery == true` |
 | `AssociatedCustomerId`         | `lastname`            | **Lookup ERP** `Contact.ContactFields_Name` where `IsMainDelivery == true`     |
-| `AssociatedCustomerId`         | `telephone`        | **Lookup ERP** `Contact.ContactFields_Phone` where `IsMainDelivery == true`; if not present, use `Contact.ContactFields_CellPhone` |
+| `AssociatedCustomerId`         | `telephone`           | **Lookup ERP** `Contact.ContactFields_Phone` where `IsMainDelivery == true`; if not present, use `Contact.ContactFields_CellPhone` |
 | `AssociatedCustomerId`         | `email`               | **Lookup ERP** `Contact.ContactFields_Email` where `IsMainDelivery == true`    |
 | `AssociatedCustomerId`         | `company_name`        | **Lookup ERP** `Customer.Name`                                                 |
 | `AssociatedCustomerId`         | `vat_tax_id`          | **Lookup ERP** `Customer.IntracommunityVATNumber`                              |
 
 ---
 
-## Step 2.2: Send ERP Address Payloads to Magento
+### 0.4: Generate Company Payloads from ERP Customers
 
-- **API:** `POST` or `PUT` to `/V1/customers/addresses/{addressId}`
-- **Magento Address Identification Strategy:**
-  - Since only `IsMainDelivery` or `IsMainInvoicing` addresses are synced:
-    - Use the customer `email` (from main delivery contact) to retrieve the Magento Customer.
-    - Identify existing addresses via `default_billing` and `default_shipping` flags.
-    - If matching address exists for that flag, **update** it.
-    - Else, **create** new.
-
----
-
-## Step 3.1: Generate Company Payloads from ERP Customers
+- For each ERP `Customer`, generate Magento Company payload
+- **Append each to list `company_payloads`**
 
 | ERP Field                          | Payload Field        | Notes                                                    |
 |------------------------------------|-----------------------|-----------------------------------------------------------|
@@ -139,8 +112,44 @@ This document outlines the process of synchronizing data from the ERP system to 
 
 ---
 
-## Step 3.2: Send Company Payloads to Magento
+## Step 1: Send All Payloads
 
+### 1.1: Send Customer Group Payloads to Magento
+
+- **Send all `customer_group_payloads`**
+- **API Endpoint:** `POST /V1/customerGroups`
+- **Behavior:**
+  - On success, the Magento API returns the created `Customer Group` object.
+  - Magento-side references can later be retrieved using `caption` (group.code).
+
+---
+
+### 1.2: Send Customer Payloads to Magento
+
+- **Send all `customer_payloads`**
+- **API:** `POST` or `PUT` to `/V1/customers/`
+- **Identifier:** `email` (unique per contact)
+- **Post-action:**  
+  Use `email` to look up the `Customer Id` later if needed.
+
+---
+
+### 1.3: Send ERP Address Payloads to Magento
+
+- **Send all `address_payloads`**
+- **API:** `POST` or `PUT` to `/V1/customers/addresses/{addressId}`
+- **Magento Address Identification Strategy:**
+  - Since only `IsMainDelivery` or `IsMainInvoicing` addresses are synced:
+    - Use the customer `email` (from main delivery contact) to retrieve the Magento Customer.
+    - Identify existing addresses via `default_billing` and `default_shipping` flags.
+    - If matching address exists for that flag, **update** it.
+    - Else, **create** new.
+
+---
+
+### 1.4: Send Company Payloads to Magento
+
+- **Send all `company_payloads`**
 - **Create:** `POST /V1/amcompany/company/`
 - **Update:** `PUT /V1/amcompany/company/{CompanyId}`
-- **Customer Lookup:** Use `SIRET` as unique identifier to find or match Magento company
+- **Customer Lookup:** Use `SIREN` as unique identifier to find or match Magento company
