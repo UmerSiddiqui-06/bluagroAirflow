@@ -21,6 +21,7 @@ class MSSQLDatabase:
             "MainInvoicingAddress_Address4",
             "MainInvoicingAddress_ZipCode",
             "MainInvoicingAddress_City",
+            "MainInvoicingAddress_State",
             "MainInvoicingAddress_CountryIsoCode",
             "MainInvoicingContact_Phone",
             "MainInvoicingContact_Email",
