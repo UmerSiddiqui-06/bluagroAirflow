@@ -6,13 +6,17 @@ from utils.mssql_database import MSSQLDatabase
 from utils.magento_api_client import MagentoAPIClient
 from utils.magento_api_helper import ApiHelper 
 from utils.logger import setup_logger
+import os
+from dotenv import load_dotenv
+load_dotenv()
+
 logger = setup_logger()
 db = MSSQLDatabase(
-    server="51.79.254.194",
-    port=1433,
-    database="2020_0895452f-b7c1-4c00-a316-c6a6d0ea4bf4",
-    username="sa",
-    password="Admin@123"
+    server=os.getenv("DB_SERVER"),
+    port=os.getenv("DB_PORT"),
+    database=os.getenv("DB_DATABASE"),
+    username=os.getenv("DB_USER"),
+    password=os.getenv("DB_PASSWORD"),
 )
 # -------------------- Data Structure --------------------
 CustomerRecord = namedtuple('CustomerRecord', [
