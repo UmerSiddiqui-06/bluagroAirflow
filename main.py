@@ -177,26 +177,30 @@ def send_customer_payload(payload):
 
 def send_address_payload(payload):
     """Send address data to Magento using create or update based on payload status"""
-    logger.info(f"Processing {payload['default_shipping']} address payload...")
+    if payload.get('default_shipping'):
+        address_type = 'shipping_address'
+    elif payload.get('default_billing'):
+        address_type = 'billing_address'
+
+    logger.info(f"Processing {address_type} address payload...")
     logger.debug(json.dumps(payload, indent=2, cls=CustomEncoder))
-    
     try:
-        status = ApiHelper.check_payload_status('shipping_address' if payload['default_shipping'] else 'billing_address', payload)
+        status = ApiHelper.check_payload_status(address_type, payload)
         customer_email = payload['email']
         
         if status == -1:
-            logger.info(f"Creating new {payload['default_shipping']} address for customer: {customer_email}")
+            logger.info(f"Creating new {address_type} address for customer: {customer_email}")
             # MagentoAPIClient.create_customer_address(payload)
-            logger.info(f"Successfully created {payload['default_shipping']} address for customer: {customer_email}")
+            logger.info(f"Successfully created {address_type} address for customer: {customer_email}")
         elif status == 1:
-            logger.info(f"Updating existing {payload['default_shipping']} address for customer: {customer_email}")
+            logger.info(f"Updating existing {address_type} address for customer: {customer_email}")
             # MagentoAPIClient.update_customer_address(payload)
-            logger.info(f"Successfully updated {payload['default_shipping']} address for customer: {customer_email}")
+            logger.info(f"Successfully updated {address_type} address for customer: {customer_email}")
         else:
-            logger.info(f"{payload['default_shipping'].capitalize()} address payload requires no action, skipping for customer: {customer_email}")
+            logger.info(f"{address_type.capitalize()} address payload requires no action, skipping for customer: {customer_email}")
     
     except Exception as e:
-        logger.error(f"Error processing {payload['default_shipping']} address payload: {str(e)}", exc_info=True)
+        logger.error(f"Error processing {address_type} address payload: {str(e)}", exc_info=True)
 
 def send_company_payload(payload):
     """Send company data to Magento using create or update based on payload status"""
