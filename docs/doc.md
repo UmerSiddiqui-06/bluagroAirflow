@@ -44,6 +44,17 @@ def customer_siren_to_company_id(siren):
 def address_default_to_address_id(email, default_type):
     """ Look up address ID by customer email and default flag. """
     pass
+
+def check_payload_status(payload_type, payload):
+    """
+    Check whether payload needs to be created, skipped, or updated.
+
+    Returns:
+    -1 → Payload does not exist (should create)
+     0 → Payload exists and is up-to-date (skip)
+     1 → Payload exists but differs (should update)
+    """
+    pass
 ```
 
 ---
@@ -54,11 +65,16 @@ def address_default_to_address_id(email, default_type):
 |-----------|---------------|---------------------------------------------------------|
 | `caption` | `group.code`  | Direct mapping                                          |
 
-### Send APIs
+### Send APIs (with status check)
 
-- **POST** `/V1/customerGroups`
-- **PUT** `/V1/customerGroups/{id}`  
-  → **Use**: `CustomerSubFamily_caption_to_CustomerGroup_id(caption)`
+```python
+status = check_payload_status("customer_group", payload)
+if status == -1:
+    POST /V1/customerGroups
+elif status == 1:
+    PUT /V1/customerGroups/{CustomerSubFamily_caption_to_CustomerGroup_id(caption)}
+# else skip
+```
 
 ---
 
@@ -75,15 +91,20 @@ def address_default_to_address_id(email, default_type):
 | `ContactFields_Name`                 | `lastname`                                 | Direct mapping                                         |
 | `ContactFields_FirstName`            | `firstname`                                | Direct mapping                                         |
 | `ContactFields_Fax`                  | `fax`                                      | Direct mapping                                         |
-| `ContactFields_Email`                | `email`                                    | Direct mapping               |
+| `ContactFields_Email`                | `email`                                    | Direct mapping                                         |
 | `SettlementModeId`                   | `custom_attributes[].modalite_paiement`    | Direct mapping                                         |
 | `xx_Seuil_frais_de_port_gratuit_web` | `custom_attributes[].franco_port`          | Direct mapping                                         |
 
-### Send APIs
+### Send APIs (with status check)
 
-- **POST** `/V1/customers/`
-- **PUT** `/V1/customers/{id}`  
-  → **Use**: `contact_email_to_customer_id(email)`
+```python
+status = check_payload_status("customer", payload)
+if status == -1:
+    POST /V1/customers/
+elif status == 1:
+    PUT /V1/customers/{contact_email_to_customer_id(email)}
+# else skip
+```
 
 ---
 
@@ -102,18 +123,23 @@ def address_default_to_address_id(email, default_type):
 | `MainDeliveryContact_Civility`        | `prefix`          | Direct mapping                                                        |
 | `MainDeliveryContact_FirstName`       | `firstname`       | Direct mapping                                                        |
 | `MainDeliveryContact_Name`            | `lastname`        | Direct mapping                                                        |
-| `MainDeliveryContact_Phone`           | `telephone`       | Use fallback to `MainDeliveryContact_CellPhone` if needed            |
+| `MainDeliveryContact_Phone`           | `telephone`       | Use fallback to `MainDeliveryContact_CellPhone` if needed             |
 | `MainDeliveryContact_Email`           | `email`           | Direct mapping                                                        |
-| `MainDeliveryContact_Email`           | `customer_id`     | **Use**: `contact_email_to_customer_id(email)`                        |
+| `MainDeliveryContact_Email`           | `customer_id`     | Use: `contact_email_to_customer_id(email)`                            |
 | `Name`                                | `company_name`    | Direct mapping                                                        |
 | `IntracommunityVATNumber`             | `vat_tax_id`      | Direct mapping                                                        |
 | _Static Value_                        | `default_shipping`| Set to `true`                                                         |
 
-### Send APIs
+### Send APIs (with status check)
 
-- **POST** `/V1/customers/addresses/`
-- **PUT** `/V1/customers/addresses/{id}`  
-  → **Use**: `address_default_to_address_id(email, "shipping")`
+```python
+status = check_payload_status("address_shipping", payload)
+if status == -1:
+    POST /V1/customers/addresses/
+elif status == 1:
+    PUT /V1/customers/addresses/{address_default_to_address_id(email, "shipping")}
+# else skip
+```
 
 ---
 
@@ -132,18 +158,23 @@ def address_default_to_address_id(email, default_type):
 | `MainDeliveryContact_Civility`           | `prefix`          | Direct mapping                                                        |
 | `MainDeliveryContact_FirstName`          | `firstname`       | Direct mapping                                                        |
 | `MainDeliveryContact_Name`               | `lastname`        | Direct mapping                                                        |
-| `MainDeliveryContact_Phone`              | `telephone`       | Use fallback to `MainDeliveryContact_CellPhone` if needed            |
+| `MainDeliveryContact_Phone`              | `telephone`       | Use fallback to `MainDeliveryContact_CellPhone` if needed             |
 | `MainDeliveryContact_Email`              | `email`           | Direct mapping                                                        |
-| `MainDeliveryContact_Email`              | `customer_id`     | **Use**: `contact_email_to_customer_id(email)`                        |
+| `MainDeliveryContact_Email`              | `customer_id`     | Use: `contact_email_to_customer_id(email)`                            |
 | `Name`                                   | `company_name`    | Direct mapping                                                        |
 | `IntracommunityVATNumber`                | `vat_tax_id`      | Direct mapping                                                        |
 | _Static Value_                           | `default_billing` | Set to `true`                                                         |
 
-### Send APIs
+### Send APIs (with status check)
 
-- **POST** `/V1/customers/addresses/`
-- **PUT** `/V1/customers/addresses/{id}`  
-  → **Use**: `address_default_to_address_id(email, "billing")`
+```python
+status = check_payload_status("address_billing", payload)
+if status == -1:
+    POST /V1/customers/addresses/
+elif status == 1:
+    PUT /V1/customers/addresses/{address_default_to_address_id(email, "billing")}
+# else skip
+```
 
 ---
 
@@ -151,7 +182,7 @@ def address_default_to_address_id(email, default_type):
 
 | ERP Field                          | Payload Field        | Notes                                                                     |
 |------------------------------------|-----------------------|----------------------------------------------------------------------------|
-| `MainDeliveryContact_Email`        | `super_user_id`       | **Use**: `contact_email_to_customer_id(email)`                             |
+| `MainDeliveryContact_Email`        | `super_user_id`       | Use: `contact_email_to_customer_id(email)`                                 |
 | `Name`                             | `company_name`        | Direct mapping                                                            |
 | `Name`                             | `legal_name`          | Direct mapping                                                            |
 | `MainInvoicingAddress_Address1`    | `street[0]`           | Direct mapping                                                            |
@@ -160,17 +191,22 @@ def address_default_to_address_id(email, default_type):
 | `MainInvoicingAddress_Address4`    | `street[3]`           | Direct mapping                                                            |
 | `MainInvoicingAddress_ZipCode`     | `postcode`            | Direct mapping                                                            |
 | `MainInvoicingAddress_City`        | `city`                | Direct mapping                                                            |
-| `MainInvoicingAddress_CountryIsoCode`     | `country_id`          | Direct mapping                                                            |
+| `MainInvoicingAddress_CountryIsoCode` | `country_id`       | Direct mapping                                                            |
 | `MainInvoicingContact_Phone`       | `telephone`           | Direct mapping                                                            |
 | `MainInvoicingContact_Email`       | `company_email`       | Direct mapping                                                            |
-| `SubFamilyId`                      | `customer_group_id`   | **Use**: `CustomerSubFamily_caption_to_CustomerGroup_id(caption)`         |
+| `SubFamilyId`                      | `customer_group_id`   | Use: `CustomerSubFamily_caption_to_CustomerGroup_id(caption)`             |
 | `IntracommunityVATNumber`          | `vat_id`              | Direct mapping                                                            |
-| `SIREN`                            | `extension_attributes.amcompany_custom_attributes._1747233074347_347`      | Direct mapping |
+| `SIREN`                            | `extension_attributes.amcompany_custom_attributes._1747233074347_347` | Direct mapping |
 
-### Send APIs
+### Send APIs (with status check)
 
-- **POST** `/V1/amcompany/company/`
-- **PUT** `/V1/amcompany/company/{CompanyId}`  
-  → **Use**: `customer_siren_to_company_id(siren)`
+```python
+status = check_payload_status("company", payload)
+if status == -1:
+    POST /V1/amcompany/company/
+elif status == 1:
+    PUT /V1/amcompany/company/{customer_siren_to_company_id(siren)}
+# else skip
+```
 
 ---
