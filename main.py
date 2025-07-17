@@ -3,17 +3,10 @@ from decimal import Decimal
 from collections import namedtuple
 from utils.infer_gender import infer_gender
 from utils.mssql_database import MSSQLDatabase
-from magento_api_client_wrapper import Apiclient_wrapper 
-from magento_api_client import MagentoApiClient
-from magento_api_helper import MagentoAPIHelper
-
-# -------------------- ANSI Colors --------------------
-YELLOW = "\033[93m"
-CYAN = "\033[96m"
-RED = "\033[91m"
-BOLD = "\033[1m"
-GREEN = "\033[92m"
-RESET = "\033[0m"
+from utils.magento_api_client import MagentoApiClient
+from utils.magento_api_helper import MagentoAPIHelper
+from utils.logger import setup_logger
+logger = setup_logger()
 
 # -------------------- Data Structure --------------------
 CustomerRecord = namedtuple('CustomerRecord', [
@@ -57,26 +50,23 @@ class CustomEncoder(json.JSONEncoder):
             return float(obj)
         return super().default(obj)
 
-# -------------------- Print Customer Row with Colors --------------------
-def print_customer_row(fields, row):
-    print(f"\n{BOLD}{GREEN}--- Customer Row Fields ---{RESET}")
+# -------------------- Log Customer Row --------------------
+def log_customer_row(fields, row):
+    logger.info("--- Customer Row Fields ---")
     for field, value in zip(fields, row):
         value = float(value) if isinstance(value, Decimal) else value
-        color = CYAN if value is not None else RED
-        print(f"{YELLOW}{field}:{RESET} {color}{value}{RESET}")
-    print(f"{BOLD}{GREEN}--- End of Row ---{RESET}\n")
+        logger.info(f"{field}: {value}")
+    logger.info("--- End of Row ---")
 
 # -------------------- Payload Generators --------------------
-def generate_customer_payload(record, client):
-    gender_code = infer_gender(record.MainDeliveryContact_Civility)
-    
+def generate_customer_payload(record):
     return {
         "customer": {
             "email": record.MainDeliveryContact_Email,
             "firstname": record.MainDeliveryContact_FirstName,
             "lastname": record.MainDeliveryContact_Name,
             "prefix": record.MainDeliveryContact_Civility,
-            "gender": gender_code,
+            "gender": infer_gender(record.MainDeliveryContact_Civility),
             "custom_attributes": [
                 {"attribute_code": "modalite_paiement", "value": str(record.SettlementModeId)},
                 {"attribute_code": "franco_port", "value": float(record.xx_Seuil_frais_de_port_gratuit_web)}
@@ -84,10 +74,10 @@ def generate_customer_payload(record, client):
         }
     }
 
-def generate_shipping_address_payload(record, client, customer_id):
+def generate_shipping_address_payload(record):  
     return {
         "address": {
-            "customer_id": customer_id,
+            "customer_id": MagentoAPIHelper.contact_email_to_customer_id(record.MainDeliveryContact_Email),
             "firstname": record.MainDeliveryContact_FirstName,
             "lastname": record.MainDeliveryContact_Name,
             "prefix": record.MainDeliveryContact_Civility,
@@ -109,10 +99,10 @@ def generate_shipping_address_payload(record, client, customer_id):
         }
     }
 
-def generate_billing_address_payload(record, client, customer_id):
+def generate_billing_address_payload(record):
     return {
         "address": {
-            "customer_id": customer_id,
+            "customer_id": MagentoAPIHelper.contact_email_to_customer_id(record.MainDeliveryContact_Email),
             "firstname": record.MainDeliveryContact_FirstName,
             "lastname": record.MainDeliveryContact_Name,
             "prefix": record.MainDeliveryContact_Civility,
@@ -134,15 +124,17 @@ def generate_billing_address_payload(record, client, customer_id):
         }
     }
 
-def generate_company_payload(record, client, customer_id, customer_group_id):
+def generate_company_payload(record):
     return {
         "company_name": record.Name,
         "legal_name": record.Name,
-        "super_user_id": customer_id,
+        "super_user_id": MagentoAPIHelper.contact_email_to_customer_id(record.MainDeliveryContact_Email),
         "company_email": record.MainInvoicingContact_Email,
         "telephone": record.MainInvoicingContact_Phone,
         "vat_id": record.IntracommunityVATNumber,
-        "customer_group_id": customer_group_id,
+        "customer_group_id": MagentoAPIHelper.CustomerSubFamily_caption_to_CustomerGroup_id(
+            get_customersubfamily_caption(record.SubFamilyId)
+            ),
         "street": [
             record.MainInvoicingAddress_Address1,
             record.MainInvoicingAddress_Address2,
@@ -160,107 +152,105 @@ def generate_company_payload(record, client, customer_id, customer_group_id):
     }
 
 # -------------------- Enhanced Sending Functions --------------------
-def send_customer_payload(client, payload):
+def send_customer_payload(payload):
     """Send customer data to Magento using create or update based on payload status"""
-    print(f"{BOLD}{GREEN}Processing customer payload...{RESET}")
-    print(json.dumps(payload, indent=2, cls=CustomEncoder))
+    logger.info("Processing customer payload...")
+    logger.debug(json.dumps(payload, indent=2, cls=CustomEncoder))
     
     try:
         status = MagentoAPIHelper.check_payload_status('customer', payload)
+        customer_email = payload['customer']['email']
         
         if status == -1:
-            print(f"{CYAN}Creating new customer...{RESET}")
-            response = client.create_customer(payload)
+            logger.info(f"Creating new customer for email: {customer_email}")
+            MagentoApiClient.create_customer(payload)
+            logger.info(f"Successfully created customer: {customer_email}")
         elif status == 1:
-            print(f"{CYAN}Updating existing customer...{RESET}")
-            response = client.update_customer(payload)
+            logger.info(f"Updating existing customer: {customer_email}")
+            MagentoApiClient.update_customer(payload)
+            logger.info(f"Successfully updated customer: {customer_email}")
         else:
-            print(f"{YELLOW}Customer payload requires no action, skipping...{RESET}")
-            return None
-            
-        return response.get('id') if response else None
+            logger.info(f"Customer payload requires no action, skipping: {customer_email}")
     
     except Exception as e:
-        print(f"{RED}Error processing customer payload: {e}{RESET}")
-        return None
+        logger.error(f"Error processing customer payload: {str(e)}", exc_info=True)
 
-def send_address_payload(client, payload, customer_id, address_type="shipping"):
+def send_address_payload(payload, address_type="shipping"):
     """Send address data to Magento using create or update based on payload status"""
-    print(f"{BOLD}{GREEN}Processing {address_type} address payload...{RESET}")
-    print(json.dumps(payload, indent=2, cls=CustomEncoder))
+    logger.info(f"Processing {address_type} address payload...")
+    logger.debug(json.dumps(payload, indent=2, cls=CustomEncoder))
     
     try:
         status = MagentoAPIHelper.check_payload_status('address', payload)
+        customer_email = payload['address']['email']
         
         if status == -1:
-            print(f"{CYAN}Creating new {address_type} address...{RESET}")
-            if address_type == "shipping":
-                return client.create_shipping_address(payload)
-            else:
-                return client.create_billing_address(payload)
+            logger.info(f"Creating new {address_type} address for customer: {customer_email}")
+            MagentoApiClient.create_customer_address(payload)
+            logger.info(f"Successfully created {address_type} address for customer: {customer_email}")
         elif status == 1:
-            print(f"{CYAN}Updating existing {address_type} address...{RESET}")
-            if address_type == "shipping":
-                return client.update_shipping_address(payload)
-            else:
-                return client.update_billing_address(payload)
+            logger.info(f"Updating existing {address_type} address for customer: {customer_email}")
+            MagentoApiClient.update_customer_address(payload)
+            logger.info(f"Successfully updated {address_type} address for customer: {customer_email}")
         else:
-            print(f"{YELLOW}{address_type.capitalize()} address payload requires no action, skipping...{RESET}")
-            return True
+            logger.info(f"{address_type.capitalize()} address payload requires no action, skipping for customer: {customer_email}")
     
     except Exception as e:
-        print(f"{RED}Error processing {address_type} address payload: {e}{RESET}")
-        return False
+        logger.error(f"Error processing {address_type} address payload: {str(e)}", exc_info=True)
 
-def send_company_payload(client, payload):
+def send_company_payload(payload):
     """Send company data to Magento using create or update based on payload status"""
-    print(f"{BOLD}{GREEN}Processing company payload...{RESET}")
-    print(json.dumps(payload, indent=2, cls=CustomEncoder))
+    logger.info("Processing company payload...")
+    logger.debug(json.dumps(payload, indent=2, cls=CustomEncoder))
     
     try:
         status = MagentoAPIHelper.check_payload_status('company', payload)
+        siren = payload.get('extension_attributes', {}).get('amcompany_custom_attributes', {}).get('_1747233074347_347')
         
         if status == -1:
-            print(f"{CYAN}Creating new company...{RESET}")
-            return client.create_company(payload)
+            logger.info(f"Creating new company with SIREN: {siren}")
+            MagentoApiClient.create_company(payload)
+            logger.info(f"Successfully created company with SIREN: {siren}")
         elif status == 1:
-            print(f"{CYAN}Updating existing company...{RESET}")
-            return client.update_company(payload)
+            logger.info(f"Updating existing company with SIREN: {siren}")
+            MagentoApiClient.update_company(payload)
+            logger.info(f"Successfully updated company with SIREN: {siren}")
         else:
-            print(f"{YELLOW}Company payload requires no action, skipping...{RESET}")
-            return True
+            logger.info(f"Company payload requires no action, skipping for SIREN: {siren}")
     
     except Exception as e:
-        print(f"{RED}Error processing company payload: {e}{RESET}")
-        return False
+        logger.error(f"Error processing company payload: {str(e)}", exc_info=True)
 
 # -------------------- Main Processing Function --------------------
-def process_customer_row(record, client):
+def process_customer_row(record):
     """Process a single customer record through all steps with create/update logic"""
-    # Step 1: Process customer
-    customer_payload = generate_customer_payload(record, client)
-    customer_id = send_customer_payload(client, customer_payload)
-    
-    if not customer_id:
-        print(f"{RED}Failed to process customer, aborting...{RESET}")
-        return False
-    
-    # Step 2: Process addresses
-    shipping_payload = generate_shipping_address_payload(record, client, customer_id)
-    if not send_address_payload(client, shipping_payload, customer_id, "shipping"):
-        print(f"{YELLOW}Warning: Failed to process shipping address{RESET}")
-    
-    billing_payload = generate_billing_address_payload(record, client, customer_id)
-    if not send_address_payload(client, billing_payload, customer_id, "billing"):
-        print(f"{YELLOW}Warning: Failed to process billing address{RESET}")
-    
-    # Step 3: Process company
-    customer_group_id = client.CustomerSubFamily_caption_to_CustomerGroup_id(record.SubFamilyId)
-    company_payload = generate_company_payload(record, client, customer_id, customer_group_id)
-    if not send_company_payload(client, company_payload):
-        print(f"{YELLOW}Warning: Failed to process company{RESET}")
-    
-    return True
+    try:
+        # Step 1: Process customer
+        customer_payload = generate_customer_payload(record)
+        send_customer_payload(customer_payload)
+        
+        # Step 2: Process addresses
+        try:
+            shipping_payload = generate_shipping_address_payload(record)
+            send_address_payload(shipping_payload, address_type="shipping")
+        except ValueError as e:
+            logger.error(f"Error generating shipping address: {str(e)}", exc_info=True)
+        
+        try:
+            billing_payload = generate_billing_address_payload(record)
+            send_address_payload(billing_payload, address_type="billing")
+        except ValueError as e:
+            logger.error(f"Error generating billing address: {str(e)}", exc_info=True)
+        
+        # Step 3: Process company
+        try:
+            company_payload = generate_company_payload(record)
+            send_company_payload(company_payload)
+        except ValueError as e:
+            logger.error(f"Error generating company payload: {str(e)}", exc_info=True)
+            
+    except Exception as e:
+        logger.error(f"Error processing customer row: {str(e)}", exc_info=True)
 
 # -------------------- Main Execution --------------------
 if __name__ == "__main__":
@@ -272,21 +262,19 @@ if __name__ == "__main__":
         username="sa",
         password="Admin@123"
     )
-
-    # Initialize API clients
-    client = Apiclient_wrapper()
     
     try:
         db.connect()
         row = db.get_one_customer_row()
         if row:
             record = CustomerRecord(*row)
-            print_customer_row(db.customer_fields, row)
-            success = process_customer_row(record, client)
-            print(f"{GREEN if success else RED}Processing {'completed successfully' if success else 'failed'}{RESET}")
+            log_customer_row(db.customer_fields, row)
+            process_customer_row(record)
+            logger.info("Processing completed successfully")
         else:
-            print(f"{RED}No customer data found.{RESET}")
+            logger.warning("No customer data found in database")
     except Exception as e:
-        print(f"{RED}Error processing customer: {e}{RESET}")
+        logger.error(f"Error processing customer: {str(e)}", exc_info=True)
     finally:
         db.disconnect()
+        logger.info("Database connection closed")

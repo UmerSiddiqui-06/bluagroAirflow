@@ -86,3 +86,8 @@ class MSSQLDatabase:
         query = f"SELECT TOP 1 {fields} FROM Customer;"
         rows = self.execute_query(query)
         return rows[0] if rows else None
+
+    def get_customersubfamily_caption(id):
+        query = f"SELECT Caption FROM CustomerSubFamily WHERE Id = ?"
+        return self.execute_query(query, (id,))[0][0]
+
