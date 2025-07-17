@@ -87,7 +87,10 @@ class MSSQLDatabase:
         rows = self.execute_query(query)
         return rows[0] if rows else None
 
-    def get_customersubfamily_caption(id):
+    def get_customersubfamily_caption(self, id):
         query = f"SELECT Caption FROM CustomerSubFamily WHERE Id = ?"
-        return self.execute_query(query, (id,))[0][0]
+        rows = self.execute_query(query, (id,))
+        if not rows:
+            raise ValueError(f"No CustomerSubFamily found with ID: {id}")
+        return rows[0][0]
 
