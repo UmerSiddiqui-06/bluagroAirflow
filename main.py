@@ -3,11 +3,17 @@ from decimal import Decimal
 from collections import namedtuple
 from utils.infer_gender import infer_gender
 from utils.mssql_database import MSSQLDatabase
-from utils.magento_api_client import MagentoApiClient
-from utils.magento_api_helper import MagentoAPIHelper
+from utils.magento_api_client import MagentoAPIClient
+from utils.magento_api_helper import ApiHelper 
 from utils.logger import setup_logger
-logger = setup_logger()
-
+logger = setup_logger('main.log')
+db = MSSQLDatabase(
+    server="51.79.254.194",
+    port=1433,
+    database="2020_0895452f-b7c1-4c00-a316-c6a6d0ea4bf4",
+    username="sa",
+    password="Admin@123"
+)
 # -------------------- Data Structure --------------------
 CustomerRecord = namedtuple('CustomerRecord', [
     'Name', 
@@ -77,7 +83,7 @@ def generate_customer_payload(record):
 def generate_shipping_address_payload(record):  
     return {
         "address": {
-            "customer_id": MagentoAPIHelper.contact_email_to_customer_id(record.MainDeliveryContact_Email),
+            "customer_id": ApiHelper.contact_email_to_customer_id(record.MainDeliveryContact_Email),
             "firstname": record.MainDeliveryContact_FirstName,
             "lastname": record.MainDeliveryContact_Name,
             "prefix": record.MainDeliveryContact_Civility,
@@ -102,7 +108,7 @@ def generate_shipping_address_payload(record):
 def generate_billing_address_payload(record):
     return {
         "address": {
-            "customer_id": MagentoAPIHelper.contact_email_to_customer_id(record.MainDeliveryContact_Email),
+            "customer_id": ApiHelper.contact_email_to_customer_id(record.MainDeliveryContact_Email),
             "firstname": record.MainDeliveryContact_FirstName,
             "lastname": record.MainDeliveryContact_Name,
             "prefix": record.MainDeliveryContact_Civility,
@@ -128,12 +134,12 @@ def generate_company_payload(record):
     return {
         "company_name": record.Name,
         "legal_name": record.Name,
-        "super_user_id": MagentoAPIHelper.contact_email_to_customer_id(record.MainDeliveryContact_Email),
+        "super_user_id": ApiHelper.contact_email_to_customer_id(record.MainDeliveryContact_Email),
         "company_email": record.MainInvoicingContact_Email,
         "telephone": record.MainInvoicingContact_Phone,
         "vat_id": record.IntracommunityVATNumber,
-        "customer_group_id": MagentoAPIHelper.CustomerSubFamily_caption_to_CustomerGroup_id(
-            get_customersubfamily_caption(record.SubFamilyId)
+        "customer_group_id": ApiHelper.CustomerSubFamily_caption_to_CustomerGroup_id(
+            db.get_customersubfamily_caption(record.SubFamilyId)
             ),
         "street": [
             record.MainInvoicingAddress_Address1,
@@ -158,16 +164,16 @@ def send_customer_payload(payload):
     logger.debug(json.dumps(payload, indent=2, cls=CustomEncoder))
     
     try:
-        status = MagentoAPIHelper.check_payload_status('customer', payload)
+        status = ApiHelper.check_payload_status('customer', payload)
         customer_email = payload['customer']['email']
         
         if status == -1:
             logger.info(f"Creating new customer for email: {customer_email}")
-            MagentoApiClient.create_customer(payload)
+            # MagentoAPIClient.create_customer(payload)
             logger.info(f"Successfully created customer: {customer_email}")
         elif status == 1:
             logger.info(f"Updating existing customer: {customer_email}")
-            MagentoApiClient.update_customer(payload)
+            # MagentoAPIClient.update_customer(payload)
             logger.info(f"Successfully updated customer: {customer_email}")
         else:
             logger.info(f"Customer payload requires no action, skipping: {customer_email}")
@@ -181,16 +187,16 @@ def send_address_payload(payload, address_type="shipping"):
     logger.debug(json.dumps(payload, indent=2, cls=CustomEncoder))
     
     try:
-        status = MagentoAPIHelper.check_payload_status('address', payload)
+        status = ApiHelper.check_payload_status('address', payload)
         customer_email = payload['address']['email']
         
         if status == -1:
             logger.info(f"Creating new {address_type} address for customer: {customer_email}")
-            MagentoApiClient.create_customer_address(payload)
+            # MagentoAPIClient.create_customer_address(payload)
             logger.info(f"Successfully created {address_type} address for customer: {customer_email}")
         elif status == 1:
             logger.info(f"Updating existing {address_type} address for customer: {customer_email}")
-            MagentoApiClient.update_customer_address(payload)
+            # MagentoAPIClient.update_customer_address(payload)
             logger.info(f"Successfully updated {address_type} address for customer: {customer_email}")
         else:
             logger.info(f"{address_type.capitalize()} address payload requires no action, skipping for customer: {customer_email}")
@@ -204,16 +210,16 @@ def send_company_payload(payload):
     logger.debug(json.dumps(payload, indent=2, cls=CustomEncoder))
     
     try:
-        status = MagentoAPIHelper.check_payload_status('company', payload)
+        status = ApiHelper.check_payload_status('company', payload)
         siren = payload.get('extension_attributes', {}).get('amcompany_custom_attributes', {}).get('_1747233074347_347')
         
         if status == -1:
             logger.info(f"Creating new company with SIREN: {siren}")
-            MagentoApiClient.create_company(payload)
+            # MagentoAPIClient.create_company(payload)
             logger.info(f"Successfully created company with SIREN: {siren}")
         elif status == 1:
             logger.info(f"Updating existing company with SIREN: {siren}")
-            MagentoApiClient.update_company(payload)
+            # MagentoAPIClient.update_company(payload)
             logger.info(f"Successfully updated company with SIREN: {siren}")
         else:
             logger.info(f"Company payload requires no action, skipping for SIREN: {siren}")
@@ -255,14 +261,6 @@ def process_customer_row(record):
 # -------------------- Main Execution --------------------
 if __name__ == "__main__":
     # Initialize database connection
-    db = MSSQLDatabase(
-        server="51.79.254.194",
-        port=1433,
-        database="2020_0895452f-b7c1-4c00-a316-c6a6d0ea4bf4",
-        username="sa",
-        password="Admin@123"
-    )
-    
     try:
         db.connect()
         row = db.get_one_customer_row()
