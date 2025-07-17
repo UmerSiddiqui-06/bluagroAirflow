@@ -3,7 +3,7 @@ import json
 import requests
 from dotenv import load_dotenv
 from utils.logger import setup_logger  
-from magento_api_helper import ApiHelper
+from utils.magento_api_helper import ApiHelper
 
 # Load environment variables
 load_dotenv()
