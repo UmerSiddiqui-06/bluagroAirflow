@@ -40,7 +40,7 @@ class MagentoAPIClient:
     def update_company(self, payload):
         """PUT /V1/amcompany/company/{company_id}"""
         pass
-
+    @staticmethod
     def get_company(self, payload):
         """Check if company exists using SIREN, return current Magento company data."""
         pass
