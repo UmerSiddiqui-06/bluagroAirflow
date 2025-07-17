@@ -2,7 +2,7 @@ import pyodbc
 import json
 from decimal import Decimal
 from utils.infer_gender import infer_gender
-from mssql_database import MSSQLDatabase
+from utils.mssql_database import MSSQLDatabase
 from magento_api_client_wrapper import Apiclient_wrapper 
 
 # -------------------- ANSI Colors --------------------

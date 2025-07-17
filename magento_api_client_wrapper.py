@@ -9,7 +9,7 @@ load_dotenv()
 def str_to_bool(val):
     return str(val).lower() in ['true', '1', 'yes']
 
-def setup_logger(log_file='magento_api_client_wrapper.log'):
+def setup_logger(log_file='logs/magento_api_client_wrapper.log'):
     logger = logging.getLogger("APIClientWrapper")
     logger.setLevel(logging.DEBUG)
 
