@@ -32,10 +32,11 @@ This document outlines the process of synchronizing data from the ERP system to 
 # ---------------- Magento API Client ----------------
 
 class MagentoAPIClient:
+    @staticmethod
     def create_company(self, payload):
         """POST /V1/amcompany/company/"""
         pass
-
+    @staticmethod
     def update_company(self, payload):
         """PUT /V1/amcompany/company/{company_id}"""
         pass
@@ -43,39 +44,39 @@ class MagentoAPIClient:
     def get_company(self, payload):
         """Check if company exists using SIREN, return current Magento company data."""
         pass
-
+    @staticmethod
     def create_customer(self, payload):
         """POST /V1/customers/"""
         pass
-
+    @staticmethod
     def get_customer(self, payload):
         """Look up customer by email"""
         pass
-
+    @staticmethod
     def update_customer(self, payload):
         """PUT /V1/customers/{customer_id}"""
         pass
-
+    @staticmethod
     def create_customer_address(self, payload):
         """POST /V1/customers/addresses/"""
         pass
-
+    @staticmethod
     def update_customer_address(self, payload):
         """PUT /V1/customers/addresses/{address_id}"""
         pass
-
+    @staticmethod
     def get_customer_address(self, payload):
         """Find address by email and default type"""
         pass
-
+    @staticmethod
     def create_customer_group(self, payload):
         """POST /V1/customerGroups"""
         pass
-
+    @staticmethod
     def update_customer_group(self, payload):
         """PUT /V1/customerGroups/{group_id}"""
         pass
-
+    @staticmethod
     def get_customer_group(self, payload):
         """Look up group by caption (group.code == caption)"""
         pass
@@ -84,22 +85,27 @@ class MagentoAPIClient:
 # ---------------- Magento API Helper Functions ----------------
 
 class MagentoAPIHelper:
+    @staticmethod
     def contact_email_to_customer_id(email):
         """Look up Magento customer ID by contact email."""
         pass
 
+    @staticmethod
     def CustomerSubFamily_caption_to_CustomerGroup_id(caption):
         """Look up Magento customer group ID by caption."""
         pass
 
+    @staticmethod
     def customer_siren_to_company_id(siren):
         """Look up Magento company ID by SIREN."""
         pass
 
+    @staticmethod
     def address_default_to_address_id(email, default_type):
         """Look up address ID by customer email and default flag."""
         pass
 
+    @staticmethod
     def check_payload_status(payload_type, payload):
         """
         Check whether payload needs to be created, skipped, or updated.
@@ -123,11 +129,11 @@ class MagentoAPIHelper:
 ### Send APIs (with status check)
 
 ```python
-status = check_payload_status("customer_group", payload)
+status = MagentoAPIHelpercheck_payload_status("customer_group", payload)
 if status == -1:
-    POST /V1/customerGroups
+    MagentoAPIClient.create_customer_group(payload)
 elif status == 1:
-    PUT /V1/customerGroups/{CustomerSubFamily_caption_to_CustomerGroup_id(caption)}
+    MagentoAPIClient.update_customer_group(payload)
 # else skip
 ```
 
@@ -153,11 +159,11 @@ elif status == 1:
 ### Send APIs (with status check)
 
 ```python
-status = check_payload_status("customer", payload)
+status = MagentoAPIHelper.check_payload_status("customer", payload)
 if status == -1:
-    POST /V1/customers/
+    MagentoAPIClient.create_customer(payload)
 elif status == 1:
-    PUT /V1/customers/{contact_email_to_customer_id(email)}
+    MagentoAPIClient.update_customer(payload)
 # else skip
 ```
 
@@ -188,11 +194,11 @@ elif status == 1:
 ### Send APIs (with status check)
 
 ```python
-status = check_payload_status("address_shipping", payload)
+status = MagentoAPIHelper.check_payload_status("address_shipping", payload)
 if status == -1:
-    POST /V1/customers/addresses/
+    MagentoAPIClient.create_customer_address(payload)
 elif status == 1:
-    PUT /V1/customers/addresses/{address_default_to_address_id(email, "shipping")}
+    MagentoAPIClient.update_customer_address(payload)
 # else skip
 ```
 
@@ -223,11 +229,11 @@ elif status == 1:
 ### Send APIs (with status check)
 
 ```python
-status = check_payload_status("address_billing", payload)
+status = MagentoAPIHelper.check_payload_status("address_billing", payload)
 if status == -1:
-    POST /V1/customers/addresses/
+    MagentoAPIClient.create_customer_address(payload)
 elif status == 1:
-    PUT /V1/customers/addresses/{address_default_to_address_id(email, "billing")}
+    MagentoAPIClient.update_customer_address(payload)
 # else skip
 ```
 
@@ -256,11 +262,11 @@ elif status == 1:
 ### Send APIs (with status check)
 
 ```python
-status = check_payload_status("company", payload)
+status = MagentoAPIHelper.check_payload_status("company", payload)
 if status == -1:
-    POST /V1/amcompany/company/
+    MagentoAPIClient.create_company(payload)
 elif status == 1:
-    PUT /V1/amcompany/company/{customer_siren_to_company_id(siren)}
+    MagentoAPIClient.update_company(payload)
 # else skip
 ```
 
