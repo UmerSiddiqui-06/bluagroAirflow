@@ -29,32 +29,87 @@ This document outlines the process of synchronizing data from the ERP system to 
 ## Utility Functions
 
 ```python
-def contact_email_to_customer_id(email):
-    """ Look up Magento customer ID by contact email. """
-    pass
+# ---------------- Magento API Client ----------------
 
-def CustomerSubFamily_caption_to_CustomerGroup_id(caption):
-    """ Look up Magento customer group ID by caption. """
-    pass
+class MagentoAPIClient:
+    def create_company(self, payload):
+        """POST /V1/amcompany/company/"""
+        pass
 
-def customer_siren_to_company_id(siren):
-    """ Look up Magento company ID by SIREN. """
-    pass
+    def update_company(self, payload):
+        """PUT /V1/amcompany/company/{company_id}"""
+        pass
 
-def address_default_to_address_id(email, default_type):
-    """ Look up address ID by customer email and default flag. """
-    pass
+    def get_company(self, payload):
+        """Check if company exists using SIREN, return current Magento company data."""
+        pass
 
-def check_payload_status(payload_type, payload):
-    """
-    Check whether payload needs to be created, skipped, or updated.
+    def create_customer(self, payload):
+        """POST /V1/customers/"""
+        pass
 
-    Returns:
-    -1 → Payload does not exist (should create)
-     0 → Payload exists and is up-to-date (skip)
-     1 → Payload exists but differs (should update)
-    """
-    pass
+    def get_customer(self, payload):
+        """Look up customer by email"""
+        pass
+
+    def update_customer(self, payload):
+        """PUT /V1/customers/{customer_id}"""
+        pass
+
+    def create_customer_address(self, payload):
+        """POST /V1/customers/addresses/"""
+        pass
+
+    def update_customer_address(self, payload):
+        """PUT /V1/customers/addresses/{address_id}"""
+        pass
+
+    def get_customer_address(self, payload):
+        """Find address by email and default type"""
+        pass
+
+    def create_customer_group(self, payload):
+        """POST /V1/customerGroups"""
+        pass
+
+    def update_customer_group(self, payload):
+        """PUT /V1/customerGroups/{group_id}"""
+        pass
+
+    def get_customer_group(self, payload):
+        """Look up group by caption (group.code == caption)"""
+        pass
+
+
+# ---------------- Magento API Helper Functions ----------------
+
+class MagentoAPIHelper:
+    def contact_email_to_customer_id(email):
+        """Look up Magento customer ID by contact email."""
+        pass
+
+    def CustomerSubFamily_caption_to_CustomerGroup_id(caption):
+        """Look up Magento customer group ID by caption."""
+        pass
+
+    def customer_siren_to_company_id(siren):
+        """Look up Magento company ID by SIREN."""
+        pass
+
+    def address_default_to_address_id(email, default_type):
+        """Look up address ID by customer email and default flag."""
+        pass
+
+    def check_payload_status(payload_type, payload):
+        """
+        Check whether payload needs to be created, skipped, or updated.
+
+        Returns:
+        -1 → Payload does not exist (should create)
+         0 → Payload exists and is up-to-date (skip)
+         1 → Payload exists but differs (should update)
+        """
+        pass
 ```
 
 ---
