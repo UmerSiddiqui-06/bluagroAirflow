@@ -3,9 +3,8 @@ from decimal import Decimal
 from collections import namedtuple
 from utils.infer_gender import infer_gender
 from utils.mssql_database import MSSQLDatabase
-from magento_api_client_wrapper import Apiclient_wrapper 
-from magento_api_client import MagentoApiClient
-from magento_api_helper import MagentoAPIHelper
+from utils.magento_api_client import MagentoApiClient
+from utils.magento_api_helper import MagentoAPIHelper
 from utils.logger import setup_logger
 logger = setup_logger()
 
@@ -164,11 +163,11 @@ def send_customer_payload(payload):
         
         if status == -1:
             logger.info(f"Creating new customer for email: {customer_email}")
-            Apiclient_wrapper.create_customer(payload)
+            MagentoApiClient.create_customer(payload)
             logger.info(f"Successfully created customer: {customer_email}")
         elif status == 1:
             logger.info(f"Updating existing customer: {customer_email}")
-            Apiclient_wrapper.update_customer(payload)
+            MagentoApiClient.update_customer(payload)
             logger.info(f"Successfully updated customer: {customer_email}")
         else:
             logger.info(f"Customer payload requires no action, skipping: {customer_email}")
@@ -187,11 +186,11 @@ def send_address_payload(payload, address_type="shipping"):
         
         if status == -1:
             logger.info(f"Creating new {address_type} address for customer: {customer_email}")
-            Apiclient_wrapper.create_customer_address(payload)
+            MagentoApiClient.create_customer_address(payload)
             logger.info(f"Successfully created {address_type} address for customer: {customer_email}")
         elif status == 1:
             logger.info(f"Updating existing {address_type} address for customer: {customer_email}")
-            Apiclient_wrapper.update_customer_address(payload)
+            MagentoApiClient.update_customer_address(payload)
             logger.info(f"Successfully updated {address_type} address for customer: {customer_email}")
         else:
             logger.info(f"{address_type.capitalize()} address payload requires no action, skipping for customer: {customer_email}")
@@ -210,11 +209,11 @@ def send_company_payload(payload):
         
         if status == -1:
             logger.info(f"Creating new company with SIREN: {siren}")
-            Apiclient_wrapper.create_company(payload)
+            MagentoApiClient.create_company(payload)
             logger.info(f"Successfully created company with SIREN: {siren}")
         elif status == 1:
             logger.info(f"Updating existing company with SIREN: {siren}")
-            Apiclient_wrapper.update_company(payload)
+            MagentoApiClient.update_company(payload)
             logger.info(f"Successfully updated company with SIREN: {siren}")
         else:
             logger.info(f"Company payload requires no action, skipping for SIREN: {siren}")
