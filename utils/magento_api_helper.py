@@ -136,6 +136,113 @@ class ApiHelper:
         except requests.exceptions.RequestException as e:
             ApiHelper.logger.error(f"Error fetching customer data: {e}")
             return None
+    
+
+    @staticmethod
+    def check_payload_status(payload_type, payload):
+        """
+        Compare given payload with existing data in Magento.
+
+        Returns:
+            -1 → Payload does not exist in Magento (needs create)
+             0 → Payload exists and is up-to-date (skip)
+             1 → Payload exists but is different (needs update)
+        """
+        try:
+            if payload_type == "customer":
+                email = payload.get("email")
+                if not email:
+                    ApiHelper.logger.error("Customer payload missing email.")
+                    return -1
+
+                customer_id = ApiHelper.contact_email_to_customer_id(email)
+                if not customer_id:
+                    return -1
+
+                url = f"{ApiHelper.base_url}/rest/V1/customers/{customer_id}"
+                response = requests.get(url, headers=ApiHelper.headers)
+                if response.status_code != 200:
+                    ApiHelper.logger.warning(f"Customer ID {customer_id} not found.")
+                    return -1
+
+                existing_data = response.json()
+
+                for key, value in payload.items():
+                    if key == "custom_attributes":
+                        existing_attrs = {attr["attribute_code"]: attr["value"]
+                                          for attr in existing_data.get("custom_attributes", [])}
+                        for attr in value:
+                            code = attr.get("attribute_code")
+                            val = attr.get("value")
+                            if existing_attrs.get(code) != val:
+                                return 1
+                    else:
+                        if existing_data.get(key) != value:
+                            return 1
+                return 0
+
+            elif payload_type in ["shipping_address", "billing_address"]:
+                default_type = "shipping" if payload_type == "shipping_address" else "billing"
+                email = payload.get("email")
+                if not email:
+                    ApiHelper.logger.error(f"{payload_type} payload missing email.")
+                    return -1
+
+                address_id = ApiHelper.address_default_to_address_id(email, default_type)
+                if not address_id:
+                    return -1
+
+                url = f"{ApiHelper.base_url}/rest/V1/customers/addresses/{address_id}"
+                response = requests.get(url, headers=ApiHelper.headers)
+                if response.status_code != 200:
+                    ApiHelper.logger.warning(f"Address ID {address_id} not found.")
+                    return -1
+
+                existing_data = response.json()
+
+                for key, value in payload.items():
+                    if key == "email":  # skip email used for lookup
+                        continue
+                    if existing_data.get(key) != value:
+                        return 1
+                return 0
+
+            elif payload_type == "group":
+                group_code = payload.get("code")
+                if not group_code:
+                    ApiHelper.logger.error("Group payload missing 'code'.")
+                    return -1
+
+                group_id = ApiHelper.CustomerSubFamily_caption_to_CustomerGroup_id(group_code)
+                if not group_id:
+                    return -1
+
+                url = f"{ApiHelper.base_url}/rest/V1/customerGroups/{group_id}"
+                response = requests.get(url, headers=ApiHelper.headers)
+                if response.status_code != 200:
+                    ApiHelper.logger.warning(f"Group ID {group_id} not found.")
+                    return -1
+
+                existing_data = response.json()
+
+                for key, value in payload.items():
+                    if existing_data.get(key) != value:
+                        return 1
+                return 0
+
+            elif payload_type == "company":
+                ApiHelper.logger.info("Company payload comparison not yet implemented.")
+                return -1
+
+            else:
+                ApiHelper.logger.error(f"Unknown payload type: {payload_type}")
+                return -1
+
+        except Exception as e:
+            ApiHelper.logger.error(f"Error in check_payload_status: {e}")
+            return -1
+
+
 
     @staticmethod
     def clear_cache():
