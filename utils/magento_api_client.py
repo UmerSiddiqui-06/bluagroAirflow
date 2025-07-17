@@ -9,7 +9,7 @@ from utils.magento_api_helper import ApiHelper
 load_dotenv()
 
 class MagentoAPIClient:
-    logger = setup_logger('logs/magento_api_client.log')
+    logger = setup_logger()
     logger.info("Initializing MagentoAPIClient")
 
     base_url = os.getenv("BASE_URL")

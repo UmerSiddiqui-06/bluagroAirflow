@@ -1,2 +1,3 @@
-rm_log:
+run:
 	rm -f logs/*.log
+	python main.py

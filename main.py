@@ -6,7 +6,7 @@ from utils.mssql_database import MSSQLDatabase
 from utils.magento_api_client import MagentoAPIClient
 from utils.magento_api_helper import ApiHelper 
 from utils.logger import setup_logger
-logger = setup_logger('main.log')
+logger = setup_logger()
 db = MSSQLDatabase(
     server="51.79.254.194",
     port=1433,
@@ -232,13 +232,13 @@ def process_customer_row(record):
         # Step 2: Process addresses
         try:
             shipping_payload = generate_shipping_address_payload(record)
-            send_address_payload(shipping_payload, address_type="shipping")
+            send_address_payload(shipping_payload)
         except ValueError as e:
             logger.error(f"Error generating shipping address: {str(e)}", exc_info=True)
         
         try:
             billing_payload = generate_billing_address_payload(record)
-            send_address_payload(billing_payload, address_type="billing")
+            send_address_payload(billing_payload)
         except ValueError as e:
             logger.error(f"Error generating billing address: {str(e)}", exc_info=True)
         

@@ -3,7 +3,7 @@ import pyodbc
 
 class MSSQLDatabase:
     def __init__(self, server, database, username, password, driver="ODBC Driver 17 for SQL Server", port=None):
-        self.logger = setup_logger("mssql.log")  # Initialize logger
+        self.logger = setup_logger()  # Initialize logger
         self.server = f"{server},{port}" if port else server
         self.database = database
         self.username = username

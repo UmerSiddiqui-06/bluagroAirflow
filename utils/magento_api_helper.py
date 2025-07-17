@@ -7,7 +7,7 @@ from utils.logger import setup_logger
 load_dotenv()
 
 class ApiHelper:
-    logger = setup_logger('magento_api_helper.log')
+    logger = setup_logger()
     logger.info("Initializing ApiHelper")
 
     base_url = os.getenv("BASE_URL")
