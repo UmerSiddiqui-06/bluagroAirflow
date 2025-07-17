@@ -1,7 +1,0 @@
-2025-07-17 15:33:41,871 - INFO - Initializing Apiclient_wrapper
-2025-07-17 15:33:43,763 - INFO - Looking up customer ID for email: 7zf@7zf-arggblntr.se
-2025-07-17 15:33:58,786 - ERROR - API error: HTTPSConnectionPool(host='www.swagger-ard4pay-ec65vtal7jo4w.fr-4.platformsh.site', port=443): Max retries exceeded with url: /rest/V1/customers/search?searchCriteria%5Bfilter_groups%5D%5B0%5D%5Bfilters%5D%5B0%5D%5Bfield%5D=email&searchCriteria%5Bfilter_groups%5D%5B0%5D%5Bfilters%5D%5B0%5D%5Bvalue%5D=7zf%407zf-arggblntr.se&searchCriteria%5Bfilter_groups%5D%5B0%5D%5Bfilters%5D%5B0%5D%5Bcondition_type%5D=eq (Caused by NameResolutionError("<urllib3.connection.HTTPSConnection object at 0x78e100c78830>: Failed to resolve 'www.swagger-ard4pay-ec65vtal7jo4w.fr-4.platformsh.site' ([Errno -3] Temporary failure in name resolution)"))
-2025-07-17 15:33:58,787 - INFO - Looking up group ID for caption: None
-2025-07-17 15:34:10,667 - WARNING - No customer group found for 'None'
-2025-07-17 15:34:10,668 - INFO - Looking up company ID for SIREN: 845789440
-2025-07-17 15:34:10,668 - WARNING - No company found for SIREN: 845789440
