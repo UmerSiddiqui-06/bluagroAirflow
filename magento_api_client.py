@@ -7,30 +7,43 @@ from dotenv import load_dotenv
 # Load environment variables from .env file
 load_dotenv()
 
-def setup_logger(log_to_console=True, log_file='magento_api.log'):
+def str_to_bool(val):
+    return str(val).lower() in ['true', '1', 'yes']
+
+def setup_logger(log_file='magento_api_client.log'):
     logger = logging.getLogger("MagentoAPI")
     logger.setLevel(logging.DEBUG)
+
+    if logger.hasHandlers():
+        logger.handlers.clear()
+
     formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
 
-    file_handler = logging.FileHandler(log_file)
-    file_handler.setLevel(logging.DEBUG)
-    file_handler.setFormatter(formatter)
-    logger.addHandler(file_handler)
+    logging_enabled = str_to_bool(os.getenv("LOGGING", "false"))
+    console_enabled = str_to_bool(os.getenv("CONSOLELOGGING", "false"))
 
-    if log_to_console:
-        console_handler = logging.StreamHandler()
-        console_handler.setLevel(logging.INFO)
-        console_handler.setFormatter(formatter)
-        logger.addHandler(console_handler)
+    if logging_enabled:
+        file_handler = logging.FileHandler(log_file, encoding='utf-8')
+        file_handler.setLevel(logging.DEBUG)
+        file_handler.setFormatter(formatter)
+        logger.addHandler(file_handler)
+
+        if console_enabled:
+            import sys, io
+            sys.stdout = io.TextIOWrapper(sys.stdout.detach(), encoding='utf-8')
+            console_handler = logging.StreamHandler(sys.stdout)
+            console_handler.setLevel(logging.INFO)
+            console_handler.setFormatter(formatter)
+            logger.addHandler(console_handler)
 
     return logger
 
 class MagentoAPIClient:
-    def __init__(self, base_url, integration_token, log_to_console=True):
-        self.logger = setup_logger(log_to_console)
-        self.base_url = base_url
-        self.integration_token = integration_token
+    def __init__(self):
+        self.logger = setup_logger()
         self.logger.info("Initializing MagentoAPIClient")
+        self.base_url = os.getenv("BASE_URL")
+        self.integration_token = os.getenv("TOKEN")
 
     def create_company(self, company_payload):
         url = f"{self.base_url}/rest/V1/amcompany/company"
@@ -43,10 +56,10 @@ class MagentoAPIClient:
         self.logger.info("Creating a new company...")
         response = requests.post(url, headers=headers, json=payload)
         if response.status_code in [200, 201]:
-            self.logger.info("✅ Company created successfully!")
+            self.logger.info("Company created successfully!")
             self.logger.debug(json.dumps(response.json(), indent=4))
         else:
-            self.logger.error(f"❌ Failed to create company: {response.status_code} - {response.text}")
+            self.logger.error(f"Failed to create company: {response.status_code} - {response.text}")
 
     def get_company(self, company_id):
         url = f"{self.base_url}/rest/V1/amcompany/company/{company_id}"
@@ -57,19 +70,19 @@ class MagentoAPIClient:
         self.logger.info(f"Fetching company with ID {company_id}...")
         response = requests.get(url, headers=headers)
         if response.status_code == 200:
-            self.logger.info("✅ Company details fetched successfully.")
+            self.logger.info("Company details fetched successfully.")
             company_data = response.json()
             self.logger.debug(json.dumps(company_data, indent=4))
             return company_data
         else:
-            self.logger.error(f"❌ Failed to fetch company details: {response.status_code} - {response.text}")
+            self.logger.error(f"Failed to fetch company details: {response.status_code} - {response.text}")
             return None
 
     def update_company(self, company_id, updated_fields):
         self.logger.info(f"Updating company ID {company_id} with fields: {updated_fields}")
         existing_data = self.get_company(company_id)
         if not existing_data:
-            self.logger.error("❌ Cannot update company — original data not fetched.")
+            self.logger.error("Cannot update company — original data not fetched.")
             return
 
         for key, value in updated_fields.items():
@@ -84,19 +97,12 @@ class MagentoAPIClient:
 
         response = requests.put(url, headers=headers, json=payload)
         if response.status_code == 200:
-            self.logger.info("✅ Company updated successfully.")
+            self.logger.info("Company updated successfully.")
             self.logger.debug(json.dumps(response.json(), indent=4))
         else:
-            self.logger.error(f"❌ Failed to update company: {response.status_code} - {response.text}")
+            self.logger.error(f"Failed to update company: {response.status_code} - {response.text}")
 
-    def create_customer(
-        self,
-        customer_payload,
-        confirmed_email=None,
-        created_in=None,
-        login_type=None,
-        account_lock=None
-    ):
+    def create_customer(self, customer_payload, confirmed_email=None, created_in=None, login_type=None, account_lock=None):
         url = f"{self.base_url}/rest/V1/customers"
         headers = {
             "Authorization": f"Bearer {self.integration_token}",
@@ -126,12 +132,12 @@ class MagentoAPIClient:
 
         customer_payload["customer"]["custom_attributes"].extend(custom_fields)
 
-        response = requests.post(url, headers=headers, json=payload)
+        response = requests.post(url, headers=headers, json=customer_payload)
         if response.status_code in [200, 201]:
-            self.logger.info("✅ Customer created successfully!")
+            self.logger.info("Customer created successfully!")
             self.logger.debug(json.dumps(response.json(), indent=4))
         else:
-            self.logger.error(f"❌ Failed to create customer: {response.status_code} - {response.text}")
+            self.logger.error(f"Failed to create customer: {response.status_code} - {response.text}")
 
     def get_customer(self, customer_id):
         url = f"{self.base_url}/rest/V1/customers/{customer_id}"
