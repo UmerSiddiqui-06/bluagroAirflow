@@ -33,51 +33,62 @@ This document outlines the process of synchronizing data from the ERP system to 
 
 class MagentoAPIClient:
     @staticmethod
-    def create_company(self, payload):
+    def create_company(payload):
         """POST /V1/amcompany/company/"""
         pass
+
     @staticmethod
-    def update_company(self, payload):
+    def update_company(payload):
         """PUT /V1/amcompany/company/{company_id}"""
         pass
+
     @staticmethod
-    def get_company(self, payload):
+    def get_company(payload):
         """Check if company exists using SIREN, return current Magento company data."""
         pass
+
     @staticmethod
-    def create_customer(self, payload):
+    def create_customer(payload):
         """POST /V1/customers/"""
         pass
+
     @staticmethod
-    def get_customer(self, payload):
+    def get_customer(payload):
         """Look up customer by email"""
         pass
+
     @staticmethod
-    def update_customer(self, payload):
+    def update_customer(payload):
         """PUT /V1/customers/{customer_id}"""
         pass
+
     @staticmethod
-    def create_customer_address(self, payload):
+    def create_customer_address(payload):
         """POST /V1/customers/addresses/"""
         pass
+
     @staticmethod
-    def update_customer_address(self, payload):
+    def update_customer_address(payload):
         """PUT /V1/customers/addresses/{address_id}"""
         pass
+
     @staticmethod
-    def get_customer_address(self, payload):
+    def get_customer_address(payload):
         """Find address by email and default type"""
         pass
+
     @staticmethod
-    def create_customer_group(self, payload):
+    def create_customer_group(payload):
         """POST /V1/customerGroups"""
         pass
+
     @staticmethod
-    def update_customer_group(self, payload):
+    def update_customer_group(payload):
         """PUT /V1/customerGroups/{group_id}"""
         pass
+
     @staticmethod
-    def get_customer_group(self, payload):
+    def get_customer_group(payload):
         """Look up group by caption (group.code == caption)"""
         pass
 
