@@ -227,7 +227,77 @@ class MagentoAPIClient:
         else:
             MagentoAPIClient.logger.error(f"❌ Failed to delete address: {response.status_code} - {response.text}")
 
-            
+    @staticmethod
+    def get_customer_group_by_code(group_code):
+        url = f"{MagentoAPIClient.base_url}/rest/V1/customerGroups/search"
+        params = {
+        "searchCriteria[filter_groups][0][filters][0][field]": "code",
+        "searchCriteria[filter_groups][0][filters][0][value]": group_code,
+        "searchCriteria[filter_groups][0][filters][0][condition_type]": "eq"
+         }
+
+        MagentoAPIClient.logger.info(f"🔍 Searching for customer group with code '{group_code}'...")
+
+        response = requests.get(url, headers=MagentoAPIClient.headers, params=params)
+
+        if response.status_code == 200:
+            items = response.json().get("items", [])
+            if items:
+                MagentoAPIClient.logger.info("✅ Customer group found.")
+                MagentoAPIClient.logger.debug(json.dumps(items[0], indent=4))
+                return items[0]
+            else:
+                MagentoAPIClient.logger.warning("⚠️ No customer group found with the given code.")
+                return None
+        else:
+            MagentoAPIClient.logger.error(f"❌ Failed to fetch customer group: {response.status_code} - {response.text}")
+            return None
+    @staticmethod
+    def update_customer_group(updated_payload):
+        group_code = updated_payload.get("code")
+        if not group_code:
+            MagentoAPIClient.logger.error("❌ Group code is missing from payload.")
+            return
+
+        # Get group ID from helper class
+        group_id = ApiHelper.CustomerSubFamily_caption_to_CustomerGroup_id(group_code)
+        if not group_id:
+            MagentoAPIClient.logger.error(f"❌ No customer group found with code '{group_code}'.")
+            return
+
+        # Add ID to payload before updating
+        updated_payload["id"] = group_id
+
+        url = f"{MagentoAPIClient.base_url}/rest/V1/customerGroups/{group_id}"
+        MagentoAPIClient.logger.info(f"🔄 Updating customer group '{group_code}' (ID: {group_id})...")
+
+        response = requests.put(url, headers=MagentoAPIClient.headers, json=updated_payload)
+
+        if response.status_code == 200:
+            MagentoAPIClient.logger.info("✅ Customer group updated successfully.")
+            MagentoAPIClient.logger.debug(json.dumps(response.json(), indent=4))
+            return response.json()
+        else:
+            MagentoAPIClient.logger.error(f"❌ Failed to update group: {response.status_code} - {response.text}")
+            return None
+
+    @staticmethod
+    def create_customer_group(payload):
+        url = f"{MagentoAPIClient.base_url}/rest/V1/customerGroups"
+        MagentoAPIClient.logger.info(f"📤 Creating new customer group with code: {payload.get('code')}")
+
+        response = requests.post(url, headers=MagentoAPIClient.headers, json=payload)
+
+        if response.status_code == 200:
+            MagentoAPIClient.logger.info("✅ Customer group created successfully.")
+            MagentoAPIClient.logger.debug(json.dumps(response.json(), indent=4))
+            return response.json()
+        else:
+            MagentoAPIClient.logger.error(f"❌ Failed to create customer group: {response.status_code} - {response.text}")
+            return None
+
+
+
 # usage
 # from magento_api_client import MagentoAPIClient
 
