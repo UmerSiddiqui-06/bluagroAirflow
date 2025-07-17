@@ -1,8 +1,9 @@
 import pyodbc
 import json
 from decimal import Decimal
+from utils.infer_gender import infer_gender
 from mssql_database import MSSQLDatabase
-
+from magento_api_client_wrapper import Apiclient_wrapper 
 
 # -------------------- ANSI Colors --------------------
 
@@ -13,47 +14,6 @@ BOLD = "\033[1m"
 GREEN = "\033[92m"
 RESET = "\033[0m"
 
-
-# -------------------- Utility Functions (Mock Implementations) --------------------
-
-def contact_email_to_customer_id(email):
-    return 1000  # Replace with actual lookup
-
-def CustomerSubFamily_caption_to_CustomerGroup_id(caption):
-    return 3  # Replace with actual lookup
-
-def customer_siren_to_company_id(siren):
-    return 2000  # Replace with actual lookup
-
-def address_default_to_address_id(email, default_type):
-    return 3000 if default_type == "shipping" else 3001  # Replace with actual lookup
-
-
-# -------------------- Gender Inference --------------------
-
-def infer_gender(civility: str | None) -> int:
-    """
-    Return Magento‑style gender codes:
-        1 → male   |  2 → female  |  0 → unknown/other
-    The mapping is case‑insensitive and ignores periods.
-    """
-    if not civility:
-        return 0
-
-    norm = civility.strip().lower().replace(".", "")
-
-    female_terms = {
-        "miss", "dottssa", "mad", "madame", "mademoiselle", "sigra"
-    }
-    male_terms = {
-        "mister", "dott", "monsi", "monsieur", "mr", "sig", "geom", "ing"
-    }
-
-    if norm in female_terms:
-        return 2
-    if norm in male_terms:
-        return 1
-    return 0
 
 
 # -------------------- Custom JSON Encoder --------------------
@@ -70,8 +30,7 @@ class CustomEncoder(json.JSONEncoder):
 def print_customer_row(fields, row):
     print(f"\n{BOLD}{GREEN}--- Customer Row Fields ---{RESET}")
     for field, value in zip(fields, row):
-        if isinstance(value, Decimal):
-            value = float(value)
+        value = float(value) if isinstance(value, Decimal) else value
         color = CYAN if value is not None else RED
         print(f"{YELLOW}{field}:{RESET} {color}{value}{RESET}")
     print(f"{BOLD}{GREEN}--- End of Row ---{RESET}\n")
@@ -79,7 +38,7 @@ def print_customer_row(fields, row):
 
 # -------------------- Payload Generator --------------------
 
-def generate_magento_payloads_from_customer_row(row):
+def generate_magento_payloads_from_customer_row(row, client: Apiclient_wrapper):
     (
         Name,
         MainDeliveryContact_Email,
@@ -114,13 +73,11 @@ def generate_magento_payloads_from_customer_row(row):
         xx_Seuil_frais_de_port_gratuit_web,
     ) = row
 
-    customer_id = contact_email_to_customer_id(MainDeliveryContact_Email)
-    customer_group_id = CustomerSubFamily_caption_to_CustomerGroup_id(SubFamilyId)
-    company_id = customer_siren_to_company_id(SIREN)
-
+    customer_id = client.contact_email_to_customer_id(MainDeliveryContact_Email)
+    customer_group_id = client.CustomerSubFamily_caption_to_CustomerGroup_id(SubFamilyId)
+    company_id = client.customer_siren_to_company_id(SIREN)
     gender_code = infer_gender(MainDeliveryContact_Civility)
 
-    # 1. Customer Payload
     customer_payload = {
         "customer": {
             "email": MainDeliveryContact_Email,
@@ -135,7 +92,6 @@ def generate_magento_payloads_from_customer_row(row):
         }
     }
 
-    # 2. Shipping Address Payload
     shipping_address_payload = {
         "address": {
             "customer_id": customer_id,
@@ -160,7 +116,6 @@ def generate_magento_payloads_from_customer_row(row):
         }
     }
 
-    # 3. Billing Address Payload
     billing_address_payload = {
         "address": {
             "customer_id": customer_id,
@@ -185,7 +140,6 @@ def generate_magento_payloads_from_customer_row(row):
         }
     }
 
-    # 4. Company Payload
     company_payload = {
         "company_name": Name,
         "legal_name": Name,
@@ -229,12 +183,14 @@ if __name__ == "__main__":
         password="Admin@123"
     )
 
+    client = Apiclient_wrapper()
+
     try:
         db.connect()
         row = db.get_one_customer_row()
         if row:
             print_customer_row(db.customer_fields, row)
-            payloads = generate_magento_payloads_from_customer_row(row)
+            payloads = generate_magento_payloads_from_customer_row(row, client)
             print(f"{BOLD}{GREEN}--- Magento Payloads ---{RESET}")
             print(json.dumps(payloads, indent=2, cls=CustomEncoder))
         else:
