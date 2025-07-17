@@ -67,67 +67,61 @@ def log_customer_row(fields, row):
 # -------------------- Payload Generators --------------------
 def generate_customer_payload(record):
     return {
-        "customer": {
-            "email": record.MainDeliveryContact_Email,
-            "firstname": record.MainDeliveryContact_FirstName,
-            "lastname": record.MainDeliveryContact_Name,
-            "prefix": record.MainDeliveryContact_Civility,
-            "gender": infer_gender(record.MainDeliveryContact_Civility),
-            "custom_attributes": [
-                {"attribute_code": "modalite_paiement", "value": str(record.SettlementModeId)},
-                {"attribute_code": "franco_port", "value": float(record.xx_Seuil_frais_de_port_gratuit_web)}
-            ]
-        }
+        "email": record.MainDeliveryContact_Email,
+        "firstname": record.MainDeliveryContact_FirstName,
+        "lastname": record.MainDeliveryContact_Name,
+        "prefix": record.MainDeliveryContact_Civility,
+        "gender": infer_gender(record.MainDeliveryContact_Civility),
+        "custom_attributes": [
+            {"attribute_code": "modalite_paiement", "value": str(record.SettlementModeId)},
+            {"attribute_code": "franco_port", "value": float(record.xx_Seuil_frais_de_port_gratuit_web)}
+        ]
     }
 
 def generate_shipping_address_payload(record):  
     return {
-        "address": {
-            "customer_id": ApiHelper.contact_email_to_customer_id(record.MainDeliveryContact_Email),
-            "firstname": record.MainDeliveryContact_FirstName,
-            "lastname": record.MainDeliveryContact_Name,
-            "prefix": record.MainDeliveryContact_Civility,
-            "telephone": record.MainDeliveryContact_Phone or record.MainDeliveryContact_CellPhone,
-            "street": [
-                record.MainDeliveryAddress_Address1,
-                record.MainDeliveryAddress_Address2,
-                record.MainDeliveryAddress_Address3,
-                record.MainDeliveryAddress_Address4,
-            ],
-            "postcode": record.MainDeliveryAddress_ZipCode,
-            "city": record.MainDeliveryAddress_City,
-            "region": record.MainDeliveryAddress_State,
-            "country_id": record.MainDeliveryAddress_CountryIsoCode,
-            "email": record.MainDeliveryContact_Email,
-            "company": record.Name,
-            "vat_id": record.IntracommunityVATNumber,
-            "default_shipping": True
-        }
+        "customer_id": ApiHelper.contact_email_to_customer_id(record.MainDeliveryContact_Email),
+        "firstname": record.MainDeliveryContact_FirstName,
+        "lastname": record.MainDeliveryContact_Name,
+        "prefix": record.MainDeliveryContact_Civility,
+        "telephone": record.MainDeliveryContact_Phone or record.MainDeliveryContact_CellPhone,
+        "street": [
+            record.MainDeliveryAddress_Address1,
+            record.MainDeliveryAddress_Address2,
+            record.MainDeliveryAddress_Address3,
+            record.MainDeliveryAddress_Address4,
+        ],
+        "postcode": record.MainDeliveryAddress_ZipCode,
+        "city": record.MainDeliveryAddress_City,
+        "region": record.MainDeliveryAddress_State,
+        "country_id": record.MainDeliveryAddress_CountryIsoCode,
+        "email": record.MainDeliveryContact_Email,
+        "company": record.Name,
+        "vat_id": record.IntracommunityVATNumber,
+        "default_shipping": True
     }
 
 def generate_billing_address_payload(record):
     return {
-        "address": {
-            "customer_id": ApiHelper.contact_email_to_customer_id(record.MainDeliveryContact_Email),
-            "firstname": record.MainDeliveryContact_FirstName,
-            "lastname": record.MainDeliveryContact_Name,
-            "prefix": record.MainDeliveryContact_Civility,
-            "telephone": record.MainDeliveryContact_Phone or record.MainDeliveryContact_CellPhone,
-            "street": [
-                record.MainInvoicingAddress_Address1,
-                record.MainInvoicingAddress_Address2,
-                record.MainInvoicingAddress_Address3,
-                record.MainInvoicingAddress_Address4,
-            ],
-            "postcode": record.MainInvoicingAddress_ZipCode,
-            "city": record.MainInvoicingAddress_City,
-            "region": record.MainInvoicingAddress_State,
-            "country_id": record.MainInvoicingAddress_CountryIsoCode,
-            "email": record.MainDeliveryContact_Email,
-            "company": record.Name,
-            "vat_id": record.IntracommunityVATNumber,
-            "default_billing": True
-        }
+        "customer_id": ApiHelper.contact_email_to_customer_id(record.MainDeliveryContact_Email),
+        "firstname": record.MainDeliveryContact_FirstName,
+        "lastname": record.MainDeliveryContact_Name,
+        "prefix": record.MainDeliveryContact_Civility,
+        "telephone": record.MainDeliveryContact_Phone or record.MainDeliveryContact_CellPhone,
+        "street": [
+            record.MainInvoicingAddress_Address1,
+            record.MainInvoicingAddress_Address2,
+            record.MainInvoicingAddress_Address3,
+            record.MainInvoicingAddress_Address4,
+        ],
+        "postcode": record.MainInvoicingAddress_ZipCode,
+        "city": record.MainInvoicingAddress_City,
+        "region": record.MainInvoicingAddress_State,
+        "country_id": record.MainInvoicingAddress_CountryIsoCode,
+        "email": record.MainDeliveryContact_Email,
+        "company": record.Name,
+        "vat_id": record.IntracommunityVATNumber,
+        "default_billing": True
     }
 
 def generate_company_payload(record):
@@ -165,7 +159,7 @@ def send_customer_payload(payload):
     
     try:
         status = ApiHelper.check_payload_status('customer', payload)
-        customer_email = payload['customer']['email']
+        customer_email = payload['email']
         
         if status == -1:
             logger.info(f"Creating new customer for email: {customer_email}")
@@ -181,28 +175,28 @@ def send_customer_payload(payload):
     except Exception as e:
         logger.error(f"Error processing customer payload: {str(e)}", exc_info=True)
 
-def send_address_payload(payload, address_type="shipping"):
+def send_address_payload(payload):
     """Send address data to Magento using create or update based on payload status"""
-    logger.info(f"Processing {address_type} address payload...")
+    logger.info(f"Processing {payload['default_shipping']} address payload...")
     logger.debug(json.dumps(payload, indent=2, cls=CustomEncoder))
     
     try:
-        status = ApiHelper.check_payload_status('address', payload)
-        customer_email = payload['address']['email']
+        status = ApiHelper.check_payload_status('shipping_address' if payload['default_shipping'] else 'billing_address', payload)
+        customer_email = payload['email']
         
         if status == -1:
-            logger.info(f"Creating new {address_type} address for customer: {customer_email}")
+            logger.info(f"Creating new {payload['default_shipping']} address for customer: {customer_email}")
             # MagentoAPIClient.create_customer_address(payload)
-            logger.info(f"Successfully created {address_type} address for customer: {customer_email}")
+            logger.info(f"Successfully created {payload['default_shipping']} address for customer: {customer_email}")
         elif status == 1:
-            logger.info(f"Updating existing {address_type} address for customer: {customer_email}")
+            logger.info(f"Updating existing {payload['default_shipping']} address for customer: {customer_email}")
             # MagentoAPIClient.update_customer_address(payload)
-            logger.info(f"Successfully updated {address_type} address for customer: {customer_email}")
+            logger.info(f"Successfully updated {payload['default_shipping']} address for customer: {customer_email}")
         else:
-            logger.info(f"{address_type.capitalize()} address payload requires no action, skipping for customer: {customer_email}")
+            logger.info(f"{payload['default_shipping'].capitalize()} address payload requires no action, skipping for customer: {customer_email}")
     
     except Exception as e:
-        logger.error(f"Error processing {address_type} address payload: {str(e)}", exc_info=True)
+        logger.error(f"Error processing {payload['default_shipping']} address payload: {str(e)}", exc_info=True)
 
 def send_company_payload(payload):
     """Send company data to Magento using create or update based on payload status"""
