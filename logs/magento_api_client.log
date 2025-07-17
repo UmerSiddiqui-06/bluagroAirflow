@@ -1,9 +1,0 @@
-2025-07-17 18:50:12,817 - INFO - Initializing ApiHelper
-2025-07-17 18:50:12,817 - INFO - Looking up customer ID for email: quenting@6tematik.fr
-2025-07-17 18:50:15,304 - INFO - Customer ID for quenting@6tematik.fr: 1
-2025-07-17 18:50:15,304 - INFO - Looking up group ID for caption: Wholesale
-2025-07-17 18:50:16,588 - INFO - Group ID for 'Wholesale': 2
-2025-07-17 18:50:16,599 - INFO - Looking up shipping address ID for: quenting@6tematik.fr
-2025-07-17 18:50:16,599 - INFO - Looking up customer ID for email: quenting@6tematik.fr
-2025-07-17 18:50:16,599 - DEBUG - Found in cache
-2025-07-17 18:50:18,160 - INFO - Address ID found: 1
