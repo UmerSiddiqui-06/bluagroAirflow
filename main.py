@@ -79,7 +79,7 @@ def generate_customer_payload(record):
         "gender": infer_gender(record.MainDeliveryContact_Civility),
         "custom_attributes": [
             {"attribute_code": "modalite_paiement", "value": str(record.SettlementModeId)},
-            {"attribute_code": "franco_port", "value": float(record.xx_Seuil_frais_de_port_gratuit_web)}
+            {"attribute_code": "franco_port", "value": str(int(record.xx_Seuil_frais_de_port_gratuit_web))}
         ]
     }
 
