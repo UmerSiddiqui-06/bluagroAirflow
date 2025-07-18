@@ -41,7 +41,8 @@ class MSSQLDatabase:
             "MainDeliveryContact_CellPhone",
             "MainDeliveryContact_Email",
             "SettlementModeId",
-            "xx_Seuil_frais_de_port_gratuit_web"
+            "xx_Seuil_frais_de_port_gratuit_web",
+            "sysModifiedDate"
         ]
 
     def __enter__(self):
@@ -99,7 +100,15 @@ class MSSQLDatabase:
         query = f"SELECT {fields} FROM Customer;"
         rows = self.execute_query(query)
         return rows or []
-
+    def get_modified_customers_since(self, since_datetime):
+        fields = ", ".join(self.customer_fields)
+        query = f"""
+            SELECT {fields}
+            FROM Customer
+            WHERE sysModifiedDate > ?
+        """
+        rows = self.execute_query(query, (since_datetime,))
+        return rows or []
     def get_customersubfamily_caption(self, id):
         query = "SELECT Caption FROM CustomerSubFamily WHERE Id = ?"
         rows = self.execute_query(query, (id,))
