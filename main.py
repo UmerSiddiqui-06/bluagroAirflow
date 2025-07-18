@@ -14,7 +14,7 @@ logger = setup_logger()
 db = MSSQLDatabase(
     server=os.getenv("DB_SERVER"),
     port=os.getenv("DB_PORT"),
-    database=os.getenv("DB_DATABASE"),
+    database=os.getenv("DB_NAME"),
     username=os.getenv("DB_USER"),
     password=os.getenv("DB_PASSWORD"),
 )
