@@ -254,7 +254,7 @@ def process_customer_row(record):
         # Step 3: Process company
         try:
             company_payload = generate_company_payload(record)
-            # send_company_payload(company_payload)
+            # send_company_payload(company_payload)    # uncomment later when company API is ready
         except ValueError as e:
             logger.error(f"Error generating company payload: {str(e)}", exc_info=True)
             
