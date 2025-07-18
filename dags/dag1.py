@@ -6,6 +6,8 @@ import os
 from decimal import Decimal
 from collections import namedtuple
 from dotenv import load_dotenv
+from airflow.utils.state import State
+from airflow.models import DagRun
 
 # Load environment variables
 load_dotenv()
@@ -33,7 +35,8 @@ CustomerRecord = namedtuple('CustomerRecord', [
     'MainDeliveryContact_Civility', 'MainDeliveryContact_FirstName',
     'MainDeliveryContact_Name', 'MainDeliveryContact_Phone',
     'MainDeliveryContact_CellPhone', 'MainDeliveryContact_Email_2',
-    'SettlementModeId', 'xx_Seuil_frais_de_port_gratuit_web'
+    'SettlementModeId', 'xx_Seuil_frais_de_port_gratuit_web',
+    'sysModifiedDate'
 ])
 
 # --- Helpers ---
@@ -49,6 +52,43 @@ def log_customer_row(fields, row):
         value = float(value) if isinstance(value, Decimal) else value
         logger.info(f"{field}: {value}")
     logger.info("--- End of Row ---")
+
+def get_last_dag_run_successful_date(dag_id):
+    """
+    Get the execution date of the last successful run of the DAG
+    
+    Args:
+        dag_id: The ID of the DAG to check
+        
+    Returns:
+        datetime or None: The execution date of the last successful run, or None if no successful runs exist
+    """
+    try:
+        # Get all dag runs for this DAG, ordered by execution date (descending)
+        dag_runs = DagRun.find(dag_id=dag_id)
+        
+        if not dag_runs:
+            logger.info(f"No DAG runs found for {dag_id}")
+            return None
+            
+        # Filter for successful runs and get the most recent one
+        successful_runs = [
+            dr for dr in dag_runs 
+            if dr.state == State.SUCCESS and dr.execution_date is not None
+        ]
+        
+        if not successful_runs:
+            logger.info(f"No successful runs found for {dag_id}")
+            return None
+            
+        # Get the run with the latest execution date
+        last_successful_run = max(successful_runs, key=lambda x: x.execution_date)
+        logger.info(f"Last successful run found with execution_date: {last_successful_run.execution_date}")
+        return last_successful_run.execution_date
+        
+    except Exception as e:
+        logger.error(f"Error getting last successful DAG run: {str(e)}", exc_info=True)
+        return None
 
 # --- Payload Generators ---
 def generate_customer_payload(record):
@@ -181,7 +221,7 @@ def send_company_payload(payload):
         MagentoAPIClient.update_company(payload)
 
 # --- Main Task Function for DAG ---
-def sync_all_customers():
+def sync_all_customers(**kwargs):
     db = MSSQLDatabase(
         server=os.getenv("DB_SERVER"),
         port=os.getenv("DB_PORT"),
@@ -189,23 +229,48 @@ def sync_all_customers():
         username=os.getenv("DB_USER"),
         password=os.getenv("DB_PASSWORD"),
     )
+    
     try:
         db.connect()
-        rows = db.get_all_customers()
+        logger.info("DB connected successfully")
+        
+        # Get the last successful DAG run time
+        last_run_date = get_last_dag_run_successful_date('erp_to_magento_sync')
+        
+        if last_run_date:
+            logger.info(f"Fetching customers modified since last successful run: {last_run_date}")
+            rows = db.get_modified_customers_since(last_run_date)
+        else:
+            logger.info("No previous successful run found. Fetching all customers.")
+            rows = db.get_all_customers()
+            
         if not rows:
             logger.warning("No customers found")
             return
+            
+        logger.info(f"Found {len(rows)} customers to process")
         for row in rows:
             try:
-    
                 record = CustomerRecord(*row)
                 log_customer_row(db.customer_fields, row)
+                
+                # Process customer
                 send_customer_payload(generate_customer_payload(record))
+                
+                # Process addresses
                 # send_address_payload(generate_shipping_address_payload(record))
                 # send_address_payload(generate_billing_address_payload(record))
+                
+                # Process company
                 # send_company_payload(generate_company_payload(record))
+                
             except Exception as e:
                 logger.error(f"Failed to process customer row: {str(e)}", exc_info=True)
+                continue  # Continue with next customer even if one fails
+                
+    except Exception as e:
+        logger.error(f"Error in sync_all_customers: {str(e)}", exc_info=True)
+        raise  # Re-raise to mark task as failed in Airflow
     finally:
         db.disconnect()
         logger.info("DB disconnected")
@@ -213,29 +278,29 @@ def sync_all_customers():
 # --- Airflow DAG Configuration ---
 default_args = {
     'owner': 'airflow',
-    'retries': 1,
+    'depends_on_past': False,
+    'retries': 3,
     'retry_delay': timedelta(minutes=5),
+    'email_on_failure': True,
+    'email_on_retry': False,
 }
 
-dag = DAG(
+with DAG(
     dag_id='erp_to_magento_sync',
     default_args=default_args,
     description='Sync ERP customers to Magento',
-    schedule=None,
-    start_date=datetime(2025, 7, 18),  # Explicit datetime instead of days_ago
+    schedule='@daily',
+    start_date=datetime(2025, 7, 18),
     catchup=False,
-    tags=['erp', 'magento']
-)
+    tags=['erp', 'magento'],
+    max_active_runs=1,
+) as dag:
 
-sync_task = PythonOperator(
-    task_id='sync_all_customers',
-    python_callable=sync_all_customers,
-    dag=dag
-)
+    sync_task = PythonOperator(
+        task_id='sync_all_customers',
+        python_callable=sync_all_customers,
+    )
 
-
+# If you need to run this directly for testing
 if __name__ == "__main__":
-    with dag:
-        sync_task.execute(context={})
-    logger.info("DAG execution completed")
-    
+    dag.cli()
