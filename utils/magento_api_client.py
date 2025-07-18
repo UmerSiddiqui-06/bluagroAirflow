@@ -115,6 +115,47 @@ class MagentoAPIClient:
             return response.json()
         else:
             raise Exception(f"Failed to create customer: {response.status_code} - {response.text}")
+    
+    @staticmethod
+    def update_customer(updated_payload):
+        try:
+           MagentoAPIClient.validate_required_fields(updated_payload, [
+            "email",
+            "firstname"
+        ])
+        except ValueError as ve:
+            raise ve
+
+        email = updated_payload.get("email")
+        if not email:
+            raise Exception("Email not found in payload.")
+
+    # Step 1: Get Customer ID from email
+        customer_id = ApiHelper.contact_email_to_customer_id(email)
+        if not customer_id:
+            raise Exception(f"No customer found for email: {email}")
+
+    # Step 2: Get existing customer data
+        existing_customer_data = MagentoAPIClient.get_customer(customer_id)
+        if not existing_customer_data:
+            raise Exception("Could not retrieve existing customer data.")
+
+    # Step 3: Update only fields present in the new payload
+        for key, value in updated_payload.items():
+            existing_customer_data[key] = value
+
+    # Step 4: Prepare and send the update request
+        url = f"{MagentoAPIClient.base_url}/rest/V1/customers/{customer_id}"
+        payload = {"customer": existing_customer_data}
+
+        response = requests.put(url, headers=MagentoAPIClient.headers, json=payload)
+
+        if response.status_code == 200:
+            return response.json()
+        else:
+            raise Exception(f"Failed to update customer: {response.status_code} - {response.text}")
+ 
+
 
     @staticmethod
     def get_customer(customer_id):
@@ -126,7 +167,7 @@ class MagentoAPIClient:
             raise Exception(f"Failed to fetch customer: {response.status_code} - {response.text}")
 
     @staticmethod
-    def update_customer(updated_payload):
+    def update_address_of_customer(updated_payload):#helper fucntion for address updation.
         try:
             MagentoAPIClient.validate_required_fields(updated_payload, [
                 "email",
@@ -134,7 +175,6 @@ class MagentoAPIClient:
             ])
         except ValueError as ve:
             raise ve
-
         email = updated_payload.get("email")
         if not email:
             raise Exception("Email not found in payload.")
@@ -191,7 +231,7 @@ class MagentoAPIClient:
 
     # Update the customer with the new address
         try:
-           response = MagentoAPIClient.update_customer(customer_data)
+           response = MagentoAPIClient.update_address_of_customer(customer_data)
            return response
         except Exception as e:
            raise Exception(f"Failed to update customer with new address: {e}")
@@ -261,7 +301,7 @@ class MagentoAPIClient:
 
     # Step 7: Update customer
         try:
-            updated_customer = MagentoAPIClient.update_customer(customer_data)
+            updated_customer = MagentoAPIClient.update_address_of_customer(customer_data)
             return updated_customer
         except Exception as e:
             raise Exception(f"Failed to update customer with modified address: {e}")
@@ -322,9 +362,9 @@ class MagentoAPIClient:
             raise Exception(f"Failed to create customer group: {response.status_code} - {response.text}")
 
     @staticmethod
-    def update_customer_group(updated_payload):
+    def update_customer_group(updated_payload):#have to be asked from client.
         try:
-            MagentoAPIClient.validate_required_fields(updated_payload, ["code", "tax_class_id"])
+            MagentoAPIClient.validate_required_fields(updated_payload, ["code"])
         except ValueError as ve:
             raise ve
 
