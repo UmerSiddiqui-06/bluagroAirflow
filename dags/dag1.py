@@ -217,3 +217,10 @@ sync_task = PythonOperator(
     python_callable=sync_all_customers,
     dag=dag
 )
+
+
+if __name__ == "__main__":
+    with dag:
+        sync_task.execute(context={})
+    logger.info("DAG execution completed")
+    

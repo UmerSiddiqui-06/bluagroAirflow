@@ -1,3 +1,3 @@
-run:
-	rm -f logs/*.log
-	python dag1_main.py
+run-dag1:
+	rm  logs/DAG1.log
+	python dags/dag1.py
