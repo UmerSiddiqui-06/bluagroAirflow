@@ -15,7 +15,7 @@ class MagentoAPIClient:
         "Content-Type": "application/json"
     }
     
-
+    #COMPANY API ENDPOINTS
     @staticmethod
     def create_company(company_payload):
         url = f"{MagentoAPIClient.base_url}/rest/V1/amcompany/company"
@@ -52,6 +52,7 @@ class MagentoAPIClient:
         else:
             raise Exception(f"Failed to update company: {response.status_code} - {response.text}")
 
+    #CUSTOMER API ENDPOINTS
     @staticmethod
     def create_customer(customer_payload):
 
@@ -98,21 +99,21 @@ class MagentoAPIClient:
         if not email:
             raise Exception("Email not found in payload.")
 
-    # Step 1: Get Customer ID from email
+        # Step 1: Get Customer ID from email
         customer_id = ApiHelper.contact_email_to_customer_id(email)
         if not customer_id:
             raise Exception(f"No customer found for email: {email}")
 
-    # Step 2: Get existing customer data
+        # Step 2: Get existing customer data
         existing_customer_data = MagentoAPIClient.get_customer(customer_id)
         if not existing_customer_data:
             raise Exception("Could not retrieve existing customer data.")
 
-    # Step 3: Update only fields present in the new payload
+        # Step 3: Update only fields present in the new payload
         for key, value in updated_payload.items():
             existing_customer_data[key] = value
 
-    # Step 4: Prepare and send the update request
+        # Step 4: Prepare and send the update request
         url = f"{MagentoAPIClient.base_url}/rest/V1/customers/{customer_id}"
         payload = {"customer": existing_customer_data}
 
@@ -123,8 +124,6 @@ class MagentoAPIClient:
         else:
             raise Exception(f"Failed to update customer: {response.status_code} - {response.text}")
  
-
-
     @staticmethod
     def get_customer(customer_id):
         url = f"{MagentoAPIClient.base_url}/rest/V1/customers/{customer_id}"
@@ -134,6 +133,7 @@ class MagentoAPIClient:
         else:
             raise Exception(f"Failed to fetch customer: {response.status_code} - {response.text}")
 
+    # Address API ENDPOINTS
     @staticmethod
     def update_address_of_customer(updated_payload):#helper fucntion for address updation.
         email = updated_payload.get("email")
@@ -157,27 +157,27 @@ class MagentoAPIClient:
     @staticmethod
     def create_customer_address(address_payload):
 
-    # Extract customer_id from address_payload
+        # Extract customer_id from address_payload
         customer_id = address_payload.get("customer_id")
 
-    # Fetch customer details
+        # Fetch customer details
         try:
            customer_data = MagentoAPIClient.get_customer(customer_id)
         except Exception as e:
            raise Exception(f"Failed to fetch customer details: {e}")
 
-    # Ensure addresses field exists in customer data
+        # Ensure addresses field exists in customer data
         if "addresses" not in customer_data:
            customer_data["addresses"] = []
 
-    # Remove customer_id from address_payload to avoid redundancy in the customer data
+        # Remove customer_id from address_payload to avoid redundancy in the customer data
         address_data = address_payload.copy()
         address_data.pop("customer_id", None)
 
-    # Append the new address to the addresses list
+        # Append the new address to the addresses list
         customer_data["addresses"].append(address_data)
 
-    # Update the customer with the new address
+        # Update the customer with the new address
         try:
            response = MagentoAPIClient.update_address_of_customer(customer_data)
            return response
@@ -188,13 +188,13 @@ class MagentoAPIClient:
 
         customer_id = updated_address_payload.get("customer_id")
 
-    # Step 2: Get full customer profile
+        # Step 2: Get full customer profile
         try:
             customer_data = MagentoAPIClient.get_customer(customer_id)
         except Exception as e:
             raise Exception(f"Failed to retrieve customer profile: {e}")
 
-    # Step 3: Get default types to update
+        # Step 3: Get default types to update
         default_types = []
         if updated_address_payload.get("default_shipping"):
             default_types.append("shipping")
@@ -203,12 +203,12 @@ class MagentoAPIClient:
         if not default_types:
             raise Exception("Address must be marked as either default_shipping or default_billing.")
 
-    # Step 4: Get customer email
+        # Step 4: Get customer email
         email = customer_data.get("email")
         if not email:
             raise Exception("Email not found in customer profile.")
 
-    # Step 5: Get default address ID(s)
+        # Step 5: Get default address ID(s)
         address_ids_to_update = []
         for default_type in default_types:
             addr_id = ApiHelper.address_default_to_address_id(email, default_type)
@@ -216,7 +216,7 @@ class MagentoAPIClient:
                raise Exception(f"Could not find default {default_type} address for email: {email}")
             address_ids_to_update.append((default_type, addr_id))
 
-    # Step 6: Update address(es) in-place
+        # Step 6: Update address(es) in-place
         found = False
         for default_type, addr_id in address_ids_to_update:
             for i, addr in enumerate(customer_data.get("addresses", [])):
@@ -236,7 +236,7 @@ class MagentoAPIClient:
         if not found:
             raise Exception(f"No matching default address found to update.")
 
-    # Step 7: Update customer
+        # Step 7: Update customer
         try:
             updated_customer = MagentoAPIClient.update_address_of_customer(customer_data)
             return updated_customer
@@ -261,6 +261,7 @@ class MagentoAPIClient:
         if response.status_code != 200:
             raise Exception(f"Failed to delete address: {response.status_code} - {response.text}")
 
+    # Customer Group API ENDPOINTS
     @staticmethod
     def get_customer_group_by_code(group_code):
         url = f"{MagentoAPIClient.base_url}/rest/V1/customerGroups/search"
