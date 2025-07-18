@@ -155,8 +155,9 @@ class MagentoAPIClient:
 
     @staticmethod
     def create_customer_address(address_payload):
-        try:
-            MagentoAPIClient.validate_required_fields(address_payload, [
+        try:            
+            # Validate required fields
+            required_fields = [
                 "customer_id",
                 "firstname",
                 "lastname",
@@ -164,23 +165,30 @@ class MagentoAPIClient:
                 "street",
                 "postcode",
                 "city",
-                "region",
+                "region", 
                 "country_id",
                 "email"
-            ])
+            ]
+            
+            MagentoAPIClient.validate_required_fields(address_payload, required_fields)
+            
+            customer_id = address_payload.get("customer_id")
+            url = f"{MagentoAPIClient.base_url}/rest/V1/customers/{customer_id}/addresses"
+            payload = {"customerAddress": address_payload}       
+            
+            # Make API request
+            response = requests.post(url, headers=MagentoAPIClient.headers, json=payload)
+            
+            if response.status_code in [200, 201]:
+                return response.json()
+            else:
+                error_msg = f"Failed to create address: {response.status_code} - {response.text}"
+                raise Exception(error_msg)
+                
         except ValueError as ve:
-            raise ve
-
-        customer_id = address_payload.get("customer_id")
-        url = f"{MagentoAPIClient.base_url}/rest/V1/customers/{customer_id}/addresses"
-        payload = {"customerAddress": address_payload}
-
-        response = requests.post(url, headers=MagentoAPIClient.headers, json=payload)
-
-        if response.status_code in [200, 201]:
-            return response.json()
-        else:
-            raise Exception(f"Failed to create address: {response.status_code} - {response.text}")
+            raise
+        except Exception as e:
+            raise
 
     @staticmethod
     def update_customer_address(updated_address_payload):
