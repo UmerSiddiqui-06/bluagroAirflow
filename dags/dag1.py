@@ -79,9 +79,16 @@ def generate_shipping_address_payload(record):
         ],
         "postcode": record.MainDeliveryAddress_ZipCode,
         "city": record.MainDeliveryAddress_City,
-        "region": record.MainDeliveryAddress_State,
+        "region": {
+            "region": record.MainDeliveryAddress_State
+        },
         "country_id": record.MainDeliveryAddress_CountryIsoCode,
-        "email": record.MainDeliveryContact_Email,
+        "custom_attributes": [
+            {
+                "attribute_code": "email_contact",
+                "value": record.MainDeliveryContact_Email
+            }
+        ],
         "company": record.Name,
         "vat_id": record.IntracommunityVATNumber,
         "default_shipping": True
@@ -102,9 +109,16 @@ def generate_billing_address_payload(record):
         ],
         "postcode": record.MainInvoicingAddress_ZipCode,
         "city": record.MainInvoicingAddress_City,
-        "region": record.MainInvoicingAddress_State,
+        "region": {
+            "region": record.MainInvoicingAddress_State
+        },
         "country_id": record.MainInvoicingAddress_CountryIsoCode,
-        "email": record.MainDeliveryContact_Email,
+        "custom_attributes": [
+            {
+                "attribute_code": "email_contact",
+                "value": record.MainDeliveryContact_Email
+            }
+        ],
         "company": record.Name,
         "vat_id": record.IntracommunityVATNumber,
         "default_billing": True
@@ -183,6 +197,7 @@ def sync_all_customers():
             return
         for row in rows:
             try:
+    
                 record = CustomerRecord(*row)
                 log_customer_row(db.customer_fields, row)
                 send_customer_payload(generate_customer_payload(record))
