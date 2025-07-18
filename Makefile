@@ -1,3 +1,3 @@
 run:
 	rm -f logs/*.log
-	python main.py
+	python dag1_main.py
