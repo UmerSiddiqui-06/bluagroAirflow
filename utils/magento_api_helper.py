@@ -170,7 +170,12 @@ class ApiHelper:
 
         elif payload_type in ["shipping_address", "billing_address"]:
             default_type = "shipping" if payload_type == "shipping_address" else "billing"
-            email = payload.get("email")
+            def extract_custom_attribute(payload, attribute_code):
+                for attr in payload.get("custom_attributes", []):
+                    if attr.get("attribute_code") == attribute_code:
+                        return attr.get("value")
+                return None
+            email = extract_custom_attribute(payload, "email_contact")
             if not email:
                 raise ValueError(f"{payload_type} payload missing email")
 
