@@ -31,7 +31,7 @@ class MagentoAPIClient:
     def create_company(company_payload):
         try:
             # ✅ Validate most important required fields only
-            MagentoAPIClient.validate_payload(company_payload, [
+            MagentoAPIClient.validate_required_fields(company_payload, [
                 "company_name",
                 "super_user_id",
                 "company_email",
@@ -91,7 +91,7 @@ class MagentoAPIClient:
     def create_customer(customer_payload):
         try:
             # ✅ Validate only the most important required fields
-            MagentoAPIClient.validate_payload(customer_payload, [
+            MagentoAPIClient.validate_required_fields(customer_payload, [
                 "email",
                 "firstname"
             ])
@@ -156,7 +156,7 @@ class MagentoAPIClient:
     def update_customer(updated_payload):
         try:
             # ✅ Validate critical fields
-            MagentoAPIClient.validate_payload(updated_payload, [
+            MagentoAPIClient.validate_required_fields(updated_payload, [
                 "email",
                 "firstname"
             ])
@@ -197,7 +197,7 @@ class MagentoAPIClient:
     def create_customer_address(address_payload):
         try:
             # ✅ Validate required fields for Magento address
-            MagentoAPIClient.validate_payload(address_payload, [
+            MagentoAPIClient.validate_required_fields(address_payload, [
                 "customer_id",
                 "firstname",
                 "lastname",
@@ -254,7 +254,7 @@ class MagentoAPIClient:
 
         # Step 4: Validate critical fields in address
         try:
-            MagentoAPIClient.validate_payload(updated_address_payload, [
+            MagentoAPIClient.validate_required_fields(updated_address_payload, [
                 "firstname",
                 "lastname",
                 "telephone",
@@ -339,7 +339,7 @@ class MagentoAPIClient:
     @staticmethod
     def create_customer_group(payload):
         try:
-            MagentoAPIClient.validate_payload(payload, ["code", "tax_class_id"])
+            MagentoAPIClient.validate_required_fields(payload, ["code", "tax_class_id"])
         except ValueError as ve:
             MagentoAPIClient.logger.error(f"❌ Payload validation failed: {ve}")
             return
@@ -362,7 +362,7 @@ class MagentoAPIClient:
     @staticmethod
     def update_customer_group(updated_payload):
         try:
-            MagentoAPIClient.validate_payload(updated_payload, ["code", "tax_class_id"])
+            MagentoAPIClient.validate_required_fields(updated_payload, ["code", "tax_class_id"])
         except ValueError as ve:
             MagentoAPIClient.logger.error(f"❌ Payload validation failed: {ve}")
             return
