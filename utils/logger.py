@@ -4,7 +4,7 @@ import os
 def str_to_bool(val):
     return str(val).lower() in ['true', '1', 'yes']
 
-def setup_logger():
+def setup_logger(log_file_name: str = "app.log"):
     logger = logging.getLogger("AppLogger")
     logger.setLevel(logging.DEBUG)
     logger.propagate = False  # Prevent duplicate logging
@@ -16,7 +16,7 @@ def setup_logger():
     logging_enabled = str_to_bool(os.getenv("LOGGING", "true"))
 
     if logging_enabled:
-        log_file_path = 'logs/app.log'
+        log_file_path = os.path.join('logs', log_file_name)
         os.makedirs(os.path.dirname(log_file_path), exist_ok=True)
 
         formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
