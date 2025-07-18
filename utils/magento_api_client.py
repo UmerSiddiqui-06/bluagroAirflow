@@ -155,82 +155,116 @@ class MagentoAPIClient:
 
     @staticmethod
     def create_customer_address(address_payload):
-        try:            
-            # Validate required fields
-            required_fields = [
-                "customer_id",
-                "firstname",
-                "lastname",
-                "telephone",
-                "street",
-                "postcode",
-                "city",
-                "region", 
-                "country_id",
-                "email"
-            ]
-            
-            MagentoAPIClient.validate_required_fields(address_payload, required_fields)
-            
-            customer_id = address_payload.get("customer_id")
-            url = f"{MagentoAPIClient.base_url}/rest/V1/customers/{customer_id}/addresses"
-            payload = {"customerAddress": address_payload}       
-            
-            # Make API request
-            response = requests.post(url, headers=MagentoAPIClient.headers, json=payload)
-            
-            if response.status_code in [200, 201]:
-                return response.json()
-            else:
-                error_msg = f"Failed to create address: {response.status_code} - {response.text}"
-                raise Exception(error_msg)
-                
+        try:
+            MagentoAPIClient.validate_required_fields(address_payload, [
+            "customer_id",
+            "firstname",
+            "lastname",
+            "telephone",
+            "street",
+            "postcode",
+            "city",
+            "country_id"
+        ], context="address")
         except ValueError as ve:
-            raise
-        except Exception as e:
-            raise
+           raise ve
 
+    # Extract customer_id from address_payload
+        customer_id = address_payload.get("customer_id")
+
+    # Fetch customer details
+        try:
+           customer_data = MagentoAPIClient.get_customer(customer_id)
+        except Exception as e:
+           raise Exception(f"Failed to fetch customer details: {e}")
+
+    # Ensure addresses field exists in customer data
+        if "addresses" not in customer_data:
+           customer_data["addresses"] = []
+
+    # Remove customer_id from address_payload to avoid redundancy in the customer data
+        address_data = address_payload.copy()
+        address_data.pop("customer_id", None)
+
+    # Append the new address to the addresses list
+        customer_data["addresses"].append(address_data)
+
+    # Update the customer with the new address
+        try:
+           response = MagentoAPIClient.update_customer(customer_data)
+           return response
+        except Exception as e:
+           raise Exception(f"Failed to update customer with new address: {e}")
     @staticmethod
     def update_customer_address(updated_address_payload):
-        email = updated_address_payload.get("email")
-        if not email:
-            raise Exception("Email is missing from the address payload.")
+    # Step 1: Validate required fields
+        MagentoAPIClient.validate_required_fields(updated_address_payload, [
+        "customer_id",
+        "firstname",
+        "lastname",
+        "telephone",
+        "street",
+        "postcode",
+        "city",
+        "country_id"
+    ], context="address update")
 
-        default_type = None
-        if updated_address_payload.get("default_shipping"):
-            default_type = "shipping"
-        elif updated_address_payload.get("default_billing"):
-            default_type = "billing"
-        else:
-            raise Exception("No default address type (shipping or billing) found in payload.")
+        customer_id = updated_address_payload.get("customer_id")
 
-        address_id = ApiHelper.address_default_to_address_id(email, default_type)
-        if not address_id:
-            raise Exception(f"Could not find address ID for {email} ({default_type})")
-
+    # Step 2: Get full customer profile
         try:
-            MagentoAPIClient.validate_required_fields(updated_address_payload, [
-                "firstname",
-                "lastname",
-                "telephone",
-                "street",
-                "postcode",
-                "city",
-                "region",
-                "country_id"
-            ])
-        except ValueError as ve:
-            raise ve
+            customer_data = MagentoAPIClient.get_customer(customer_id)
+        except Exception as e:
+            raise Exception(f"Failed to retrieve customer profile: {e}")
 
-        url = f"{MagentoAPIClient.base_url}/rest/V1/customers/addresses/{address_id}"
-        payload = {"customerAddress": updated_address_payload}
+    # Step 3: Get default types to update
+        default_types = []
+        if updated_address_payload.get("default_shipping"):
+            default_types.append("shipping")
+        if updated_address_payload.get("default_billing"):
+            default_types.append("billing")
+        if not default_types:
+            raise Exception("Address must be marked as either default_shipping or default_billing.")
 
-        response = requests.put(url, headers=MagentoAPIClient.headers, json=payload)
+    # Step 4: Get customer email
+        email = customer_data.get("email")
+        if not email:
+            raise Exception("Email not found in customer profile.")
 
-        if response.status_code == 200:
-            return response.json()
-        else:
-            raise Exception(f"Failed to update address: {response.status_code} - {response.text}")
+    # Step 5: Get default address ID(s)
+        address_ids_to_update = []
+        for default_type in default_types:
+            addr_id = ApiHelper.address_default_to_address_id(email, default_type)
+            if not addr_id:
+               raise Exception(f"Could not find default {default_type} address for email: {email}")
+            address_ids_to_update.append((default_type, addr_id))
+
+    # Step 6: Update address(es) in-place
+        found = False
+        for default_type, addr_id in address_ids_to_update:
+            for i, addr in enumerate(customer_data.get("addresses", [])):
+                if addr.get("id") == addr_id:
+                    updated_address = addr.copy()
+                    updated_address.update(updated_address_payload)
+                    updated_address.pop("customer_id", None)
+                    updated_address["id"] = addr_id  # Ensure ID stays
+                    customer_data["addresses"][i] = updated_address
+                # Set default reference in root customer object
+                    if default_type == "billing":
+                        customer_data["default_billing"] = addr_id
+                    if default_type == "shipping":
+                        customer_data["default_shipping"] = addr_id
+                    found = True
+
+        if not found:
+            raise Exception(f"No matching default address found to update.")
+
+    # Step 7: Update customer
+        try:
+            updated_customer = MagentoAPIClient.update_customer(customer_data)
+            return updated_customer
+        except Exception as e:
+            raise Exception(f"Failed to update customer with modified address: {e}")
 
     @staticmethod
     def get_customer_address_by_id(address_id):
