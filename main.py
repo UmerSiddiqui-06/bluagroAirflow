@@ -18,6 +18,7 @@ db = MSSQLDatabase(
     username=os.getenv("DB_USER"),
     password=os.getenv("DB_PASSWORD"),
 )
+
 # -------------------- Data Structure --------------------
 CustomerRecord = namedtuple('CustomerRecord', [
     'Name', 
@@ -265,16 +266,26 @@ if __name__ == "__main__":
     # Initialize database connection
     try:
         db.connect()
-        row = db.get_one_customer_row()
-        if row:
-            record = CustomerRecord(*row)
-            log_customer_row(db.customer_fields, row)
-            process_customer_row(record)
-            logger.info("Processing completed successfully")
-        else:
+        rows = db.get_all_customers()
+        
+        if not rows:
             logger.warning("No customer data found in database")
+        else:
+            logger.info(f"Found {len(rows)} customer records to process")
+            
+            for row in rows:
+                try:
+                    record = CustomerRecord(*row)
+                    log_customer_row(db.customer_fields, row)
+                    process_customer_row(record)
+                except Exception as e:
+                    logger.error(f"Error processing customer row: {str(e)}", exc_info=True)
+                    continue
+            
+            logger.info("Processing completed for all customers")
+            
     except Exception as e:
-        logger.error(f"Error processing customer: {str(e)}", exc_info=True)
+        logger.error(f"Error processing customers: {str(e)}", exc_info=True)
     finally:
         db.disconnect()
         logger.info("Database connection closed")

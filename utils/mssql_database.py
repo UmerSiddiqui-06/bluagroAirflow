@@ -128,7 +128,22 @@ class MSSQLDatabase:
         except Exception as e:
             self.logger.error(f"Failed to get customer record: {str(e)}", exc_info=True)
             raise
+    def get_all_customers(self):
+        try:
+            fields = ", ".join(self.customer_fields)
+            query = f"SELECT {fields} FROM Customer;"
+            self.logger.debug(f"Fetching all customer records with query: {query}")
 
+            rows = self.execute_query(query)
+            if not rows:
+                self.logger.info("No customer records found")
+                return []
+
+            self.logger.debug(f"Successfully retrieved {len(rows)} customer records")
+            return rows
+        except Exception as e:
+            self.logger.error(f"Failed to get all customer records: {str(e)}", exc_info=True)
+            raise
     def get_customersubfamily_caption(self, id):
         try:
             self.logger.debug(f"Retrieving CustomerSubFamily caption for ID: {id}")
