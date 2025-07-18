@@ -147,7 +147,7 @@ def send_customer_payload(payload):
     elif status == 1:
         MagentoAPIClient.update_customer(payload)
 
-def send_address_payload(payload):log_file_name
+def send_address_payload(payload):
     typ = 'shipping_address' if payload.get('default_shipping') else 'billing_address'
     logger.info(f"Processing {typ}...")
     logger.debug(json.dumps(payload, indent=2, cls=CustomEncoder))
