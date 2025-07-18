@@ -206,6 +206,7 @@ def send_address_payload(payload):
     logger.info(f"Processing {typ}...")
     logger.debug(json.dumps(payload, indent=2, cls=CustomEncoder))
     status = ApiHelper.check_payload_status(typ, payload)
+    print(f"Address status: {status}")
     if status == -1:
         MagentoAPIClient.create_customer_address(payload)
     elif status == 1:
@@ -258,8 +259,8 @@ def sync_all_customers(**kwargs):
                 send_customer_payload(generate_customer_payload(record))
                 
                 # Process addresses
-                # send_address_payload(generate_shipping_address_payload(record))
-                # send_address_payload(generate_billing_address_payload(record))
+                send_address_payload(generate_shipping_address_payload(record))
+                send_address_payload(generate_billing_address_payload(record))
                 
                 # Process company
                 # send_company_payload(generate_company_payload(record))
@@ -303,4 +304,4 @@ with DAG(
 
 # If you need to run this directly for testing
 if __name__ == "__main__":
-    dag.cli()
+    sync_all_customers()
