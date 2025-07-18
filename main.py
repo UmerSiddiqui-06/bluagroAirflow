@@ -168,11 +168,11 @@ def send_customer_payload(payload):
         
         if status == -1:
             logger.info(f"Creating new customer for email: {customer_email}")
-            # MagentoAPIClient.create_customer(payload)
+            MagentoAPIClient.create_customer(payload)
             logger.info(f"Successfully created customer: {customer_email}")
         elif status == 1:
             logger.info(f"Updating existing customer: {customer_email}")
-            # MagentoAPIClient.update_customer(payload)
+            MagentoAPIClient.update_customer(payload)
             logger.info(f"Successfully updated customer: {customer_email}")
         else:
             logger.info(f"Customer payload requires no action, skipping: {customer_email}")
@@ -195,11 +195,11 @@ def send_address_payload(payload):
         
         if status == -1:
             logger.info(f"Creating new {address_type} address for customer: {customer_email}")
-            # MagentoAPIClient.create_customer_address(payload)
+            MagentoAPIClient.create_customer_address(payload)
             logger.info(f"Successfully created {address_type} address for customer: {customer_email}")
         elif status == 1:
             logger.info(f"Updating existing {address_type} address for customer: {customer_email}")
-            # MagentoAPIClient.update_customer_address(payload)
+            MagentoAPIClient.update_customer_address(payload)
             logger.info(f"Successfully updated {address_type} address for customer: {customer_email}")
         else:
             logger.info(f"{address_type.capitalize()} address payload requires no action, skipping for customer: {customer_email}")
@@ -218,11 +218,11 @@ def send_company_payload(payload):
         
         if status == -1:
             logger.info(f"Creating new company with SIREN: {siren}")
-            # MagentoAPIClient.create_company(payload)
+            MagentoAPIClient.create_company(payload)
             logger.info(f"Successfully created company with SIREN: {siren}")
         elif status == 1:
             logger.info(f"Updating existing company with SIREN: {siren}")
-            # MagentoAPIClient.update_company(payload)
+            MagentoAPIClient.update_company(payload)
             logger.info(f"Successfully updated company with SIREN: {siren}")
         else:
             logger.info(f"Company payload requires no action, skipping for SIREN: {siren}")
@@ -254,7 +254,7 @@ def process_customer_row(record):
         # Step 3: Process company
         try:
             company_payload = generate_company_payload(record)
-            send_company_payload(company_payload)
+            # send_company_payload(company_payload)
         except ValueError as e:
             logger.error(f"Error generating company payload: {str(e)}", exc_info=True)
             
