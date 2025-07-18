@@ -15,27 +15,9 @@ class MagentoAPIClient:
         "Content-Type": "application/json"
     }
     
-    # Centralized validation helper
-    @staticmethod
-    def validate_required_fields(payload: dict, required_fields: list, context: str = ""):
-        missing = [field for field in required_fields if not payload.get(field)]
-        if missing:
-            field_list = ", ".join(missing)
-            raise ValueError(f"Missing required fields for {context}: {field_list}")
 
     @staticmethod
     def create_company(company_payload):
-        try:
-            MagentoAPIClient.validate_required_fields(company_payload, [
-                "company_name",
-                "super_user_id",
-                "company_email",
-                "customer_group_id",
-                "country_id"
-            ])
-        except ValueError as ve:
-            raise ve
-
         url = f"{MagentoAPIClient.base_url}/rest/V1/amcompany/company"
         payload = {"company": company_payload}
 
@@ -72,13 +54,6 @@ class MagentoAPIClient:
 
     @staticmethod
     def create_customer(customer_payload):
-        try:
-            MagentoAPIClient.validate_required_fields(customer_payload, [
-                "email",
-                "firstname"
-            ])
-        except ValueError as ve:
-            raise ve
 
         url = f"{MagentoAPIClient.base_url}/rest/V1/customers"
 
@@ -118,13 +93,6 @@ class MagentoAPIClient:
     
     @staticmethod
     def update_customer(updated_payload):
-        try:
-           MagentoAPIClient.validate_required_fields(updated_payload, [
-            "email",
-            "firstname"
-        ])
-        except ValueError as ve:
-            raise ve
 
         email = updated_payload.get("email")
         if not email:
@@ -168,13 +136,6 @@ class MagentoAPIClient:
 
     @staticmethod
     def update_address_of_customer(updated_payload):#helper fucntion for address updation.
-        try:
-            MagentoAPIClient.validate_required_fields(updated_payload, [
-                "email",
-                "firstname"
-            ])
-        except ValueError as ve:
-            raise ve
         email = updated_payload.get("email")
         if not email:
             raise Exception("Email not found in payload.")
@@ -195,19 +156,6 @@ class MagentoAPIClient:
 
     @staticmethod
     def create_customer_address(address_payload):
-        try:
-            MagentoAPIClient.validate_required_fields(address_payload, [
-            "customer_id",
-            "firstname",
-            "lastname",
-            "telephone",
-            "street",
-            "postcode",
-            "city",
-            "country_id"
-        ], context="address")
-        except ValueError as ve:
-           raise ve
 
     # Extract customer_id from address_payload
         customer_id = address_payload.get("customer_id")
@@ -237,17 +185,6 @@ class MagentoAPIClient:
            raise Exception(f"Failed to update customer with new address: {e}")
     @staticmethod
     def update_customer_address(updated_address_payload):
-    # Step 1: Validate required fields
-        MagentoAPIClient.validate_required_fields(updated_address_payload, [
-        "customer_id",
-        "firstname",
-        "lastname",
-        "telephone",
-        "street",
-        "postcode",
-        "city",
-        "country_id"
-    ], context="address update")
 
         customer_id = updated_address_payload.get("customer_id")
 
@@ -346,10 +283,6 @@ class MagentoAPIClient:
 
     @staticmethod
     def create_customer_group(payload):
-        try:
-            MagentoAPIClient.validate_required_fields(payload, ["code", "tax_class_id"])
-        except ValueError as ve:
-            raise ve
 
         url = f"{MagentoAPIClient.base_url}/rest/V1/customerGroups"
         wrapped_payload = {"group": payload}
@@ -363,10 +296,6 @@ class MagentoAPIClient:
 
     @staticmethod
     def update_customer_group(updated_payload):#have to be asked from client.
-        try:
-            MagentoAPIClient.validate_required_fields(updated_payload, ["code"])
-        except ValueError as ve:
-            raise ve
 
         group_code = updated_payload["code"]
         group_id = ApiHelper.CustomerSubFamily_caption_to_CustomerGroup_id(group_code)
