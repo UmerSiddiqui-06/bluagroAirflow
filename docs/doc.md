@@ -196,7 +196,7 @@ elif status == 1:
 | `MainDeliveryContact_FirstName`       | `firstname`       | Direct mapping                                                        |
 | `MainDeliveryContact_Name`            | `lastname`        | Direct mapping                                                        |
 | `MainDeliveryContact_Phone`           | `telephone`       | Use fallback to `MainDeliveryContact_CellPhone` if needed             |
-| `MainDeliveryContact_Email`           | `email`           | Direct mapping                                                        |
+| `MainDeliveryContact_Email`           | `custom_attributes[].email_contact`           | Added in `custom_attributes` array                                                        |
 | `MainDeliveryContact_Email`           | `customer_id`     | Use: `contact_email_to_customer_id(email)`                            |
 | `Name`                                | `company_name`    | Direct mapping                                                        |
 | `IntracommunityVATNumber`             | `vat_tax_id`      | Direct mapping                                                        |
@@ -231,7 +231,7 @@ elif status == 1:
 | `MainDeliveryContact_FirstName`          | `firstname`       | Direct mapping                                                        |
 | `MainDeliveryContact_Name`               | `lastname`        | Direct mapping                                                        |
 | `MainDeliveryContact_Phone`              | `telephone`       | Use fallback to `MainDeliveryContact_CellPhone` if needed             |
-| `MainDeliveryContact_Email`              | `email`           | Direct mapping                                                        |
+| `MainDeliveryContact_Email`              | `custom_attributes[].email_contact`           | Added in `custom_attributes` array                                                        |
 | `MainDeliveryContact_Email`              | `customer_id`     | Use: `contact_email_to_customer_id(email)`                            |
 | `Name`                                   | `company_name`    | Direct mapping                                                        |
 | `IntracommunityVATNumber`                | `vat_tax_id`      | Direct mapping                                                        |
