@@ -236,8 +236,7 @@ def send_company_payload(payload):
 
 def send_customer_group_payload(subfamily_id, caption):
     payload = generate_customer_group_payload(subfamily_id, caption)
-    logger.info(f"Processing customer group {caption}...")
-    
+
     status = ApiHelper.check_payload_status("customer_group", payload)
     if status == -1:
         logger.info("Creating customer group...")
@@ -330,11 +329,18 @@ def sync_customer_subfamilies(**kwargs):
             return
             
         logger.info(f"Found {len(subfamilies)} customer subfamilies to process")
-        for subfamily_id, caption in subfamilies.items():
+        for subfamily in subfamilies:
             try:
+                # Access by index if rows are tuples/lists
+                subfamily_id = subfamily[0]  # First column is Id
+                caption = subfamily[1]      # Second column is Caption
+                
+                logger.info(f"Processing subfamily {subfamily_id} ({caption})")
                 send_customer_group_payload(subfamily_id, caption)
+                logger.info(f"Subfamily {subfamily_id} ({caption}) processed successfully")
             except Exception as e:
-                logger.error(f"Failed to process subfamily {subfamily_id}: {str(e)}", exc_info=True)
+                # Use a safer error message that doesn't depend on the variables
+                logger.error(f"Failed to process subfamily: {str(e)}", exc_info=True)
                 continue
                 
     except Exception as e:

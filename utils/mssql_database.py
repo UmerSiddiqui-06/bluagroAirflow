@@ -121,7 +121,8 @@ class MSSQLDatabase:
     def get_all_customersubfamilies(self):
         query = "SELECT Id, Caption FROM CustomerSubFamily"
         rows = self.execute_query(query)
-        return {row[0]: row[1] for row in rows} if rows else {}
+        return rows or []
+
     def get_customersubfamily_caption(self, id):
         query = "SELECT Caption FROM CustomerSubFamily WHERE Id = ?"
         rows = self.execute_query(query, (id,))
