@@ -190,11 +190,17 @@ class ApiHelper:
             response.raise_for_status()
             existing_data = response.json()
             for key, value in payload.items():
-                if isinstance(items, list):
+                if isinstance(value, list):
                     value = remove_none(value)
-                if key == "email":
+
+                if key == "region":
+                    existing_region = existing_data.get("region", {}).get("region")
+                    incoming_region = value.get("region", {})
+                    if existing_region != incoming_region:
+                        return 1
+                elif key == "email":
                     continue
-                if existing_data.get(key) != value:
+                elif existing_data.get(key) != value:
                     return 1
             return 0
 
