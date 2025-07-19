@@ -123,6 +123,10 @@ class MSSQLDatabase:
         rows = self.execute_query(query)
         return rows or []
 
+    def get_modified_customersubfamilies_since(self, since_datetime):
+        query = "SELECT Id, Caption FROM CustomerSubFamily WHERE sysModifiedDate > ?"
+        rows = self.execute_query(query, (since_datetime,))
+        return rows or []
     def get_customersubfamily_caption(self, id):
         query = "SELECT Caption FROM CustomerSubFamily WHERE Id = ?"
         rows = self.execute_query(query, (id,))
