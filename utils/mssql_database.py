@@ -110,14 +110,21 @@ class MSSQLDatabase:
         """
         rows = self.execute_query(query, (since_datetime,))
         return rows or []
+
+    def get_customer_count(self):
+        query = "SELECT COUNT(*) FROM Customer"
+        result = self.execute_query(query)
+        return result[0][0]
+
+
+    # Customer SubFamily methods
+    def get_all_customersubfamilies(self):
+        query = "SELECT Id, Caption FROM CustomerSubFamily"
+        rows = self.execute_query(query)
+        return {row[0]: row[1] for row in rows} if rows else {}
     def get_customersubfamily_caption(self, id):
         query = "SELECT Caption FROM CustomerSubFamily WHERE Id = ?"
         rows = self.execute_query(query, (id,))
         if not rows:
             raise ValueError(f"CustomerSubFamily not found for ID: {id}")
         return rows[0][0]
-
-    def get_customer_count(self):
-        query = "SELECT COUNT(*) FROM Customer"
-        result = self.execute_query(query)
-        return result[0][0]
