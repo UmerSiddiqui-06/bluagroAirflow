@@ -47,13 +47,6 @@ class CustomEncoder(json.JSONEncoder):
             return float(obj)
         return super().default(obj)
 
-def log_customer_row(fields, row):
-    logger.info("--- Customer Row Fields ---")
-    for field, value in zip(fields, row):
-        value = float(value) if isinstance(value, Decimal) else value
-        logger.info(f"{field}: {value}")
-    logger.info("--- End of Row ---")
-
 def get_last_dag_run_successful_date(dag_id):
     """
     Get the execution date of the last successful run of the DAG
@@ -192,35 +185,59 @@ def generate_company_payload(record):
         }
     }
 
+def generate_customer_group_payload(subfamily_id, caption):
+    return {
+        "code": caption,
+        "tax_class_id": 3  # Typically 3 for customer groups (verify for your Magento)
+    }
 # --- Send Functions ---
 def send_customer_payload(payload):
-    logger.info("Processing customer payload...")
-    logger.debug(json.dumps(payload, indent=2, cls=CustomEncoder))
     status = ApiHelper.check_payload_status('customer', payload)
     if status == -1:
+        logger.info("Creating customer...")
         MagentoAPIClient.create_customer(payload)
+        logger.info("Customer created successfully")
     elif status == 1:
+        logger.info("Updating customer...")
         MagentoAPIClient.update_customer(payload)
+        logger.info("Customer updated successfully")
 
 def send_address_payload(payload):
     typ = 'shipping_address' if payload.get('default_shipping') else 'billing_address'
-    logger.info(f"Processing {typ}...")
-    logger.debug(json.dumps(payload, indent=2, cls=CustomEncoder))
     status = ApiHelper.check_payload_status(typ, payload)
-    print(f"Address status: {status}")
     if status == -1:
+        logger.info(f"Creating {typ}...")
         MagentoAPIClient.create_customer_address(payload)
+        logger.info(f"{typ} created successfully")
     elif status == 1:
+        logger.info(f"Updating {typ}...")
         MagentoAPIClient.update_customer_address(payload)
+        logger.info(f"{typ} updated successfully")
 
 def send_company_payload(payload):
-    logger.info("Processing company...")
-    logger.debug(json.dumps(payload, indent=2, cls=CustomEncoder))
     status = ApiHelper.check_payload_status('company', payload)
     if status == -1:
+        logger.info("Creating company...")
         MagentoAPIClient.create_company(payload)
+        logger.info("Company created successfully")
     elif status == 1:
+        logger.info("Updating company...")
         MagentoAPIClient.update_company(payload)
+        logger.info("Company updated successfully")
+
+def send_customer_group_payload(subfamily_id, caption):
+    payload = generate_customer_group_payload(subfamily_id, caption)
+    logger.info(f"Processing customer group {caption}...")
+    
+    status = ApiHelper.check_payload_status("customer_group", payload)
+    if status == -1:
+        logger.info("Creating customer group...")
+        MagentoAPIClient.create_customer_group(payload)
+        logger.info("Customer group created successfully")
+    elif status == 1:
+        logger.info("Updating customer group...")
+        MagentoAPIClient.update_customer_group(payload)
+        logger.info("Customer group updated successfully")
 
 # --- Main Task Function for DAG ---
 def sync_all_customers(**kwargs):
@@ -251,20 +268,27 @@ def sync_all_customers(**kwargs):
             return
             
         logger.info(f"Found {len(rows)} customers to process")
-        for row in rows:
+        for i, row in enumerate(rows, start=1):
             try:
-                record = CustomerRecord(*row)
-                log_customer_row(db.customer_fields, row)
-                
+                record = CustomerRecord(*row)                
                 # Process customer
+                logger.info(f"Processing customer {i}")
                 send_customer_payload(generate_customer_payload(record))
-                
-                # Process addresses
+                logger.info(f"Customer {i} processed successfully")
+                # Process shipping address
+                logger.info(f"Processing shipping address for customer {i}")
                 send_address_payload(generate_shipping_address_payload(record))
+                logger.info(f"Shipping address for customer {i} processed successfully")
+
+                # Process billing address
+                logger.info(f"Processing billing address for customer {i}")
                 send_address_payload(generate_billing_address_payload(record))
+                logger.info(f"Billing address for customer {i} processed successfully")
                 
                 # Process company
+                # logger.info(f"Processing company for {record.MainDeliveryContact_Email}")
                 # send_company_payload(generate_company_payload(record))
+                # logger.info(f"Company for {record.MainDeliveryContact_Email} processed successfully")
                 
             except Exception as e:
                 logger.error(f"Failed to process customer row: {str(e)}", exc_info=True)
@@ -276,6 +300,39 @@ def sync_all_customers(**kwargs):
     finally:
         db.disconnect()
         logger.info("DB disconnected")
+
+def sync_customer_subfamilies(**kwargs):
+    db = MSSQLDatabase(
+        server=os.getenv("DB_SERVER"),
+        port=os.getenv("DB_PORT"),
+        database=os.getenv("DB_NAME"),
+        username=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+    )
+    
+    try:
+        db.connect()
+        logger.info("DB connected successfully for customer subfamilies sync")
+        
+        subfamilies = db.get_all_customersubfamilies()
+        if not subfamilies:
+            logger.warning("No customer subfamilies found")
+            return
+            
+        logger.info(f"Found {len(subfamilies)} customer subfamilies to process")
+        for subfamily_id, caption in subfamilies.items():
+            try:
+                send_customer_group_payload(subfamily_id, caption)
+            except Exception as e:
+                logger.error(f"Failed to process subfamily {subfamily_id}: {str(e)}", exc_info=True)
+                continue
+                
+    except Exception as e:
+        logger.error(f"Error in sync_customer_subfamilies: {str(e)}", exc_info=True)
+        raise
+    finally:
+        db.disconnect()
+        logger.info("DB disconnected for customer subfamilies sync")
 
 # --- Airflow DAG Configuration ---
 default_args = {
@@ -298,11 +355,20 @@ with DAG(
     max_active_runs=1,
 ) as dag:
 
-    sync_task = PythonOperator(
+    sync_subfamilies_task = PythonOperator(
+        task_id='sync_customer_subfamilies',
+        python_callable=sync_customer_subfamilies,
+    )
+
+    sync_customers_task = PythonOperator(
         task_id='sync_all_customers',
         python_callable=sync_all_customers,
     )
 
+    # Set the task dependencies
+    sync_subfamilies_task >> sync_customers_task
+
 # If you need to run this directly for testing
 if __name__ == "__main__":
+    sync_customer_subfamilies()
     sync_all_customers()
