@@ -323,7 +323,18 @@ def sync_customer_subfamilies(**kwargs):
         db.connect()
         logger.info("DB connected successfully for customer subfamilies sync")
         
-        subfamilies = db.get_all_customersubfamilies()
+        # Get the last successful DAG run time
+        dag_id = kwargs['dag'].dag_id
+        last_run_date = get_last_dag_run_successful_date(dag_id)
+        logger.info(f"Last successful run date: {last_run_date} in sync_customer_subfamilies")
+        
+        if last_run_date:
+            logger.info(f"Fetching subfamilies modified since last successful run: {last_run_date}")
+            subfamilies = db.get_modified_customersubfamilies_since(last_run_date)
+        else:
+            logger.info("No previous successful run found. Fetching all subfamilies.")
+            subfamilies = db.get_all_customersubfamilies()
+            
         if not subfamilies:
             logger.warning("No customer subfamilies found")
             return
@@ -339,7 +350,6 @@ def sync_customer_subfamilies(**kwargs):
                 send_customer_group_payload(subfamily_id, caption)
                 logger.info(f"Subfamily {subfamily_id} ({caption}) processed successfully")
             except Exception as e:
-                # Use a safer error message that doesn't depend on the variables
                 logger.error(f"Failed to process subfamily: {str(e)}", exc_info=True)
                 continue
                 
