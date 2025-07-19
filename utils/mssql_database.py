@@ -22,6 +22,7 @@ class MSSQLDatabase:
             "MainInvoicingAddress_State",
             "MainInvoicingAddress_CountryIsoCode",
             "MainInvoicingContact_Phone",
+            "MainInvoicingContact_CellPhone",
             "MainInvoicingContact_Email",
             "SubFamilyId",
             "IntracommunityVATNumber",

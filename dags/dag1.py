@@ -26,7 +26,8 @@ CustomerRecord = namedtuple('CustomerRecord', [
     'Name', 'MainDeliveryContact_Email', 'MainInvoicingAddress_Address1',
     'MainInvoicingAddress_Address2', 'MainInvoicingAddress_Address3', 'MainInvoicingAddress_Address4',
     'MainInvoicingAddress_ZipCode', 'MainInvoicingAddress_City', 'MainInvoicingAddress_State',
-    'MainInvoicingAddress_CountryIsoCode', 'MainInvoicingContact_Phone', 'MainInvoicingContact_Email',
+    'MainInvoicingAddress_CountryIsoCode', 'MainInvoicingContact_Phone','MainInvoicingContact_CellPhone',
+    'MainInvoicingContact_Email',
     'SubFamilyId', 'IntracommunityVATNumber', 'SIREN',
     'MainDeliveryAddress_Address1', 'MainDeliveryAddress_Address2',
     'MainDeliveryAddress_Address3', 'MainDeliveryAddress_Address4',
@@ -170,7 +171,7 @@ def generate_company_payload(record):
         "legal_name": record.Name,
         "super_user_id": ApiHelper.contact_email_to_customer_id(record.MainDeliveryContact_Email),
         "company_email": record.MainInvoicingContact_Email,
-        "telephone": record.MainInvoicingContact_Phone,
+        "telephone": record.MainInvoicingContact_Phone or record.MainInvoicingContact_CellPhone,
         "vat_id": record.IntracommunityVATNumber,
         "customer_group_id": ApiHelper.CustomerSubFamily_caption_to_CustomerGroup_id(
             db.get_customersubfamily_caption(record.SubFamilyId)
