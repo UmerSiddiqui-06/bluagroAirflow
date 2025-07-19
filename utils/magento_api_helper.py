@@ -204,10 +204,10 @@ class ApiHelper:
                     return 1
             return 0
 
-        elif payload_type == "group":
+        elif payload_type == "customer_group":
             group_code = payload.get("code")
             if not group_code:
-                raise ValueError("Group payload missing 'code'")
+                raise ValueError("customer_group payload missing 'code'")
 
             try:
                 group_id = ApiHelper.CustomerSubFamily_caption_to_CustomerGroup_id(group_code)
