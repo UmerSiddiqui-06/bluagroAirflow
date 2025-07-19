@@ -94,36 +94,69 @@ class MagentoAPIClient:
     
     @staticmethod
     def update_customer(updated_payload):
+        try:
+            MagentoAPIClient.validate_required_fields(updated_payload, [
+            "email",
+            "firstname"
+        ])
+        except ValueError as ve:
+            raise ve
 
         email = updated_payload.get("email")
         if not email:
             raise Exception("Email not found in payload.")
 
-        # Step 1: Get Customer ID from email
+    # Step 1: Get Customer ID from email
         customer_id = ApiHelper.contact_email_to_customer_id(email)
         if not customer_id:
             raise Exception(f"No customer found for email: {email}")
 
-        # Step 2: Get existing customer data
+    # Step 2: Get existing customer data
         existing_customer_data = MagentoAPIClient.get_customer(customer_id)
         if not existing_customer_data:
             raise Exception("Could not retrieve existing customer data.")
 
-        # Step 3: Update only fields present in the new payload
+    # Step 3: Merge custom_attributes properly
+        if "custom_attributes" in updated_payload:
+        # Convert existing list to a dict for easy merging
+            existing_custom_attrs = {
+               attr["attribute_code"]: attr["value"]
+               for attr in existing_customer_data.get("custom_attributes", [])
+        }
+
+        # Convert new list to a dict
+            new_custom_attrs = {
+               attr["attribute_code"]: attr["value"]
+               for attr in updated_payload.get("custom_attributes", [])
+        }
+
+        # Update only the provided custom attributes
+            existing_custom_attrs.update(new_custom_attrs)
+
+        # Convert back to list of dicts
+            existing_customer_data["custom_attributes"] = [
+               {"attribute_code": k, "value": v}
+               for k, v in existing_custom_attrs.items()
+        ]
+
+        # Remove from payload so it doesn't overwrite again below
+            updated_payload.pop("custom_attributes")
+
+    # Step 4: Merge all other fields from updated_payload
         for key, value in updated_payload.items():
             existing_customer_data[key] = value
 
-        # Step 4: Prepare and send the update request
+    # Step 5: Send the update request
         url = f"{MagentoAPIClient.base_url}/rest/V1/customers/{customer_id}"
         payload = {"customer": existing_customer_data}
 
         response = requests.put(url, headers=MagentoAPIClient.headers, json=payload)
 
         if response.status_code == 200:
-            return response.json()
+           return response.json()
         else:
             raise Exception(f"Failed to update customer: {response.status_code} - {response.text}")
- 
+
     @staticmethod
     def get_customer(customer_id):
         url = f"{MagentoAPIClient.base_url}/rest/V1/customers/{customer_id}"
