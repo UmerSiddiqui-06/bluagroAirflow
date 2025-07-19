@@ -49,40 +49,48 @@ class CustomEncoder(json.JSONEncoder):
 
 def get_last_dag_run_successful_date(dag_id):
     """
-    Get the execution date of the last successful run of the DAG
-    
-    Args:
-        dag_id: The ID of the DAG to check
-        
-    Returns:
-        datetime or None: The execution date of the last successful run, or None if no successful runs exist
+    Get the last successful run time from an external file
     """
     try:
-        # Get all dag runs for this DAG, ordered by execution date (descending)
-        dag_runs = DagRun.find(dag_id=dag_id)
-        
-        if not dag_runs:
-            logger.info(f"No DAG runs found for {dag_id}")
-            return None
-            
-        # Filter for successful runs and get the most recent one
-        successful_runs = [
-            dr for dr in dag_runs 
-            if dr.state == State.SUCCESS and dr.execution_date is not None
-        ]
-        
-        if not successful_runs:
-            logger.info(f"No successful runs found for {dag_id}")
-            return None
-            
-        # Get the run with the latest execution date
-        last_successful_run = max(successful_runs, key=lambda x: x.execution_date)
-        logger.info(f"Last successful run found with execution_date: {last_successful_run.execution_date}")
-        return last_successful_run.execution_date
-        
-    except Exception as e:
-        logger.error(f"Error getting last successful DAG run: {str(e)}", exc_info=True)
+        last_run_file = f"/tmp/last_run_{dag_id}.txt"
+        if os.path.exists(last_run_file):
+            with open(last_run_file, 'r') as f:
+                last_run_str = f.read().strip()
+                if last_run_str:
+                    return datetime.fromisoformat(last_run_str)
         return None
+    except Exception as e:
+        logger.error(f"Error reading last run time: {str(e)}", exc_info=True)
+        return None
+
+def store_last_run_time(dag_id, execution_date):
+    """
+    Store the last successful run time to a file
+    """
+    try:
+        last_run_file = f"/tmp/last_run_{dag_id}.txt"
+        with open(last_run_file, 'w') as f:
+            f.write(execution_date.isoformat())
+    except Exception as e:
+        logger.error(f"Error storing last run time: {str(e)}", exc_info=True)
+def store_successful_run_time(execution_date=None, **kwargs):
+    """
+    Task to store the successful run time after all other tasks complete
+    """
+    try:
+        if execution_date is None:
+            execution_date = datetime.utcnow()
+            logger.warning("Execution date not provided, using current time")
+            
+        dag_id = kwargs['dag'].dag_id
+        
+        logger.info(f"Attempting to store successful run time for {dag_id} at {execution_date}")
+        store_last_run_time(dag_id, execution_date)
+        logger.info(f"Successfully stored run time for {dag_id} at {execution_date}")
+        return True
+    except Exception as e:
+        logger.error(f"Failed to store successful run time: {str(e)}", exc_info=True)
+        raise
 
 # --- Payload Generators ---
 def generate_customer_payload(record):
@@ -190,6 +198,7 @@ def generate_customer_group_payload(subfamily_id, caption):
         "code": caption,
         "tax_class_id": 3  # Typically 3 for customer groups (verify for your Magento)
     }
+
 # --- Send Functions ---
 def send_customer_payload(payload):
     status = ApiHelper.check_payload_status('customer', payload)
@@ -254,8 +263,9 @@ def sync_all_customers(**kwargs):
         logger.info("DB connected successfully")
         
         # Get the last successful DAG run time
-        last_run_date = get_last_dag_run_successful_date('erp_to_magento_sync')
-        
+        dag_id = kwargs['dag'].dag_id
+        last_run_date = get_last_dag_run_successful_date(dag_id)
+        logger.info(f"Last successful run date: {last_run_date} in sync_all_customers")
         if last_run_date:
             logger.info(f"Fetching customers modified since last successful run: {last_run_date}")
             rows = db.get_modified_customers_since(last_run_date)
@@ -364,9 +374,15 @@ with DAG(
         task_id='sync_all_customers',
         python_callable=sync_all_customers,
     )
+    
+    store_success_time_task = PythonOperator(
+        task_id='store_successful_run_time',
+        python_callable=store_successful_run_time,
+        trigger_rule='all_success',
+    )
 
     # Set the task dependencies
-    sync_subfamilies_task >> sync_customers_task
+    sync_subfamilies_task >> sync_customers_task >> store_success_time_task
 
 # If you need to run this directly for testing
 if __name__ == "__main__":
