@@ -106,17 +106,17 @@ class MagentoAPIClient:
         if not email:
             raise Exception("Email not found in payload.")
 
-    # Step 1: Get Customer ID from email
+        # Step 1: Get Customer ID from email
         customer_id = ApiHelper.contact_email_to_customer_id(email)
         if not customer_id:
             raise Exception(f"No customer found for email: {email}")
 
-    # Step 2: Get existing customer data
+        # Step 2: Get existing customer data
         existing_customer_data = MagentoAPIClient.get_customer(customer_id)
         if not existing_customer_data:
             raise Exception("Could not retrieve existing customer data.")
 
-    # Step 3: Merge custom_attributes properly
+        # Step 3: Merge custom_attributes properly
         if "custom_attributes" in updated_payload:
         # Convert existing list to a dict for easy merging
             existing_custom_attrs = {
@@ -142,11 +142,11 @@ class MagentoAPIClient:
         # Remove from payload so it doesn't overwrite again below
             updated_payload.pop("custom_attributes")
 
-    # Step 4: Merge all other fields from updated_payload
+        # Step 4: Merge all other fields from updated_payload
         for key, value in updated_payload.items():
             existing_customer_data[key] = value
 
-    # Step 5: Send the update request
+        # Step 5: Send the update request
         url = f"{MagentoAPIClient.base_url}/rest/V1/customers/{customer_id}"
         payload = {"customer": existing_customer_data}
 
