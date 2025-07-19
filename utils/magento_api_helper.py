@@ -1,7 +1,7 @@
 import os
 import requests
 from dotenv import load_dotenv
-
+from utils.funcs import remove_none
 # Load .env variables
 load_dotenv()
 
@@ -176,6 +176,7 @@ class ApiHelper:
                         return attr.get("value")
                 return None
             email = extract_custom_attribute(payload, "email_contact")
+
             if not email:
                 raise ValueError(f"{payload_type} payload missing email")
 
@@ -188,8 +189,9 @@ class ApiHelper:
             response = requests.get(url, headers=ApiHelper.headers)
             response.raise_for_status()
             existing_data = response.json()
-
             for key, value in payload.items():
+                if isinstance(items, list):
+                    value = remove_none(value)
                 if key == "email":
                     continue
                 if existing_data.get(key) != value:
