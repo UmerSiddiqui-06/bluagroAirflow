@@ -4,27 +4,35 @@
 
 Sync the following Magento entities into ERP (via CSVs):
 
-| Magento Entity   | ERP Entity         | Output CSV               |
-|------------------|--------------------|---------------------------|
-| Customer Group   | CustomerSubFamily  | `CustomerSubFamily.csv`   |
-| Company          | Customer           | `Customer.csv`            |
-| Customer         | Customer & Contact | `Customer.csv`, `Contact.csv` |
-| Address          | Customer & Address | `Customer.csv`, `Address.csv` |
+| Magento Entity   | ERP Entity         | Output CSV                     |
+|------------------|--------------------|---------------------------------|
+| Customer Group   | CustomerSubFamily  | `CustomerSubFamily.csv`        |
+| Company          | Customer           | `Customer.csv`                 |
+| Customer         | Customer & Contact | `Customer.csv`, `Contact.csv`  |
+| Address          | Customer & Address | `Customer.csv`, `Address.csv`  |
 
 ---
 
 ## Cross-Platform Identifier Strategy
 
-| Magento → ERP Entity           | Unique Cross-Platform Identifier       | Notes                                                  |
-|--------------------------------|----------------------------------------|--------------------------------------------------------|
-| `Company` → `Customer`         | `SIREN`                                | Used to match and deduplicate customers                |
-| `Customer` → `Contact`         | `email`                                | Used as the unique identifier for contact sync         |
-| `Customer Address` → `Address` | `default_billing`, `default_shipping`  | Only main delivery and invoicing addresses are synced  |
-| `Customer Group` → `CustomerSubFamily` | `name` ↔ `caption`         | Used to cross-reference Magento and ERP groups         |
+| Magento → ERP Entity           | Unique Cross-Platform Identifier       |
+|--------------------------------|----------------------------------------|
+| `Company` → `Customer`         | `SIREN`                                |
+| `Customer` → `Contact`         | `email`                                |
+| `Customer Address` → `Address` | `default_billing`, `default_shipping`  |
+| `Customer Group` → `CustomerSubFamily` | `name` ↔ `caption`         |
 
 ---
 
 ## Step 1 – Sync Customer Group → CustomerSubFamily
+
+### Mapping
+
+| Payload Field | ERP Field  | Notes          |
+|---------------|------------|----------------|
+| `group.code`  | `caption`  | Direct mapping |
+
+### Sync Logic
 
 ```python
 groups = MagentoAPIClient.get_all_customer_groups()
@@ -43,6 +51,28 @@ for payload in groups:
 
 ## Step 2 – Sync Company → Customer
 
+### Mapping
+
+| Payload Field                                             | ERP Field                          | Notes                                                                     |
+|-----------------------------------------------------------|------------------------------------|----------------------------------------------------------------------------|
+| `super_user_id`                                           | `MainDeliveryContact_Email`        | Use: `ApiHelper.get_customer_email(id)`                                 |
+| `company_name`                                            | `Name`                             | Direct mapping                                                            |
+| `legal_name`                                              | `Name`                             | Direct mapping                                                            |
+| `street[0]`                                               | `MainInvoicingAddress_Address1`    | Direct mapping                                                            |
+| `street[1]`                                               | `MainInvoicingAddress_Address2`    | Direct mapping                                                            |
+| `street[2]`                                               | `MainInvoicingAddress_Address3`    | Direct mapping                                                            |
+| `street[3]`                                               | `MainInvoicingAddress_Address4`    | Direct mapping                                                            |
+| `postcode`                                                | `MainInvoicingAddress_ZipCode`     | Direct mapping                                                            |
+| `city`                                                    | `MainInvoicingAddress_City`        | Direct mapping                                                            |
+| `country_id`                                              | `MainInvoicingAddress_CountryIsoCode` | Direct mapping                                                         |
+| `telephone`                                               | `MainInvoicingContact_Phone`       | Direct mapping                                                            |
+| `company_email`                                           | `MainInvoicingContact_Email`       | Direct mapping                                                            |
+| `customer_group_id`                                       | `SubFamilyId`                      | Use: `SMB.get_CustomerSubFamily_id(ApiHelper.get_CustomerGroup_name(customer_group_id))`             |
+| `vat_id`                                                  | `IntracommunityVATNumber`          | Direct mapping                                                            |
+| `extension_attributes.amcompany_custom_attributes._1747233074347_347` | `SIREN` | Direct mapping |
+
+### Sync Logic
+
 ```python
 companies = MagentoAPIClient.get_all_companies()
 
@@ -59,6 +89,10 @@ for payload in companies:
 ---
 
 ## Step 3 – Sync Customer → Customer and Customer → Contact
+
+### Mapping – Will be provided later
+
+### Sync Logic
 
 ```python
 customers = MagentoAPIClient.get_all_customers()
@@ -84,6 +118,10 @@ for payload in customers:
 ---
 
 ## Step 4 – Sync Address → Customer and Address → Address
+
+### Mapping – Will be provided later
+
+### Sync Logic
 
 ```python
 addresses = MagentoAPIClient.get_all_addresses()
