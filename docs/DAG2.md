@@ -67,7 +67,7 @@ for payload in groups:
 | `country_id`                                              | `MainInvoicingAddress_CountryIsoCode` | Direct mapping                                                         |
 | `telephone`                                               | `MainInvoicingContact_Phone`       | Direct mapping                                                            |
 | `company_email`                                           | `MainInvoicingContact_Email`       | Direct mapping                                                            |
-| `customer_group_id`                                       | `SubFamilyId`                      | Use: `SMB.get_CustomerSubFamily_id(ApiHelper.get_CustomerGroup_name(customer_group_id))`             |
+| `customer_group_id`                                       | `SubFamilyId`                      | Use: `SMB.get_CustomerSubFamily_id_by_caption( ApiHelper.get_CustomerGroup_name(customer_group_id) )`             |
 | `vat_id`                                                  | `IntracommunityVATNumber`          | Direct mapping                                                            |
 | `extension_attributes.amcompany_custom_attributes._1747233074347_347` | `SIREN` | Direct mapping |
 
