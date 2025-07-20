@@ -11,84 +11,95 @@ Sync the following Magento entities into ERP (via CSVs):
 | Customer         | Contact            | `Contact.csv`             |
 | Address          | Address            | `Address.csv`             |
 
-> **Note:**
-> - No ERP DB write is performed directly — only CSV output.
-
 ---
 
 ## Cross-Platform Identifier Strategy
 
-| Magento → ERP Entity           | Unique Cross-Platform Identifier       | Notes                                                                 |
-|--------------------------------|----------------------------------------|-----------------------------------------------------------------------|
-| `Company` → `Customer`         | `SIREN`                                | Used to match and deduplicate customers across Magento and ERP        |
-| `Customer` → `Contact`         | `email`                                | Used as the unique identifier for contact sync and updates            |
-| `Customer Address` → `Address` | `default_billing`, `default_shipping`  | Only main delivery and invoicing addresses are synced                 |
-| `Customer Group` → `CustomerSubFamily` | `name` ↔ `caption`         | Used to cross-reference Magento Customer Groups with ERP SubFamilies  |
+| Magento → ERP Entity           | Unique Cross-Platform Identifier       | Notes                                                  |
+|--------------------------------|----------------------------------------|--------------------------------------------------------|
+| `Company` → `Customer`         | `SIREN`                                | Used to match and deduplicate customers                |
+| `Customer` → `Contact`         | `email`                                | Used as the unique identifier for contact sync         |
+| `Customer Address` → `Address` | `default_billing`, `default_shipping`  | Only main delivery and invoicing addresses are synced  |
+| `Customer Group` → `CustomerSubFamily` | `name` ↔ `caption`         | Used to cross-reference Magento and ERP groups         |
 
 ---
 
-## Step 0 – Sync Customer Groups → CustomerSubFamily
+## Step 1 – Sync Customer Group → CustomerSubFamily
 
 ```python
 groups = MagentoAPIClient.get_all_customer_groups()
 
-for group in groups:
-    payload = transform_to_customersubfamily_payload(group)
-    status = SMBHelper.check_payload_status("CustomerGroup", payload)
+for payload in groups:
+    status = SMBHelper.check_payload_status("Customer Group", "CustomerSubFamily", payload)
 
     if status == -1:
-        SMB.create_customer_group(payload)
-    elif status == 1:
-        SMB.update_customer_group(payload)
+        SMB.create_customersubfamily(payload)
+    if status == 1:
+        SMB.update_customersubfamily(payload)
 ```
 
 ---
 
-## Step 1 – Sync Companies → Customer
+## Step 2 – Sync Company → Customer
 
 ```python
 companies = MagentoAPIClient.get_all_companies()
 
-for company in companies:
-    payload = transform_to_customer_payload(company)
-    status = SMBHelper.check_payload_status("Customer", payload)
+for payload in companies:
+    status = SMBHelper.check_payload_status("Company", "Customer", payload)
 
     if status == -1:
         SMB.create_customer(payload)
-    elif status == 1:
+    if status == 1:
         SMB.update_customer(payload)
 ```
 
 ---
 
-## Step 2 – Sync Customers → Contact
+## Step 3 – Sync Customer → Customer and Customer → Contact
 
 ```python
 customers = MagentoAPIClient.get_all_customers()
 
-for customer in customers:
-    payload = transform_to_contact_payload(customer)
-    status = SMBHelper.check_payload_status("Contact", payload)
+for payload in customers:
+    # Customer → Customer
+    customer_status = SMBHelper.check_payload_status("Customer", "Customer", payload)
+    if customer_status == -1:
+        SMB.create_customer(payload)
+    if customer_status == 1:
+        SMB.update_customer(payload)
 
-    if status == -1:
+    # Customer → Contact
+    contact_status = SMBHelper.check_payload_status("Customer", "Contact", payload)
+    if contact_status == -1:
         SMB.create_contact(payload)
-    elif status == 1:
+    if contact_status == 1:
         SMB.update_contact(payload)
 ```
 
 ---
 
-## Step 3 – Sync Addresses → Address
+## Step 4 – Sync Address → Customer and Address → Address
 
 ```python
 addresses = MagentoAPIClient.get_all_addresses()
 
-for address in addresses:
-    payload = transform_to_address_payload(address)
-    status = SMBHelper.check_payload_status("Address", payload)
+for payload in addresses:
 
-    if status == -1:
+    # Address → Customer
+    customer_status = SMBHelper.check_payload_status("Address", "Customer", payload)
+    if customer_status == -1:
+        SMB.create_customer(payload)
+    if customer_status == 1:
+        SMB.update_customer(payload)
+
+    # Address → Address
+    address_status = SMBHelper.check_payload_status("Address", "Address", payload)
+    if address_status == -1:
         SMB.create_address(payload)
-    elif status == 1:
+    if address_status == 1:
         SMB.update_address(payload)
 ```
+
+---
+
