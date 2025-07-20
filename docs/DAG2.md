@@ -11,7 +11,8 @@ Sync the following Magento entities into ERP (via CSVs):
 | Customer         | Contact            | `Contact.csv`             |
 | Address          | Address            | `Address.csv`             |
 
-> **Note:** No ERP DB write is performed directly — only CSV output.
+> **Note:**
+> - No ERP DB write is performed directly — only CSV output.
 
 ---
 
@@ -33,7 +34,7 @@ groups = MagentoAPIClient.get_all_customer_groups()
 
 for group in groups:
     payload = transform_to_customersubfamily_payload(group)
-    status = ApiHelper.check_magento_payload_status("CustomerGroup", payload)
+    status = SMBHelper.check_payload_status("CustomerGroup", payload)
 
     if status == -1:
         SMB.create_customer_group(payload)
@@ -50,7 +51,7 @@ companies = MagentoAPIClient.get_all_companies()
 
 for company in companies:
     payload = transform_to_customer_payload(company)
-    status = ApiHelper.check_magento_payload_status("Customer", payload)
+    status = SMBHelper.check_payload_status("Customer", payload)
 
     if status == -1:
         SMB.create_customer(payload)
@@ -67,7 +68,7 @@ customers = MagentoAPIClient.get_all_customers()
 
 for customer in customers:
     payload = transform_to_contact_payload(customer)
-    status = ApiHelper.check_magento_payload_status("Contact", payload)
+    status = SMBHelper.check_payload_status("Contact", payload)
 
     if status == -1:
         SMB.create_contact(payload)
@@ -84,7 +85,7 @@ addresses = MagentoAPIClient.get_all_addresses()
 
 for address in addresses:
     payload = transform_to_address_payload(address)
-    status = ApiHelper.check_magento_payload_status("Address", payload)
+    status = SMBHelper.check_payload_status("Address", payload)
 
     if status == -1:
         SMB.create_address(payload)
