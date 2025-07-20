@@ -8,8 +8,8 @@ Sync the following Magento entities into ERP (via CSVs):
 |------------------|--------------------|---------------------------|
 | Customer Group   | CustomerSubFamily  | `CustomerSubFamily.csv`   |
 | Company          | Customer           | `Customer.csv`            |
-| Customer         | Contact            | `Contact.csv`             |
-| Address          | Address            | `Address.csv`             |
+| Customer         | Customer & Contact | `Customer.csv`, `Contact.csv` |
+| Address          | Customer & Address | `Customer.csv`, `Address.csv` |
 
 ---
 
@@ -30,12 +30,13 @@ Sync the following Magento entities into ERP (via CSVs):
 groups = MagentoAPIClient.get_all_customer_groups()
 
 for payload in groups:
-    status = SMBHelper.check_payload_status("Customer Group", "CustomerSubFamily", payload)
+    customer_group_entry = SMB.generate_customersubfamily_entry(payload)
+    status = SMBHelper.check_entry_status("Customer Group", "CustomerSubFamily", customer_group_entry)
 
     if status == -1:
-        SMB.create_customersubfamily(payload)
+        SMB.create_customersubfamily(customer_group_entry)
     if status == 1:
-        SMB.update_customersubfamily(payload)
+        SMB.update_customersubfamily(customer_group_entry)
 ```
 
 ---
@@ -46,12 +47,13 @@ for payload in groups:
 companies = MagentoAPIClient.get_all_companies()
 
 for payload in companies:
-    status = SMBHelper.check_payload_status("Company", "Customer", payload)
+    company_entry = SMB.generate_customer_entry(payload)
+    status = SMBHelper.check_entry_status("Company", "Customer", company_entry)
 
     if status == -1:
-        SMB.create_customer(payload)
+        SMB.create_customer(company_entry)
     if status == 1:
-        SMB.update_customer(payload)
+        SMB.update_customer(company_entry)
 ```
 
 ---
@@ -63,18 +65,20 @@ customers = MagentoAPIClient.get_all_customers()
 
 for payload in customers:
     # Customer → Customer
-    customer_status = SMBHelper.check_payload_status("Customer", "Customer", payload)
+    customer_entry = SMB.generate_customer_entry(payload)
+    customer_status = SMBHelper.check_entry_status("Customer", "Customer", customer_entry)
     if customer_status == -1:
-        SMB.create_customer(payload)
+        SMB.create_customer(customer_entry)
     if customer_status == 1:
-        SMB.update_customer(payload)
+        SMB.update_customer(customer_entry)
 
     # Customer → Contact
-    contact_status = SMBHelper.check_payload_status("Customer", "Contact", payload)
+    contact_entry = SMB.generate_contact_entry(payload)
+    contact_status = SMBHelper.check_entry_status("Customer", "Contact", contact_entry)
     if contact_status == -1:
-        SMB.create_contact(payload)
+        SMB.create_contact(contact_entry)
     if contact_status == 1:
-        SMB.update_contact(payload)
+        SMB.update_contact(contact_entry)
 ```
 
 ---
@@ -85,21 +89,19 @@ for payload in customers:
 addresses = MagentoAPIClient.get_all_addresses()
 
 for payload in addresses:
-
     # Address → Customer
-    customer_status = SMBHelper.check_payload_status("Address", "Customer", payload)
+    customer_entry = SMB.generate_customer_entry(payload)
+    customer_status = SMBHelper.check_entry_status("Address", "Customer", customer_entry)
     if customer_status == -1:
-        SMB.create_customer(payload)
+        SMB.create_customer(customer_entry)
     if customer_status == 1:
-        SMB.update_customer(payload)
+        SMB.update_customer(customer_entry)
 
     # Address → Address
-    address_status = SMBHelper.check_payload_status("Address", "Address", payload)
+    address_entry = SMB.generate_address_entry(payload)
+    address_status = SMBHelper.check_entry_status("Address", "Address", address_entry)
     if address_status == -1:
-        SMB.create_address(payload)
+        SMB.create_address(address_entry)
     if address_status == 1:
-        SMB.update_address(payload)
+        SMB.update_address(address_entry)
 ```
-
----
-
