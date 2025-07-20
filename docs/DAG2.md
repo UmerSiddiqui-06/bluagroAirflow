@@ -15,6 +15,17 @@ Sync the following Magento entities into ERP (via CSVs):
 
 ---
 
+## Cross-Platform Identifier Strategy
+
+| Magento → ERP Entity           | Unique Cross-Platform Identifier       | Notes                                                                 |
+|--------------------------------|----------------------------------------|-----------------------------------------------------------------------|
+| `Company` → `Customer`         | `SIREN`                                | Used to match and deduplicate customers across Magento and ERP        |
+| `Customer` → `Contact`         | `email`                                | Used as the unique identifier for contact sync and updates            |
+| `Customer Address` → `Address` | `default_billing`, `default_shipping`  | Only main delivery and invoicing addresses are synced                 |
+| `Customer Group` → `CustomerSubFamily` | `name` ↔ `caption`         | Used to cross-reference Magento Customer Groups with ERP SubFamilies  |
+
+---
+
 ## Step 0 – Sync Customer Groups → CustomerSubFamily
 
 ```python
@@ -62,7 +73,6 @@ for customer in customers:
         SMB.create_contact(payload)
     elif status == 1:
         SMB.update_contact(payload)
-
 ```
 
 ---
@@ -80,5 +90,4 @@ for address in addresses:
         SMB.create_address(payload)
     elif status == 1:
         SMB.update_address(payload)
-
 ```
