@@ -402,7 +402,5 @@ with DAG(
 
 # If you need to run this directly for testing
 if __name__ == "__main__":
-    # sync_customer_subfamilies()
-    # sync_all_customers()
-
-    print(ApiHelper.get_customer_group_name(40))
+    sync_customer_subfamilies()
+    sync_all_customers()
