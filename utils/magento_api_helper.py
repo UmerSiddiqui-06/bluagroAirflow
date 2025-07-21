@@ -50,6 +50,21 @@ class ApiHelper:
         return customer_id
 
     @staticmethod
+    def get_customer_email(customer_id):
+        if not customer_id:
+            raise ValueError("Customer ID cannot be empty")
+
+        url = f"{ApiHelper.base_url}/rest/V1/customers/{customer_id}"
+        response = requests.get(url, headers=ApiHelper.headers)
+        response.raise_for_status()
+        customer_data = response.json()
+        
+        email = customer_data.get("email")
+        if not email:
+            raise ValueError("Email not found in customer data")
+
+        return email
+    @staticmethod
     def CustomerSubFamily_caption_to_CustomerGroup_id(group_name):
         if not group_name:
             raise ValueError("Group name cannot be empty")
