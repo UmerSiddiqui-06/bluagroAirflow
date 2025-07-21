@@ -15,7 +15,7 @@ load_dotenv()
 # --- App Code Imports ---
 from utils.logger import setup_logger
 from utils.infer_gender import infer_gender
-from utils.mssql_database import MSSQLDatabase
+from utils.mssql_database import DatabaseHelper
 from utils.magento_api_client import MagentoAPIClient
 from utils.magento_api_helper import ApiHelper
 
@@ -249,7 +249,7 @@ def send_customer_group_payload(subfamily_id, caption):
 
 # --- Main Task Function for DAG ---
 def sync_all_customers(**kwargs):
-    db = MSSQLDatabase(
+    db = DatabaseHelper(
         server=os.getenv("DB_SERVER"),
         port=os.getenv("DB_PORT"),
         database=os.getenv("DB_NAME"),
@@ -311,7 +311,7 @@ def sync_all_customers(**kwargs):
         logger.info("DB disconnected")
 
 def sync_customer_subfamilies(**kwargs):
-    db = MSSQLDatabase(
+    db = DatabaseHelper(
         server=os.getenv("DB_SERVER"),
         port=os.getenv("DB_PORT"),
         database=os.getenv("DB_NAME"),

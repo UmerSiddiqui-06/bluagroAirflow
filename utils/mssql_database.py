@@ -1,6 +1,6 @@
 import pyodbc
 
-class MSSQLDatabase:
+class DatabaseHelper:
     def __init__(self, server, database, username, password, driver="ODBC Driver 17 for SQL Server", port=None):
         self.server = f"{server},{port}" if port else server
         self.database = database
