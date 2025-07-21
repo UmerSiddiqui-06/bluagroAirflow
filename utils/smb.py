@@ -4,13 +4,50 @@ from dotenv import load_dotenv
 
 load_dotenv()
 class SMB:  
+    def create_csv(self,typeofcsv=None):
+        smb_path = os.getenv("SMB_PATH", "./")
+        if typeofcsv == "customer":
+            smb_name = os.getenv("SMB_CUSTOMER_CSV", "customer.csv")
+        elif typeofcsv == "contact":
+            smb_name = os.getenv("SMB_CONTACT_CSV", "contact.csv")
+        elif typeofcsv == "address":  
+            smb_name = os.getenv("SMB_ADDRESS_CSV", "address.csv")
+        elif typeofcsv == "thirdreference":
+            smb_name = os.getenv("SMB_THIRDREFERENCE_CSV", "thirdreference.csv")
+        elif typeofcsv == "customersubfamily":
+            smb_name = os.getenv("SMB_CUSTOMER_SUBFAMILY_CSV", "customer_subfamily.csv")
+        else:
+            raise ValueError("Invalid type of CSV specified")
 
+        file_path = os.path.join(smb_path, smb_name)
+
+        # Ensure the directory exists
+        os.makedirs(smb_path, exist_ok=True)
+
+        # Create or overwrite the empty CSV file
+        with open(file_path, 'w', encoding='utf-8') as f:
+            pass  # Just touch the file without writing content
+    def read_csv(self, typeofcsv=None):
+        smb_path = os.getenv("SMB_PATH", "./")
+        if typeofcsv == "customer":
+            smb_name = os.getenv("SMB_CUSTOMER_CSV", "customer.csv")
+        elif typeofcsv == "contact":
+            smb_name = os.getenv("SMB_CONTACT_CSV", "contact.csv")
+        elif typeofcsv == "address":  
+            smb_name = os.getenv("SMB_ADDRESS_CSV", "address.csv")
+        elif typeofcsv == "thirdreference":
+            smb_name = os.getenv("SMB_THIRDREFERENCE_CSV", "thirdreference.csv")
+        elif typeofcsv == "customersubfamily":
+            smb_name = os.getenv("SMB_CUSTOMER_SUBFAMILY_CSV", "customer_subfamily.csv")
+        else:
+            raise ValueError("Invalid type of CSV specified")
+
+        file_path = os.path.join(smb_path, smb_name)
+        
+        # Read the CSV file into a DataFrame
+        df = pd.read_csv(file_path, encoding='utf-8')
+        return df
     #........ Customer Methods ........
-    def create_customer_csv(self):
-        pass
-    def read_customer_csv(self):
-    
-        pass
     @staticmethod
     def create_customer(entry): 
         # Write Customer entry to ERP CSV
@@ -22,10 +59,6 @@ class SMB:
 
 
     #........ Contact Methods ........
-    def create_contact_csv(self):
-        pass   
-    def read_contact_csv(self):
-        pass 
     @staticmethod
     def create_contact(entry): 
         # Write Contact entry to ERP CSV
@@ -37,10 +70,6 @@ class SMB:
 
     
     #........ Address Methods ........
-    def create_address_csv(self):
-        pass
-    def read_address_csv(self):
-        pass
     @staticmethod
     def create_address(entry): 
         # Write Address entry to ERP CSV
@@ -51,10 +80,6 @@ class SMB:
         pass
     
     #........ CustomerSubFamily Methods ........
-    def create_customersubfamily_csv(self):
-        pass
-    def read_customersubfamily_csv(self):
-        pass
     @staticmethod
     def create_customersubfamily(entry): 
         # Write CustomerSubFamily entry to ERP CSV
@@ -64,10 +89,6 @@ class SMB:
         # Update CustomerSubFamily entry in ERP CSV
         pass
     #........ ThirdReference Methods ........
-    def create_thirdreference_csv(self):
-        pass
-    def read_thirdreference_csv(self):
-        pass
     @staticmethod
     def create_thirdreference(entry): 
         # Write ThirdReference entry to ERP CSV
