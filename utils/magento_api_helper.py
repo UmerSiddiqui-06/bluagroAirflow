@@ -67,7 +67,7 @@ class ApiHelper:
         return email
     # -------------------- Customer Group Methods --------------------
     @staticmethod
-    def CustomerSubFamily_caption_to_CustomerGroup_id(group_name):
+    def get_customerGroup_id_by_name(group_name):
         if not group_name:
             raise ValueError("Group name cannot be empty")
 
@@ -112,7 +112,7 @@ class ApiHelper:
         return group_name
     # -------------------- Company Methods --------------------
     @staticmethod
-    def customer_siren_to_company_id(siren):
+    def get_company_id_by_siren(siren):
         if not siren:
             raise ValueError("SIREN cannot be empty")
 
@@ -120,10 +120,10 @@ class ApiHelper:
             return ApiHelper.company_id_cache[siren]
 
         # TODO: Implement actual company lookup logic
-        raise NotImplementedError("customer_siren_to_company_id not implemented")
+        raise NotImplementedError("get_company_id_by_siren not implemented")
 
     @staticmethod
-    def address_default_to_address_id(email, default_type):
+    def get_address_id_by_default_type(email, default_type):
         if not email:
             raise ValueError("Email cannot be empty")
         if default_type not in ["shipping", "billing"]:
@@ -214,7 +214,7 @@ class ApiHelper:
                 raise ValueError(f"{payload_type} payload missing email")
 
             try:
-                address_id = ApiHelper.address_default_to_address_id(email, default_type)
+                address_id = ApiHelper.get_address_id_by_default_type(email, default_type)
             except ValueError:
                 return -1
 
@@ -243,7 +243,7 @@ class ApiHelper:
                 raise ValueError("customer_group payload missing 'code'")
 
             try:
-                group_id = ApiHelper.CustomerSubFamily_caption_to_CustomerGroup_id(group_code)
+                group_id = ApiHelper.get_customerGroup_id_by_name(group_code)
             except ValueError:
                 return -1
 

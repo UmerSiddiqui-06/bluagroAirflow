@@ -174,7 +174,7 @@ def generate_company_payload(record):
         "company_email": record.MainInvoicingContact_Email,
         "telephone": record.MainInvoicingContact_Phone or record.MainInvoicingContact_CellPhone,
         "vat_id": record.IntracommunityVATNumber,
-        "customer_group_id": ApiHelper.CustomerSubFamily_caption_to_CustomerGroup_id(
+        "customer_group_id": ApiHelper.get_customerGroup_id_by_name(
             db.get_customersubfamily_caption(record.SubFamilyId)
         ),
         "street": [

@@ -244,7 +244,7 @@ class MagentoAPIClient:
         # Step 5: Get default address ID(s)
         address_ids_to_update = []
         for default_type in default_types:
-            addr_id = ApiHelper.address_default_to_address_id(email, default_type)
+            addr_id = ApiHelper.get_address_id_by_default_type(email, default_type)
             if not addr_id:
                raise Exception(f"Could not find default {default_type} address for email: {email}")
             address_ids_to_update.append((default_type, addr_id))
@@ -332,7 +332,7 @@ class MagentoAPIClient:
     def update_customer_group(updated_payload):#have to be asked from client.
 
         group_code = updated_payload["code"]
-        group_id = ApiHelper.CustomerSubFamily_caption_to_CustomerGroup_id(group_code)
+        group_id = ApiHelper.get_customerGroup_id_by_name(group_code)
         if not group_id:
             raise Exception(f"No customer group found with code '{group_code}'.")
 

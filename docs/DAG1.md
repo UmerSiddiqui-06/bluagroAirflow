@@ -102,17 +102,17 @@ class MagentoAPIHelper:
         pass
 
     @staticmethod
-    def CustomerSubFamily_caption_to_CustomerGroup_id(caption):
+    def get_customerGroup_id_by_name(caption):
         """Look up Magento customer group ID by caption."""
         pass
 
     @staticmethod
-    def customer_siren_to_company_id(siren):
+    def get_company_id_by_siren(siren):
         """Look up Magento company ID by SIREN."""
         pass
 
     @staticmethod
-    def address_default_to_address_id(email, default_type):
+    def get_address_id_by_default_type(email, default_type):
         """Look up address ID by customer email and default flag."""
         pass
 
@@ -266,7 +266,7 @@ elif status == 1:
 | `MainInvoicingAddress_CountryIsoCode` | `country_id`       | Direct mapping                                                            |
 | `MainInvoicingContact_Phone`       | `telephone`           | Direct mapping                                                            |
 | `MainInvoicingContact_Email`       | `company_email`       | Direct mapping                                                            |
-| `SubFamilyId`                      | `customer_group_id`   | Use: `CustomerSubFamily_caption_to_CustomerGroup_id(caption)`             |
+| `SubFamilyId`                      | `customer_group_id`   | Use: `get_customerGroup_id_by_name(caption)`             |
 | `IntracommunityVATNumber`          | `vat_id`              | Direct mapping                                                            |
 | `SIREN`                            | `extension_attributes.amcompany_custom_attributes._1747233074347_347` | Direct mapping |
 
