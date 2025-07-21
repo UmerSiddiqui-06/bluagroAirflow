@@ -163,7 +163,17 @@ for payload in customers:
 | `company_name`                     | `Name`                             | Direct mapping                                                        |
 | `vat_tax_id`                       | `IntracommunityVATNumber`          | Direct mapping                                                        |
 ### Mapping Shipping Address →  Adrdress
-    To be added later
+| Payload Field     | ERP Field Source          | Notes                        |
+|-------------------|---------------------------|-------------------------------|
+| `street[0]`       | `AddressFields_Address1`  | Direct mapping                |
+| `street[1]`       | `AddressFields_Address2`  | Direct mapping                |
+| `street[2]`       | `AddressFields_Address3`  | Direct mapping                |
+| `street[3]`       | `AddressFields_Address4`  | Direct mapping                |
+| `postcode`        | `AddressFields_ZipCode`   | Direct mapping                |
+| `city`            | `AddressFields_City`      | Direct mapping                |
+| `region`          | `AddressFields_State`     | Direct mapping                |
+| `country_id`      | `AddressFields_CountryIsoCode` | Direct mapping         |
+| *Static Value*        | `IsMainDelivery`         | Set to `true`          |
 ### Sync Logic
 
 ```python
@@ -212,8 +222,19 @@ for payload in shipping_addresses:
 | `customer_id`                      | `MainDeliveryContact_Email`       | Use: `ApiHelper.get_Customer_id_by_email(email)`                      |
 | `company_name`                     | `Name`                             | Direct mapping                                                        |
 | `vat_tax_id`                       | `IntracommunityVATNumber`          | Direct mapping                                                        |
-### Mapping Billing Address →  Adrdress
-   To be added later
+### Mapping Billing Address →  Address
+| Payload Field     | ERP Field Source          | Notes                        |
+|-------------------|---------------------------|-------------------------------|
+| `street[0]`       | `AddressFields_Address1`  | Direct mapping                |
+| `street[1]`       | `AddressFields_Address2`  | Direct mapping                |
+| `street[2]`       | `AddressFields_Address3`  | Direct mapping                |
+| `street[3]`       | `AddressFields_Address4`  | Direct mapping                |
+| `postcode`        | `AddressFields_ZipCode`   | Direct mapping                |
+| `city`            | `AddressFields_City`      | Direct mapping                |
+| `region`          | `AddressFields_State`     | Direct mapping                |
+| `country_id`      | `AddressFields_CountryIsoCode` | Direct mapping         |
+| *Static Value*        | `IsMainInvoicing`         | Set to `true`          |
+
 ### Sync Logic
 
 ```python
