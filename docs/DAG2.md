@@ -117,27 +117,56 @@ for payload in customers:
 
 ---
 
-## Step 4 – Sync Address → Customer and Address → Address
+## Step 4 – Sync Shipping Address → Customer and Shipping Address → Address
 
 ### Mapping – Will be provided later
 
 ### Sync Logic
 
 ```python
-addresses = MagentoAPIClient.get_all_addresses()
+shipping_addresses = MagentoAPIClient.get_all_shipping_addresses()
 
-for payload in addresses:
-    # Address → Customer
+for payload in shipping_addresses:
+    # Shipping Address → Customer
     customer_entry = SMB.generate_customer_entry(payload)
-    customer_status = SMBHelper.check_entry_status("Address", "Customer", customer_entry)
+    customer_status = SMBHelper.check_entry_status("shipping_address", "Customer", customer_entry)
     if customer_status == -1:
         SMB.create_customer(customer_entry)
     if customer_status == 1:
         SMB.update_customer(customer_entry)
 
-    # Address → Address
+    # Shipping Address → Address
     address_entry = SMB.generate_address_entry(payload)
-    address_status = SMBHelper.check_entry_status("Address", "Address", address_entry)
+    address_status = SMBHelper.check_entry_status("shipping_address", "Address", address_entry)
+    if address_status == -1:
+        SMB.create_address(address_entry)
+    if address_status == 1:
+        SMB.update_address(address_entry)
+```
+
+---
+
+## Step 5 – Sync Billing Address → Customer and Billing Address → Address
+
+### Mapping – Will be provided later
+
+### Sync Logic
+
+```python
+billing_addresses = MagentoAPIClient.get_all_billing_addresses()
+
+for payload in billing_addresses:
+    # Billing Address → Customer
+    customer_entry = SMB.generate_customer_entry(payload)
+    customer_status = SMBHelper.check_entry_status("billing_address", "Customer", customer_entry)
+    if customer_status == -1:
+        SMB.create_customer(customer_entry)
+    if customer_status == 1:
+        SMB.update_customer(customer_entry)
+
+    # Billing Address → Address
+    address_entry = SMB.generate_address_entry(payload)
+    address_status = SMBHelper.check_entry_status("billing_address", "Address", address_entry)
     if address_status == -1:
         SMB.create_address(address_entry)
     if address_status == 1:
