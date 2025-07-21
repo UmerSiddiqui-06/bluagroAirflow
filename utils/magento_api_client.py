@@ -2,7 +2,7 @@ import os
 import json
 import requests
 from dotenv import load_dotenv
-from utils.magento_api_helper import ApiHelper
+from utils.magento_api_helper import ApiClientHelper
 
 # Load environment variables
 load_dotenv()
@@ -107,7 +107,7 @@ class MagentoAPIClient:
             raise Exception("Email not found in payload.")
 
         # Step 1: Get Customer ID from email
-        customer_id = ApiHelper.get_customer_id_by_email(email)
+        customer_id = ApiClientHelper.get_customer_id_by_email(email)
         if not customer_id:
             raise Exception(f"No customer found for email: {email}")
 
@@ -173,7 +173,7 @@ class MagentoAPIClient:
         if not email:
             raise Exception("Email not found in payload.")
 
-        customer_id = ApiHelper.get_customer_id_by_email(email)
+        customer_id = ApiClientHelper.get_customer_id_by_email(email)
         if not customer_id:
             raise Exception(f"No customer found for email: {email}")
 
@@ -244,7 +244,7 @@ class MagentoAPIClient:
         # Step 5: Get default address ID(s)
         address_ids_to_update = []
         for default_type in default_types:
-            addr_id = ApiHelper.get_address_id_by_default_type(email, default_type)
+            addr_id = ApiClientHelper.get_address_id_by_default_type(email, default_type)
             if not addr_id:
                raise Exception(f"Could not find default {default_type} address for email: {email}")
             address_ids_to_update.append((default_type, addr_id))
@@ -332,7 +332,7 @@ class MagentoAPIClient:
     def update_customer_group(updated_payload):#have to be asked from client.
 
         group_code = updated_payload["code"]
-        group_id = ApiHelper.get_customerGroup_id_by_name(group_code)
+        group_id = ApiClientHelper.get_customerGroup_id_by_name(group_code)
         if not group_id:
             raise Exception(f"No customer group found with code '{group_code}'.")
 

@@ -95,7 +95,7 @@ class MagentoAPIClient:
 
 # ---------------- Magento API Helper Functions ----------------
 
-class MagentoAPIHelper:
+class ApiClientHelper:
     @staticmethod
     def get_customer_id_by_email(email):
         """Look up Magento customer ID by contact email."""
@@ -140,7 +140,7 @@ class MagentoAPIHelper:
 ### Send APIs (with status check)
 
 ```python
-status = MagentoAPIHelpercheck_payload_status("customer_group", payload)
+status = ApiClientHelper.check_payload_status("customer_group", payload)
 if status == -1:
     MagentoAPIClient.create_customer_group(payload)
 elif status == 1:
@@ -170,7 +170,7 @@ elif status == 1:
 ### Send APIs (with status check)
 
 ```python
-status = MagentoAPIHelper.check_payload_status("customer", payload)
+status = ApiClientHelper.check_payload_status("customer", payload)
 if status == -1:
     MagentoAPIClient.create_customer(payload)
 elif status == 1:
@@ -205,7 +205,7 @@ elif status == 1:
 ### Send APIs (with status check)
 
 ```python
-status = MagentoAPIHelper.check_payload_status("address_shipping", payload)
+status = ApiClientHelper.check_payload_status("address_shipping", payload)
 if status == -1:
     MagentoAPIClient.create_customer_address(payload)
 elif status == 1:
@@ -240,7 +240,7 @@ elif status == 1:
 ### Send APIs (with status check)
 
 ```python
-status = MagentoAPIHelper.check_payload_status("address_billing", payload)
+status = ApiClientHelper.check_payload_status("address_billing", payload)
 if status == -1:
     MagentoAPIClient.create_customer_address(payload)
 elif status == 1:
@@ -273,7 +273,7 @@ elif status == 1:
 ### Send APIs (with status check)
 
 ```python
-status = MagentoAPIHelper.check_payload_status("company", payload)
+status = ApiClientHelper.check_payload_status("company", payload)
 if status == -1:
     MagentoAPIClient.create_company(payload)
 elif status == 1:

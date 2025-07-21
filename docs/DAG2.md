@@ -44,7 +44,7 @@ def generate_shipping_address_entry(payload):
 def generate_billing_address_entry(payload): 
     # Convert Magento Address payload to ERP Address entry
     ...    
-class ApiHelper:
+class ApiClientHelper:
     @staticmethod
     def get_customer_email(super_user_id): 
         # Get customer email using Magento super user ID
@@ -145,7 +145,7 @@ for payload in groups:
 
 | Payload Field                                             | ERP Field                          | Notes                                                                     |
 |-----------------------------------------------------------|------------------------------------|----------------------------------------------------------------------------|
-| `super_user_id`                                           | `MainDeliveryContact_Email`        | Use: `ApiHelper.get_customer_email(id)`                                 |
+| `super_user_id`                                           | `MainDeliveryContact_Email`        | Use: `ApiClientHelper.get_customer_email(id)`                                 |
 | `company_name`                                            | `Name`                             | Direct mapping                                                            |
 | `legal_name`                                              | `Name`                             | Direct mapping                                                            |
 | `street[0]`                                               | `MainInvoicingAddress_Address1`    | Direct mapping                                                            |
@@ -157,7 +157,7 @@ for payload in groups:
 | `country_id`                                              | `MainInvoicingAddress_CountryIsoCode` | Direct mapping                                                         |
 | `telephone`                                               | `MainInvoicingContact_Phone`       | Direct mapping                                                            |
 | `company_email`                                           | `MainInvoicingContact_Email`       | Direct mapping                                                            |
-| `customer_group_id`                                       | `SubFamilyId`                      | Use: `SMB.get_CustomerSubFamily_id_by_caption( ApiHelper.get_CustomerGroup_name(customer_group_id) )`             |
+| `customer_group_id`                                       | `SubFamilyId`                      | Use: `SMB.get_CustomerSubFamily_id_by_caption( ApiClientHelper.get_CustomerGroup_name(customer_group_id) )`             |
 | `vat_id`                                                  | `IntracommunityVATNumber`          | Direct mapping                                                            |
 | `extension_attributes.amcompany_custom_attributes._1747233074347_347` | `SIREN` | Direct mapping |
 
@@ -249,7 +249,7 @@ for payload in customers:
 | `telephone`                        | `MainDeliveryContact_Phone`        | Direct mapping             |
 | `telephone`                        | `MainDeliveryContact_CellPhone`        | Direct mapping            |
 | `custom_attributes[].email_contact`| `MainDeliveryContact_Email`        | Direct mapping                               |
-| `customer_id`                      | `MainDeliveryContact_Email`        | Use: `ApiHelper.get_Customer_id_by_email(email)`                            |
+| `customer_id`                      | `MainDeliveryContact_Email`        | Use: `ApiClientHelper.get_Customer_id_by_email(email)`                            |
 | `company_name`                     | `Name`                             | Direct mapping                                                        |
 | `vat_tax_id`                       | `IntracommunityVATNumber`          | Direct mapping                                                        |
 ### Mapping Shipping Address →  Adrdress
@@ -309,7 +309,7 @@ for payload in shipping_addresses:
 | `telephone`                        | `MainDeliveryContact_Phone`       | Direct mapping                                                        |
 | `telephone`                        | `MainDeliveryContact_CellPhone`   | Direct mapping (fallback)                                             |
 | `custom_attributes[].email_contact`| `MainDeliveryContact_Email`       | Direct mapping                                                        |
-| `customer_id`                      | `MainDeliveryContact_Email`       | Use: `ApiHelper.get_Customer_id_by_email(email)`                      |
+| `customer_id`                      | `MainDeliveryContact_Email`       | Use: `ApiClientHelper.get_Customer_id_by_email(email)`                      |
 | `company_name`                     | `Name`                             | Direct mapping                                                        |
 | `vat_tax_id`                       | `IntracommunityVATNumber`          | Direct mapping                                                        |
 ### Mapping Billing Address →  Address

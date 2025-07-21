@@ -5,7 +5,7 @@ from utils.funcs import remove_none
 # Load .env variables
 load_dotenv()
 
-class ApiHelper:
+class ApiClientHelper:
     base_url = os.getenv("BASE_URL")
     token = os.getenv("TOKEN")
     headers = {
@@ -25,17 +25,17 @@ class ApiHelper:
         if not email:
             raise ValueError("Email cannot be empty")
 
-        if email in ApiHelper.customer_id_cache:
-            return ApiHelper.customer_id_cache[email]
+        if email in ApiClientHelper.customer_id_cache:
+            return ApiClientHelper.customer_id_cache[email]
 
-        url = f"{ApiHelper.base_url}/rest/V1/customers/search"
+        url = f"{ApiClientHelper.base_url}/rest/V1/customers/search"
         params = [
             ("searchCriteria[filter_groups][0][filters][0][field]", "email"),
             ("searchCriteria[filter_groups][0][filters][0][value]", email),
             ("searchCriteria[filter_groups][0][filters][0][condition_type]", "eq")
         ]
 
-        response = requests.get(url, headers=ApiHelper.headers, params=params)
+        response = requests.get(url, headers=ApiClientHelper.headers, params=params)
         response.raise_for_status()
         data = response.json()
         items = data.get("items", [])
@@ -47,7 +47,7 @@ class ApiHelper:
         if not customer_id:
             raise ValueError("Customer ID not found in response")
 
-        ApiHelper.customer_id_cache[email] = customer_id
+        ApiClientHelper.customer_id_cache[email] = customer_id
         return customer_id
 
     @staticmethod
@@ -55,8 +55,8 @@ class ApiHelper:
         if not customer_id:
             raise ValueError("Customer ID cannot be empty")
 
-        url = f"{ApiHelper.base_url}/rest/V1/customers/{customer_id}"
-        response = requests.get(url, headers=ApiHelper.headers)
+        url = f"{ApiClientHelper.base_url}/rest/V1/customers/{customer_id}"
+        response = requests.get(url, headers=ApiClientHelper.headers)
         response.raise_for_status()
         customer_data = response.json()
         
@@ -71,17 +71,17 @@ class ApiHelper:
         if not group_name:
             raise ValueError("Group name cannot be empty")
 
-        if group_name in ApiHelper.group_id_cache:
-            return ApiHelper.group_id_cache[group_name]
+        if group_name in ApiClientHelper.group_id_cache:
+            return ApiClientHelper.group_id_cache[group_name]
 
-        url = f"{ApiHelper.base_url}/rest/V1/customerGroups/search"
+        url = f"{ApiClientHelper.base_url}/rest/V1/customerGroups/search"
         params = {
             "searchCriteria[filter_groups][0][filters][0][field]": "code",
             "searchCriteria[filter_groups][0][filters][0][value]": group_name,
             "searchCriteria[filter_groups][0][filters][0][condition_type]": "eq"
         }
 
-        response = requests.get(url, headers=ApiHelper.headers, params=params)
+        response = requests.get(url, headers=ApiClientHelper.headers, params=params)
         response.raise_for_status()
         items = response.json().get("items", [])
         
@@ -92,7 +92,7 @@ class ApiHelper:
         if not group_id:
             raise ValueError("Group ID not found in response")
 
-        ApiHelper.group_id_cache[group_name] = group_id
+        ApiClientHelper.group_id_cache[group_name] = group_id
         return group_id
 
     @staticmethod
@@ -100,8 +100,8 @@ class ApiHelper:
         if not customer_group_id:
             raise ValueError("Customer group ID cannot be empty")
 
-        url = f"{ApiHelper.base_url}/rest/V1/customerGroups/{customer_group_id}"
-        response = requests.get(url, headers=ApiHelper.headers)
+        url = f"{ApiClientHelper.base_url}/rest/V1/customerGroups/{customer_group_id}"
+        response = requests.get(url, headers=ApiClientHelper.headers)
         response.raise_for_status()
         group_data = response.json()
         
@@ -116,8 +116,8 @@ class ApiHelper:
         if not siren:
             raise ValueError("SIREN cannot be empty")
 
-        if siren in ApiHelper.company_id_cache:
-            return ApiHelper.company_id_cache[siren]
+        if siren in ApiClientHelper.company_id_cache:
+            return ApiClientHelper.company_id_cache[siren]
 
         # TODO: Implement actual company lookup logic
         raise NotImplementedError("get_company_id_by_siren not implemented")
@@ -130,13 +130,13 @@ class ApiHelper:
             raise ValueError("Invalid address type, must be 'shipping' or 'billing'")
 
         key = (email, default_type)
-        if key in ApiHelper.address_id_cache:
-            return ApiHelper.address_id_cache[key]
+        if key in ApiClientHelper.address_id_cache:
+            return ApiClientHelper.address_id_cache[key]
 
-        customer_id = ApiHelper.get_customer_id_by_email(email)
-        url = f"{ApiHelper.base_url}/rest/V1/customers/{customer_id}"
+        customer_id = ApiClientHelper.get_customer_id_by_email(email)
+        url = f"{ApiClientHelper.base_url}/rest/V1/customers/{customer_id}"
         
-        response = requests.get(url, headers=ApiHelper.headers)
+        response = requests.get(url, headers=ApiClientHelper.headers)
         response.raise_for_status()
         
         customer_data = response.json()
@@ -148,7 +148,7 @@ class ApiHelper:
                 if not address_id:
                     raise ValueError("Address ID not found in response")
                 
-                ApiHelper.address_id_cache[key] = address_id
+                ApiClientHelper.address_id_cache[key] = address_id
                 return address_id
 
         raise ValueError(f"No default {default_type} address found for {email}")
@@ -178,12 +178,12 @@ class ApiHelper:
                 raise ValueError("Customer payload missing email")
 
             try:
-                customer_id = ApiHelper.get_customer_id_by_email(email)
+                customer_id = ApiClientHelper.get_customer_id_by_email(email)
             except ValueError:
                 return -1
 
-            url = f"{ApiHelper.base_url}/rest/V1/customers/{customer_id}"
-            response = requests.get(url, headers=ApiHelper.headers)
+            url = f"{ApiClientHelper.base_url}/rest/V1/customers/{customer_id}"
+            response = requests.get(url, headers=ApiClientHelper.headers)
             response.raise_for_status()
             existing_data = response.json()
 
@@ -214,12 +214,12 @@ class ApiHelper:
                 raise ValueError(f"{payload_type} payload missing email")
 
             try:
-                address_id = ApiHelper.get_address_id_by_default_type(email, default_type)
+                address_id = ApiClientHelper.get_address_id_by_default_type(email, default_type)
             except ValueError:
                 return -1
 
-            url = f"{ApiHelper.base_url}/rest/V1/customers/addresses/{address_id}"
-            response = requests.get(url, headers=ApiHelper.headers)
+            url = f"{ApiClientHelper.base_url}/rest/V1/customers/addresses/{address_id}"
+            response = requests.get(url, headers=ApiClientHelper.headers)
             response.raise_for_status()
             existing_data = response.json()
             for key, value in payload.items():
@@ -243,12 +243,12 @@ class ApiHelper:
                 raise ValueError("customer_group payload missing 'code'")
 
             try:
-                group_id = ApiHelper.get_customerGroup_id_by_name(group_code)
+                group_id = ApiClientHelper.get_customerGroup_id_by_name(group_code)
             except ValueError:
                 return -1
 
-            url = f"{ApiHelper.base_url}/rest/V1/customerGroups/{group_id}"
-            response = requests.get(url, headers=ApiHelper.headers)
+            url = f"{ApiClientHelper.base_url}/rest/V1/customerGroups/{group_id}"
+            response = requests.get(url, headers=ApiClientHelper.headers)
             response.raise_for_status()
             existing_data = response.json()
 
@@ -264,7 +264,7 @@ class ApiHelper:
 
     @staticmethod
     def clear_cache():
-        ApiHelper.customer_id_cache.clear()
-        ApiHelper.group_id_cache.clear()
-        ApiHelper.company_id_cache.clear()
-        ApiHelper.address_id_cache.clear()
+        ApiClientHelper.customer_id_cache.clear()
+        ApiClientHelper.group_id_cache.clear()
+        ApiClientHelper.company_id_cache.clear()
+        ApiClientHelper.address_id_cache.clear()
