@@ -27,6 +27,23 @@ Sync the following Magento entities into ERP (via CSVs):
 
 ```python
 # ---------------- Magento API Client ----------------
+def generate_customersubfamily_entry(payload): 
+    # Convert Magento CustomerGroup payload to ERP CustomerSubFamily entry
+    ...
+def generate_customer_entry(payload): 
+    # Convert Magento Company payload to ERP Customer entry
+    ...
+
+def generate_contact_entry(payload): 
+    # Convert Magento Customer payload to ERP Contact entry
+    ...
+
+def generate_shipping_address_entry(payload): 
+    # Convert Magento Address payload to ERP Address entry
+    ...
+def generate_billing_address_entry(payload): 
+    # Convert Magento Address payload to ERP Address entry
+    ...    
 class ApiHelper:
     @staticmethod
     def get_customer_email(super_user_id): 
@@ -45,26 +62,6 @@ class ApiHelper:
 
 
 class SMB:
-    @staticmethod
-    def generate_customersubfamily_entry(payload): 
-        # Convert Magento CustomerGroup payload to ERP CustomerSubFamily entry
-        ...
-
-    @staticmethod
-    def generate_customer_entry(payload): 
-        # Convert Magento Company payload to ERP Customer entry
-        ...
-    
-    @staticmethod
-    def generate_contact_entry(payload): 
-        # Convert Magento Customer payload to ERP Contact entry
-        ...
-    
-    @staticmethod
-    def generate_address_entry(payload): 
-        # Convert Magento Address payload to ERP Address entry
-        ...
-    
     @staticmethod
     def create_customersubfamily(entry): 
         # Write CustomerSubFamily entry to ERP CSV
@@ -105,12 +102,11 @@ class SMB:
         # Update Address entry in ERP CSV
         ...
     
+class DatabaseHelper:
     @staticmethod
     def get_CustomerSubFamily_id_by_caption(caption): 
         # Get ERP CustomerSubFamily ID using caption
         ...
-
-
 class SMBHelper:
     @staticmethod
     def check_entry_status(source_entity, target_entity, entry): 
@@ -132,7 +128,7 @@ class SMBHelper:
 groups = MagentoAPIClient.get_all_customer_groups()
 
 for payload in groups:
-    customer_group_entry = SMB.generate_customersubfamily_entry(payload)
+    customer_group_entry = generate_customersubfamily_entry(payload)
     status = SMBHelper.check_entry_status("Customer Group", "CustomerSubFamily", customer_group_entry)
 
     if status == -1:
@@ -171,7 +167,7 @@ for payload in groups:
 companies = MagentoAPIClient.get_all_companies()
 
 for payload in companies:
-    company_entry = SMB.generate_customer_entry(payload)
+    company_entry = generate_customer_entry(payload)
     status = SMBHelper.check_entry_status("Company", "Customer", company_entry)
 
     if status == -1:
@@ -223,7 +219,7 @@ for payload in customers:
         SMB.update_customer(customer_entry)
 
     # Customer → Contact
-    contact_entry = SMB.generate_contact_entry(payload)
+    contact_entry = generate_contact_entry(payload)
     contact_status = SMBHelper.check_entry_status("Customer", "Contact", contact_entry)
     if contact_status == -1:
         SMB.create_contact(contact_entry)
@@ -283,7 +279,7 @@ for payload in shipping_addresses:
         SMB.update_customer(customer_entry)
 
     # Shipping Address → Address
-    address_entry = SMB.generate_address_entry(payload)
+    address_entry = generate_shipping_address_entry(payload)
     address_status = SMBHelper.check_entry_status("shipping_address", "Address", address_entry)
     if address_status == -1:
         SMB.create_address(address_entry)
@@ -344,7 +340,7 @@ for payload in billing_addresses:
         SMB.update_customer(customer_entry)
 
     # Billing Address → Address
-    address_entry = SMB.generate_address_entry(payload)
+    address_entry = SMB.generate_billing_address_entry(payload)
     address_status = SMBHelper.check_entry_status("billing_address", "Address", address_entry)
     if address_status == -1:
         SMB.create_address(address_entry)
