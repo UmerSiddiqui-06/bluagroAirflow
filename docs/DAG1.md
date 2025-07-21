@@ -97,7 +97,7 @@ class MagentoAPIClient:
 
 class MagentoAPIHelper:
     @staticmethod
-    def contact_email_to_customer_id(email):
+    def get_customer_id_by_email(email):
         """Look up Magento customer ID by contact email."""
         pass
 
@@ -197,7 +197,7 @@ elif status == 1:
 | `MainDeliveryContact_Name`            | `lastname`        | Direct mapping                                                        |
 | `MainDeliveryContact_Phone`           | `telephone`       | Use fallback to `MainDeliveryContact_CellPhone` if needed             |
 | `MainDeliveryContact_Email`           | `custom_attributes[].email_contact`           | Added in `custom_attributes` array                                                        |
-| `MainDeliveryContact_Email`           | `customer_id`     | Use: `contact_email_to_customer_id(email)`                            |
+| `MainDeliveryContact_Email`           | `customer_id`     | Use: `get_customer_id_by_email(email)`                            |
 | `Name`                                | `company_name`    | Direct mapping                                                        |
 | `IntracommunityVATNumber`             | `vat_tax_id`      | Direct mapping                                                        |
 | _Static Value_                        | `default_shipping`| Set to `true`                                                         |
@@ -232,7 +232,7 @@ elif status == 1:
 | `MainDeliveryContact_Name`               | `lastname`        | Direct mapping                                                        |
 | `MainDeliveryContact_Phone`              | `telephone`       | Use fallback to `MainDeliveryContact_CellPhone` if needed             |
 | `MainDeliveryContact_Email`              | `custom_attributes[].email_contact`           | Added in `custom_attributes` array                                                        |
-| `MainDeliveryContact_Email`              | `customer_id`     | Use: `contact_email_to_customer_id(email)`                            |
+| `MainDeliveryContact_Email`              | `customer_id`     | Use: `get_customer_id_by_email(email)`                            |
 | `Name`                                   | `company_name`    | Direct mapping                                                        |
 | `IntracommunityVATNumber`                | `vat_tax_id`      | Direct mapping                                                        |
 | _Static Value_                           | `default_billing` | Set to `true`                                                         |
@@ -254,7 +254,7 @@ elif status == 1:
 
 | ERP Field                          | Payload Field        | Notes                                                                     |
 |------------------------------------|-----------------------|----------------------------------------------------------------------------|
-| `MainDeliveryContact_Email`        | `super_user_id`       | Use: `contact_email_to_customer_id(email)`                                 |
+| `MainDeliveryContact_Email`        | `super_user_id`       | Use: `get_customer_id_by_email(email)`                                 |
 | `Name`                             | `company_name`        | Direct mapping                                                            |
 | `Name`                             | `legal_name`          | Direct mapping                                                            |
 | `MainInvoicingAddress_Address1`    | `street[0]`           | Direct mapping                                                            |

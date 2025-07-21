@@ -108,7 +108,7 @@ def generate_customer_payload(record):
 
 def generate_shipping_address_payload(record):  
     return {
-        "customer_id": ApiHelper.contact_email_to_customer_id(record.MainDeliveryContact_Email),
+        "customer_id": ApiHelper.get_customer_id_by_email(record.MainDeliveryContact_Email),
         "firstname": record.MainDeliveryContact_FirstName,
         "lastname": record.MainDeliveryContact_Name,
         "prefix": record.MainDeliveryContact_Civility,
@@ -138,7 +138,7 @@ def generate_shipping_address_payload(record):
 
 def generate_billing_address_payload(record):
     return {
-        "customer_id": ApiHelper.contact_email_to_customer_id(record.MainDeliveryContact_Email),
+        "customer_id": ApiHelper.get_customer_id_by_email(record.MainDeliveryContact_Email),
         "firstname": record.MainDeliveryContact_FirstName,
         "lastname": record.MainDeliveryContact_Name,
         "prefix": record.MainDeliveryContact_Civility,
@@ -170,7 +170,7 @@ def generate_company_payload(record):
     return {
         "company_name": record.Name,
         "legal_name": record.Name,
-        "super_user_id": ApiHelper.contact_email_to_customer_id(record.MainDeliveryContact_Email),
+        "super_user_id": ApiHelper.get_customer_id_by_email(record.MainDeliveryContact_Email),
         "company_email": record.MainInvoicingContact_Email,
         "telephone": record.MainInvoicingContact_Phone or record.MainInvoicingContact_CellPhone,
         "vat_id": record.IntracommunityVATNumber,
@@ -402,5 +402,7 @@ with DAG(
 
 # If you need to run this directly for testing
 if __name__ == "__main__":
-    sync_customer_subfamilies()
-    sync_all_customers()
+    # sync_customer_subfamilies()
+    # sync_all_customers()
+
+    print(ApiHelper.get_customer_group_name(40))

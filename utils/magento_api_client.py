@@ -107,7 +107,7 @@ class MagentoAPIClient:
             raise Exception("Email not found in payload.")
 
         # Step 1: Get Customer ID from email
-        customer_id = ApiHelper.contact_email_to_customer_id(email)
+        customer_id = ApiHelper.get_customer_id_by_email(email)
         if not customer_id:
             raise Exception(f"No customer found for email: {email}")
 
@@ -173,7 +173,7 @@ class MagentoAPIClient:
         if not email:
             raise Exception("Email not found in payload.")
 
-        customer_id = ApiHelper.contact_email_to_customer_id(email)
+        customer_id = ApiHelper.get_customer_id_by_email(email)
         if not customer_id:
             raise Exception(f"No customer found for email: {email}")
 

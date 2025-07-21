@@ -21,7 +21,7 @@ class ApiHelper:
 
     # -------------------- Customer Methods --------------------
     @staticmethod
-    def contact_email_to_customer_id(email):
+    def get_customer_id_by_email(email):
         if not email:
             raise ValueError("Email cannot be empty")
 
@@ -133,7 +133,7 @@ class ApiHelper:
         if key in ApiHelper.address_id_cache:
             return ApiHelper.address_id_cache[key]
 
-        customer_id = ApiHelper.contact_email_to_customer_id(email)
+        customer_id = ApiHelper.get_customer_id_by_email(email)
         url = f"{ApiHelper.base_url}/rest/V1/customers/{customer_id}"
         
         response = requests.get(url, headers=ApiHelper.headers)
@@ -178,7 +178,7 @@ class ApiHelper:
                 raise ValueError("Customer payload missing email")
 
             try:
-                customer_id = ApiHelper.contact_email_to_customer_id(email)
+                customer_id = ApiHelper.get_customer_id_by_email(email)
             except ValueError:
                 return -1
 
