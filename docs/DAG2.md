@@ -119,7 +119,27 @@ for payload in customers:
 
 ## Step 4 – Sync Shipping Address → Customer and Shipping Address → Address
 
-### Mapping – Will be provided later
+### Mapping
+
+| Payload Field                       | ERP Field Source                   | Notes                                                                 |
+|------------------------------------|------------------------------------|-----------------------------------------------------------------------|
+| `street[0]`                        | `MainDeliveryAddress_Address1`     | Direct mapping                                                        |
+| `street[1]`                        | `MainDeliveryAddress_Address2`     | Direct mapping                                                        |
+| `street[2]`                        | `MainDeliveryAddress_Address3`     | Direct mapping                                                        |
+| `street[3]`                        | `MainDeliveryAddress_Address4`     | Direct mapping                                                        |
+| `postcode`                         | `MainDeliveryAddress_ZipCode`      | Direct mapping                                                        |
+| `city`                             | `MainDeliveryAddress_City`         | Direct mapping                                                        |
+| `region`                           | `MainDeliveryAddress_State`        | Direct mapping                                                        |
+| `country_id`                       | `MainDeliveryAddress_CountryIsoCode` | Direct mapping                                                      |
+| `prefix`                           | `MainDeliveryContact_Civility`     | Direct mapping                                                        |
+| `firstname`                        | `MainDeliveryContact_FirstName`    | Direct mapping                                                        |
+| `lastname`                         | `MainDeliveryContact_Name`         | Direct mapping                                                        |
+| `telephone`                        | `MainDeliveryContact_Phone`        | Direct mapping             |
+| `telephone`                        | `MainDeliveryContact_CellPhone`        | Direct mapping            |
+| `custom_attributes[].email_contact`| `MainDeliveryContact_Email`        | Direct mapping                               |
+| `customer_id`                      | `MainDeliveryContact_Email`        | Use: `ApiHelper.get_Customer_id_by_email(email)`                            |
+| `company_name`                     | `Name`                             | Direct mapping                                                        |
+| `vat_tax_id`                       | `IntracommunityVATNumber`          | Direct mapping                                                        |
 
 ### Sync Logic
 
