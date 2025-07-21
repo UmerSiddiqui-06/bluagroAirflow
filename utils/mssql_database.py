@@ -88,6 +88,7 @@ class DatabaseHelper:
             self.connection.commit()
             return rowcount
 
+    # Customer methods
     def get_one_customer_row(self):
         fields = ", ".join(self.customer_fields)
         query = f"SELECT TOP 1 {fields} FROM Customer;"
@@ -132,4 +133,10 @@ class DatabaseHelper:
         rows = self.execute_query(query, (id,))
         if not rows:
             raise ValueError(f"CustomerSubFamily not found for ID: {id}")
+        return rows[0][0]
+    def get_customersubfamily_id_by_caption(self, caption):
+        query = "SELECT Id FROM CustomerSubFamily WHERE Caption = ?"
+        rows = self.execute_query(query, (caption,))
+        if not rows:
+            raise ValueError(f"CustomerSubFamily not found for caption: {caption}")
         return rows[0][0]
