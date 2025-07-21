@@ -38,8 +38,3 @@ class SMB:
     def update_address(entry): 
         # Update Address entry in ERP CSV
         ...
-    
-    @staticmethod
-    def get_CustomerSubFamily_id_by_caption(caption): 
-        # Get ERP CustomerSubFamily ID using caption
-        ...
