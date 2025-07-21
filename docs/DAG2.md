@@ -90,7 +90,21 @@ for payload in companies:
 
 ## Step 3 – Sync Customer → Customer and Customer → Contact
 
-### Mapping – Will be provided later
+### Mapping Customer → Customer
+
+| Payload Field                              | ERP Field                             | Notes                                                  |
+|--------------------------------------------|----------------------------------------|--------------------------------------------------------|
+| `gender`                                   | `ContactFields_Civility`              | Civility inferred from gender: 1 → Mr , 2 → Ms , 0 → unknown      |
+| `prefix`                                   | `ContactFields_Civility`              | Direct mapping                                         |
+| `lastname`                                 | `ContactFields_Name`                  | Direct mapping                                         |
+| `firstname`                                | `ContactFields_FirstName`             | Direct mapping                                         |
+| `fax`                                       | `ContactFields_Fax`                   | Direct mapping                                         |
+| `email`                                     | `ContactFields_Email`                 | Direct mapping                                         |
+| `custom_attributes[].modalite_paiement`     | `SettlementModeId`                    | Direct mapping                                         |
+| `custom_attributes[].franco_port`           | `xx_Seuil_frais_de_port_gratuit_web`  | Direct mapping                                         |
+
+### Mapping Customer → Contact  
+    To be added later
 
 ### Sync Logic
 
@@ -141,7 +155,7 @@ for payload in customers:
 | `company_name`                     | `Name`                             | Direct mapping                                                        |
 | `vat_tax_id`                       | `IntracommunityVATNumber`          | Direct mapping                                                        |
 ### Mapping Shipping Address →  Adrdress
-    Will be added soon
+    To be added later
 ### Sync Logic
 
 ```python
@@ -191,7 +205,7 @@ for payload in shipping_addresses:
 | `company_name`                     | `Name`                             | Direct mapping                                                        |
 | `vat_tax_id`                       | `IntracommunityVATNumber`          | Direct mapping                                                        |
 ### Mapping Billing Address →  Adrdress
-    Will be added soon
+   To be added later
 ### Sync Logic
 
 ```python
