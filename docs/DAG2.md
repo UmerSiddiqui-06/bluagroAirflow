@@ -104,7 +104,15 @@ for payload in companies:
 | `custom_attributes[].franco_port`           | `xx_Seuil_frais_de_port_gratuit_web`  | Direct mapping                                         |
 
 ### Mapping Customer → Contact  
-    To be added later
+
+| Payload Field  | ERP Field               | Notes                                                        |
+|----------------|--------------------------|--------------------------------------------------------------|
+| `gender`       | `ContactFields_Civility` | Civility inferred from gender: 1 → Mr , 2 → Ms , 0 → unknown |
+| `prefix`       | `ContactFields_Civility` | Direct mapping                                               |
+| `lastname`     | `ContactFields_Name`     | Direct mapping                                               |
+| `firstname`    | `ContactFields_FirstName`| Direct mapping                                               |
+| `fax`          | `ContactFields_Fax`      | Direct mapping                                               |
+| `email`        | `ContactFields_Email`    | Direct mapping                                               |
 
 ### Sync Logic
 
