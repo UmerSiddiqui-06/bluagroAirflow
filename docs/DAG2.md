@@ -73,15 +73,21 @@ class SMB:
         ...
     
     @staticmethod
-    def create_contact(entry): 
+    def create_delivery_contact(entry): 
         # Write Contact entry to ERP CSV
         ...
     
+        
     @staticmethod
-    def create_address(entry): 
+    def create_delivery_address(entry): 
         # Write Address entry to ERP CSV
         ...
-    
+        
+    @staticmethod
+    def create_invoicing_address(entry): 
+        # Write Address entry to ERP CSV
+        ...
+        
     @staticmethod
     def update_customersubfamily(entry): 
         # Update CustomerSubFamily entry in ERP CSV
@@ -91,14 +97,20 @@ class SMB:
     def update_customer(entry): 
         # Update Customer entry in ERP CSV
         ...
-    
+        
     @staticmethod
-    def update_contact(entry): 
+    def update_delivery_contact(entry): 
         # Update Contact entry in ERP CSV
         ...
     
+        
     @staticmethod
-    def update_address(entry): 
+    def update_delivery_address(entry): 
+        # Update Address entry in ERP CSV
+        ...
+        
+    @staticmethod
+    def update_invoicing_address(entry): 
         # Update Address entry in ERP CSV
         ...
     
@@ -222,9 +234,9 @@ for payload in customers:
     contact_entry = generate_contact_entry(payload)
     contact_status = SMBHelper.check_entry_status("Customer", "Contact", contact_entry)
     if contact_status == -1:
-        SMB.create_contact(contact_entry)
+        SMB.create_delivery_contact(contact_entry)
     if contact_status == 1:
-        SMB.update_contact(contact_entry)
+        SMB.update_delivery_contact(contact_entry)
 ```
 
 ---
@@ -282,9 +294,9 @@ for payload in shipping_addresses:
     address_entry = generate_shipping_address_entry(payload)
     address_status = SMBHelper.check_entry_status("shipping_address", "Address", address_entry)
     if address_status == -1:
-        SMB.create_address(address_entry)
+        SMB.create_delivery_address(address_entry)
     if address_status == 1:
-        SMB.update_address(address_entry)
+        SMB.update_delivery_address(address_entry)
 ```
 
 ---
@@ -343,8 +355,8 @@ for payload in billing_addresses:
     address_entry = SMB.generate_billing_address_entry(payload)
     address_status = SMBHelper.check_entry_status("billing_address", "Address", address_entry)
     if address_status == -1:
-        SMB.create_address(address_entry)
+        SMB.create_invoicing_address(address_entry)
     if address_status == 1:
-        SMB.update_address(address_entry)
+        SMB.update_invoicing_address(address_entry)
 
 ```
