@@ -6,7 +6,45 @@ load_dotenv()
 
 class SMB:  
     CUSTOMERSUBFAMILY_KEYS = ['caption']
+    customer_fields = [
+        "MainDeliveryContact_Email",
+        "Name",
+        "MainInvoicingAddress_Address1",
+        "MainInvoicingAddress_Address2",
+        "MainInvoicingAddress_Address3",
+        "MainInvoicingAddress_Address4",
+        "MainInvoicingAddress_ZipCode",
+        "MainInvoicingAddress_City",
+        "MainInvoicingAddress_CountryIsoCode",
+        "MainInvoicingContact_Phone",
+        "MainInvoicingContact_Email",
+        "SubFamilyId",
+        "IntracommunityVATNumber",
+        "SIREN",
+        "ContactFields_Civility",
+        "ContactFields_Name",
+        "ContactFields_FirstName",
+        "ContactFields_Fax",
+        "ContactFields_Email",
+        "SettlementModeId",
+        "xx_Seuil_frais_de_port_gratuit_web",
+        "MainDeliveryAddress_Address1",
+        "MainDeliveryAddress_Address2",
+        "MainDeliveryAddress_Address3",
+        "MainDeliveryAddress_Address4",
+        "MainDeliveryAddress_ZipCode",
+        "MainDeliveryAddress_City",
+        "MainDeliveryAddress_State",
+        "MainDeliveryAddress_CountryIsoCode",
+        "MainDeliveryContact_Civility",
+        "MainDeliveryContact_FirstName",
+        "MainDeliveryContact_Name",
+        "MainDeliveryContact_Phone",
+        "MainDeliveryContact_CellPhone",
+        "MainInvoicingAddress_State"
+    ]
 
+    
     # -------- Utility Methods --------
     @staticmethod
     def create_csv(typeofcsv=None):
@@ -71,38 +109,24 @@ class SMB:
 
         file_path = os.path.join(smb_path, smb_name)
         df.to_csv(file_path, index=False, encoding='utf-8')
-
-    # -------- Entry Validation --------
-    @staticmethod
-    def validate_entry_keys(entry, allowed_keys):
-        """
-        Ensure entry has exactly the allowed keys.
-        Raises ValueError if keys are missing or extra.
-        """
-        entry_keys = set(entry.keys())
-        allowed_keys_set = set(allowed_keys)
-
-        if entry_keys != allowed_keys_set:
-            raise ValueError(f"Invalid entry keys. Expected: {allowed_keys}, but got: {list(entry.keys())}")
-
+/
     # -------- CustomerSubFamily Methods --------
     @staticmethod
     def create_customersubfamily(entry):
-        SMB.validate_entry_keys(entry, SMB.CUSTOMERSUBFAMILY_KEYS)
+        full_entry = {key: entry.get(key, None) for key in SMB.CUSTOMERSUBFAMILY_KEYS}
 
         try:
             df = SMB.read_csv("customersubfamily")
-            new_df = pd.DataFrame([entry])
+            new_df = pd.DataFrame([full_entry])
             df = pd.concat([df, new_df], ignore_index=True)
         except FileNotFoundError:
             SMB.create_csv("customersubfamily")
-            df = pd.DataFrame([entry])
+            df = pd.DataFrame([full_entry])
 
         SMB.store_csv(df, "customersubfamily")
 
     @staticmethod
     def update_customersubfamily(entry):
-        SMB.validate_entry_keys(entry, SMB.CUSTOMERSUBFAMILY_KEYS)
 
         df = SMB.read_csv("customersubfamily")
 
@@ -119,11 +143,33 @@ class SMB:
     # -------- Customer Methods --------
     @staticmethod
     def create_customer(entry): 
-        pass
+        full_entry = {key: entry.get(key, None) for key in SMB.customer_fields}
+
+        try:
+            df = SMB.read_csv("customer")
+            new_df = pd.DataFrame([full_entry])
+            df = pd.concat([df, new_df], ignore_index=True)
+        except FileNotFoundError:
+            SMB.create_csv("customer")
+            df = pd.DataFrame([full_entry])
+
+        SMB.store_csv(df, "customer")
 
     @staticmethod
     def update_customer(entry): 
-        pass
+        df = SMB.read_csv("customer")
+
+        # Match by SIREN, case-insensitive, and strip
+        match = df['SIREN'].str.strip().str.lower() == entry['SIREN'].strip().lower()
+
+        if match.any():
+            for key in SMB.customer_fields:
+                if key in entry:
+                    df.loc[match, key] = entry[key]
+        else:
+            raise ValueError(f"Customer with SIREN '{entry['SIREN']}' not found for update.")
+
+        SMB.store_csv(df, "customer")
 
     # -------- Contact Methods --------
     @staticmethod
