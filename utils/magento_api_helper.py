@@ -19,6 +19,7 @@ class ApiHelper:
     company_id_cache = {}
     address_id_cache = {}
 
+    # -------------------- Customer Methods --------------------
     @staticmethod
     def contact_email_to_customer_id(email):
         if not email:
@@ -64,6 +65,7 @@ class ApiHelper:
             raise ValueError("Email not found in customer data")
 
         return email
+    # -------------------- Customer Group Methods --------------------
     @staticmethod
     def CustomerSubFamily_caption_to_CustomerGroup_id(group_name):
         if not group_name:
@@ -93,6 +95,22 @@ class ApiHelper:
         ApiHelper.group_id_cache[group_name] = group_id
         return group_id
 
+    @staticmethod
+    def get_customer_group_name(customer_group_id):
+        if not customer_group_id:
+            raise ValueError("Customer group ID cannot be empty")
+
+        url = f"{ApiHelper.base_url}/rest/V1/customerGroups/{customer_group_id}"
+        response = requests.get(url, headers=ApiHelper.headers)
+        response.raise_for_status()
+        group_data = response.json()
+        
+        group_name = group_data.get("code")
+        if not group_name:
+            raise ValueError("Group name not found in response")
+
+        return group_name
+    # -------------------- Company Methods --------------------
     @staticmethod
     def customer_siren_to_company_id(siren):
         if not siren:
