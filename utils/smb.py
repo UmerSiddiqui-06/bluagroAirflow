@@ -1,6 +1,15 @@
+import pandas as pd
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
 class SMB:  
+
     #........ Customer Methods ........
     def create_customer_csv(self):
+        pass
+    def read_customer_csv(self):
+    
         pass
     @staticmethod
     def create_customer(entry): 
@@ -14,7 +23,9 @@ class SMB:
 
     #........ Contact Methods ........
     def create_contact_csv(self):
-        pass    
+        pass   
+    def read_contact_csv(self):
+        pass 
     @staticmethod
     def create_contact(entry): 
         # Write Contact entry to ERP CSV
@@ -28,6 +39,8 @@ class SMB:
     #........ Address Methods ........
     def create_address_csv(self):
         pass
+    def read_address_csv(self):
+        pass
     @staticmethod
     def create_address(entry): 
         # Write Address entry to ERP CSV
@@ -40,6 +53,8 @@ class SMB:
     #........ CustomerSubFamily Methods ........
     def create_customersubfamily_csv(self):
         pass
+    def read_customersubfamily_csv(self):
+        pass
     @staticmethod
     def create_customersubfamily(entry): 
         # Write CustomerSubFamily entry to ERP CSV
@@ -50,6 +65,8 @@ class SMB:
         pass
     #........ ThirdReference Methods ........
     def create_thirdreference_csv(self):
+        pass
+    def read_thirdreference_csv(self):
         pass
     @staticmethod
     def create_thirdreference(entry): 
