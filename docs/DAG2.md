@@ -119,7 +119,7 @@ for payload in customers:
 
 ## Step 4 – Sync Shipping Address → Customer and Shipping Address → Address
 
-### Mapping
+### Mapping Shipping Address → Customer
 
 | Payload Field                       | ERP Field Source                   | Notes                                                                 |
 |------------------------------------|------------------------------------|-----------------------------------------------------------------------|
@@ -140,7 +140,8 @@ for payload in customers:
 | `customer_id`                      | `MainDeliveryContact_Email`        | Use: `ApiHelper.get_Customer_id_by_email(email)`                            |
 | `company_name`                     | `Name`                             | Direct mapping                                                        |
 | `vat_tax_id`                       | `IntracommunityVATNumber`          | Direct mapping                                                        |
-
+### Mapping Shipping Address →  Adrdress
+    Will be added soon
 ### Sync Logic
 
 ```python
@@ -168,8 +169,29 @@ for payload in shipping_addresses:
 
 ## Step 5 – Sync Billing Address → Customer and Billing Address → Address
 
-### Mapping – Will be provided later
+### Mapping Billing Address → Customer
 
+| Payload Field                       | ERP Field Source                   | Notes                                                                 |
+|------------------------------------|------------------------------------|-----------------------------------------------------------------------|
+| `street[0]`                        | `MainInvoicingAddress_Address1`    | Direct mapping                                                        |
+| `street[1]`                        | `MainInvoicingAddress_Address2`    | Direct mapping                                                        |
+| `street[2]`                        | `MainInvoicingAddress_Address3`    | Direct mapping                                                        |
+| `street[3]`                        | `MainInvoicingAddress_Address4`    | Direct mapping                                                        |
+| `postcode`                         | `MainInvoicingAddress_ZipCode`     | Direct mapping                                                        |
+| `city`                             | `MainInvoicingAddress_City`        | Direct mapping                                                        |
+| `region`                           | `MainInvoicingAddress_State`       | Direct mapping                                                        |
+| `country_id`                       | `MainInvoicingAddress_CountryIsoCode` | Direct mapping                                                      |
+| `prefix`                           | `MainDeliveryContact_Civility`    | Direct mapping                                                        |
+| `firstname`                        | `MainDeliveryContact_FirstName`   | Direct mapping                                                        |
+| `lastname`                         | `MainDeliveryContact_Name`        | Direct mapping                                                        |
+| `telephone`                        | `MainDeliveryContact_Phone`       | Direct mapping                                                        |
+| `telephone`                        | `MainDeliveryContact_CellPhone`   | Direct mapping (fallback)                                             |
+| `custom_attributes[].email_contact`| `MainDeliveryContact_Email`       | Direct mapping                                                        |
+| `customer_id`                      | `MainDeliveryContact_Email`       | Use: `ApiHelper.get_Customer_id_by_email(email)`                      |
+| `company_name`                     | `Name`                             | Direct mapping                                                        |
+| `vat_tax_id`                       | `IntracommunityVATNumber`          | Direct mapping                                                        |
+### Mapping Billing Address →  Adrdress
+    Will be added soon
 ### Sync Logic
 
 ```python
@@ -191,4 +213,5 @@ for payload in billing_addresses:
         SMB.create_address(address_entry)
     if address_status == 1:
         SMB.update_address(address_entry)
+
 ```
