@@ -23,7 +23,101 @@ Sync the following Magento entities into ERP (via CSVs):
 | `Customer Group` → `CustomerSubFamily` | `name` ↔ `caption`         |
 
 ---
+## Utility Functions
 
+```python
+# ---------------- Magento API Client ----------------
+class ApiHelper:
+    @staticmethod
+    def get_customer_email(super_user_id): 
+        # Get customer email using Magento super user ID
+        ...
+
+    @staticmethod
+    def get_CustomerGroup_name(customer_group_id): 
+        # Get customer group name from group ID
+        ...
+
+    @staticmethod
+    def get_Customer_id_by_email(email): 
+        # Get Magento customer ID by email
+        ...
+
+
+class SMB:
+    @staticmethod
+    def generate_customersubfamily_entry(payload): 
+        # Convert Magento CustomerGroup payload to ERP CustomerSubFamily entry
+        ...
+
+    @staticmethod
+    def generate_customer_entry(payload): 
+        # Convert Magento Company payload to ERP Customer entry
+        ...
+    
+    @staticmethod
+    def generate_contact_entry(payload): 
+        # Convert Magento Customer payload to ERP Contact entry
+        ...
+    
+    @staticmethod
+    def generate_address_entry(payload): 
+        # Convert Magento Address payload to ERP Address entry
+        ...
+    
+    @staticmethod
+    def create_customersubfamily(entry): 
+        # Write CustomerSubFamily entry to ERP CSV
+        ...
+    
+    @staticmethod
+    def create_customer(entry): 
+        # Write Customer entry to ERP CSV
+        ...
+    
+    @staticmethod
+    def create_contact(entry): 
+        # Write Contact entry to ERP CSV
+        ...
+    
+    @staticmethod
+    def create_address(entry): 
+        # Write Address entry to ERP CSV
+        ...
+    
+    @staticmethod
+    def update_customersubfamily(entry): 
+        # Update CustomerSubFamily entry in ERP CSV
+        ...
+    
+    @staticmethod
+    def update_customer(entry): 
+        # Update Customer entry in ERP CSV
+        ...
+    
+    @staticmethod
+    def update_contact(entry): 
+        # Update Contact entry in ERP CSV
+        ...
+    
+    @staticmethod
+    def update_address(entry): 
+        # Update Address entry in ERP CSV
+        ...
+    
+    @staticmethod
+    def get_CustomerSubFamily_id_by_caption(caption): 
+        # Get ERP CustomerSubFamily ID using caption
+        ...
+
+
+class SMBHelper:
+    @staticmethod
+    def check_entry_status(source_entity, target_entity, entry): 
+        # Compare source vs target entry to decide create/update
+        ...
+
+```
 ## Step 1 – Sync Customer Group → CustomerSubFamily
 
 ### Mapping
