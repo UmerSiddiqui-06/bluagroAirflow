@@ -5,8 +5,10 @@ from dotenv import load_dotenv
 load_dotenv()
 
 class SMB:  
-    CUSTOMERSUBFAMILY_KEYS = ['caption']
-    customer_fields = [
+    CUSTOMERSUBFAMILY_KEYS = [
+        'caption'
+    ]
+    CUSTOMER_KEYS = [
         "MainDeliveryContact_Email",
         "Name",
         "MainInvoicingAddress_Address1",
@@ -43,7 +45,13 @@ class SMB:
         "MainDeliveryContact_CellPhone",
         "MainInvoicingAddress_State"
     ]
-
+    CONTACT_KEYS = [
+        "ContactFields_Civility",
+        "ContactFields_Name",
+        "ContactFields_FirstName",
+        "ContactFields_Fax",
+        "ContactFields_Email"
+    ]
     
     # -------- Utility Methods --------
     @staticmethod
@@ -143,7 +151,7 @@ class SMB:
     # -------- Customer Methods --------
     @staticmethod
     def create_customer(entry): 
-        full_entry = {key: entry.get(key, None) for key in SMB.customer_fields}
+        full_entry = {key: entry.get(key, None) for key in SMB.CUSTOMER_KEYS}
 
         try:
             df = SMB.read_csv("customer")
@@ -171,24 +179,39 @@ class SMB:
 
         SMB.store_csv(df, "customer")
 
-    # -------- Contact Methods --------
+    # -------- DeliveryContact Methods --------
     @staticmethod
-    def create_contact(entry): 
+    def create_delivery_contact(entry): 
         pass
 
     @staticmethod
-    def update_contact(entry): 
+    def update_cdelivery_contact(entry): 
         pass
 
-    # -------- Address Methods --------
+    # -------- InvoicingContact Methods --------
     @staticmethod
-    def create_address(entry): 
+    def create_invoicing_contact(entry): 
         pass
 
     @staticmethod
-    def update_address(entry): 
+    def update_invoicing_contact(entry):
+        pass
+    # -------- DeliveryAddress Methods --------
+    @staticmethod
+    def create_deliver_address(entry):
         pass
 
+    @staticmethod
+    def update_delivery_address(entry):
+        pass
+
+    # -------- InvoicingAddress Methods --------
+    @staticmethod
+    def create_invoicing_address(entry):
+        pass
+    @staticmethod
+    def update_invoicing_address(entry):
+        pass    
     # -------- ThirdReference Methods --------
     @staticmethod
     def create_thirdreference(entry): 
