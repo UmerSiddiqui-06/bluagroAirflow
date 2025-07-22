@@ -43,8 +43,13 @@ class DatabaseHelper:
             "MainDeliveryContact_Email",
             "SettlementModeId",
             "xx_Seuil_frais_de_port_gratuit_web",
-            "sysModifiedDate"
         ]
+        self.thirdReference_fields = [
+            "ThirdId",
+            "ItemId",
+            "Reference",
+        ]
+
 
     def __enter__(self):
         self.connect()
@@ -154,4 +159,38 @@ class DatabaseHelper:
         rows = self.execute_query(query, (email,))
         if not rows:
             raise ValueError(f"Invoicing contact not found for email: {email}")
+        return rows[0]
+
+    # ThirdReference methods
+    def get_all_third_references(self):
+        fields = ", ".join(self.thirdReference_fields)
+        query = f"SELECT {fields} FROM ThirdReference WHERE ReferenceThirdType = 1;"
+        rows = self.execute_query(query)
+        return rows or []
+    def get_modified_third_references_since(self, since_datetime):
+        fields = ", ".join(self.thirdReference_fields)
+        query = f"""
+            SELECT {fields}
+            FROM ThirdReference
+            WHERE sysModifiedDate > ? AND ReferenceThirdType = 1
+        """
+        rows = self.execute_query(query, (since_datetime,))
+        return rows or []
+    def get_third_reference_by_id(self, id):
+        fields = ", ".join(self.thirdReference_fields)
+        query = f"SELECT {fields} FROM ThirdReference WHERE Id = ?"
+        rows = self.execute_query(query, (id,))
+        if not rows:
+            raise ValueError(f"ThirdReference not found for ID: {id}")
+        return rows[0]
+    def get_third_reference_by_reference_and_third_id(self, reference, third_id):
+        fields = ", ".join(self.thirdReference_fields)
+        query = f"""
+            SELECT {fields}
+            FROM ThirdReference
+            WHERE Reference = ? AND ThirdId = ? AND ReferenceThirdType = 1
+        """
+        rows = self.execute_query(query, (reference, third_id))
+        if not rows:
+            raise ValueError(f"ThirdReference not found for Reference: {reference} and ThirdId: {third_id}")
         return rows[0]
