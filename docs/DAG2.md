@@ -72,7 +72,7 @@ for payload in groups:
 companies = MagentoAPIClient.get_all_companies()
 
 for payload in companies:
-    company_entry = SMBHelper.generate_customer_entry(payload)
+    company_entry = generate_customer_entry(payload)
     SMB.sync_customer(company_entry)
 ```
 
@@ -111,11 +111,11 @@ customers = MagentoAPIClient.get_all_customers()
 
 for payload in customers:
     # Customer → Customer
-    customer_entry = SMBHelper.generate_customer_entry(payload)
+    customer_entry = generate_customer_entry(payload)
     SMB.sync_customer(customer_entry)
 
     # Customer → Contact
-    contact_entry = SMBHelper.generate_delivery_contact_entry(payload)
+    contact_entry = generate_delivery_contact_entry(payload)
     SMB.sync_delivery_contact(contact_entry)
 ```
 
@@ -163,11 +163,11 @@ shipping_addresses = MagentoAPIClient.get_all_shipping_addresses()
 
 for payload in shipping_addresses:
     # Shipping Address → Customer
-    customer_entry = SMBHelper.generate_customer_entry(payload)
+    customer_entry = generate_customer_entry(payload)
     SMB.sync_customer(customer_entry)
 
     # Shipping Address → Address
-    shipping_address_entry = SMBHelper.generate_shipping_address_entry(payload)
+    shipping_address_entry = generate_shipping_address_entry(payload)
     SMB.sync_delivery_address(shipping_address_entry)
 
 ```
@@ -217,11 +217,11 @@ billing_addresses = MagentoAPIClient.get_all_billing_addresses()
 
 for payload in billing_addresses:
     # Billing Address → Customer
-    customer_entry = SMBHelper.generate_customer_entry(payload)
+    customer_entry = generate_customer_entry(payload)
     SMB.sync_customer(customer_entry)
 
     # Billing Address → Address
-    address_entry = SMBHelper.generate_billing_address_entry(payload)
+    address_entry = generate_billing_address_entry(payload)
     SMB.sync_invoicing_address(address_entry)
 
 ```
