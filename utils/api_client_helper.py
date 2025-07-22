@@ -2,6 +2,7 @@ import os
 import requests
 from dotenv import load_dotenv
 from utils.funcs import remove_none
+from utils.api_client import MagentoAPIClient
 # Load .env variables
 load_dotenv()
 
@@ -112,15 +113,35 @@ class ApiClientHelper:
         return group_name
     # -------------------- Company Methods --------------------
     @staticmethod
-    def get_company_id_by_siren(siren):
-        if not siren:
-            raise ValueError("SIREN cannot be empty")
+    def get_company_id_by_customer_group_id(customer_group_id):
+        if not customer_group_id:
+            raise ValueError("Customer group ID cannot be empty")
 
-        if siren in ApiClientHelper.company_id_cache:
-            return ApiClientHelper.company_id_cache[siren]
+        url = f"{ApiClientHelper.base_url}/rest/V1/amcompany/company/all"
+        params = {
+        "searchCriteria[filterGroups][0][filters][0][field]": "customer_group_id",
+        "searchCriteria[filterGroups][0][filters][0][value]": str(customer_group_id),
+        "searchCriteria[filterGroups][0][filters][0][conditionType]": "eq",
+        "withExtensions": "true"
+         }
 
-        # TODO: Implement actual company lookup logic
-        raise NotImplementedError("get_company_id_by_siren not implemented")
+        response = requests.get(url, headers=ApiClientHelper.headers, params=params)
+        response.raise_for_status()
+        data = response.json()
+    
+        items = data.get("items", [])
+        if not items:
+            raise ValueError(f"No company found for customer group ID: {customer_group_id}")
+
+    # You can return multiple company IDs if needed
+        company_ids = [company.get("id") for company in items if company.get("id")]
+
+        if not company_ids:
+            raise ValueError("Company ID(s) not found in response")
+
+        return company_ids
+
+        
 
     @staticmethod
     def get_address_id_by_default_type(email, default_type):
@@ -258,7 +279,47 @@ class ApiClientHelper:
             return 0
 
         elif payload_type == "company":
-            raise NotImplementedError("Company comparison not implemented")
+            customer_group_id = payload.get("customer_group_id")
+            if not customer_group_id:
+                raise ValueError("Company payload missing 'customer_group_id'")
+
+            try:
+        # Directly get the single company ID
+               company_id = ApiClientHelper.get_company_id_by_customer_group_id(customer_group_id)
+            except Exception:
+                return -1  # Company not found
+
+            try:
+               existing_data = MagentoAPIClient.get_company(company_id)
+            except Exception:
+               return -1  # Treat as non-existent if retrieval fails
+
+    # Compare top-level fields
+            for key, value in payload.items():
+                if value is None:
+                    continue
+
+                if key == "extension_attributes":
+                   existing_ext = existing_data.get("extension_attributes", {})
+                   new_ext = value or {}
+
+            # Compare amcompany_custom_attributes deeply
+                   if "amcompany_custom_attributes" in new_ext:
+                        existing_custom_attrs = existing_ext.get("amcompany_custom_attributes", {})
+                        for attr_key, attr_val in new_ext["amcompany_custom_attributes"].items():
+                            if existing_custom_attrs.get(attr_key) != attr_val:
+                               return 1
+                elif key == "street":
+                    existing_street = existing_data.get("street", [])
+            # Clean up empty strings for fair comparison
+                    if [line for line in value if line] != [line for line in existing_street if line]:
+                       return 1
+                else:
+                    if existing_data.get(key) != value:
+                       return 1
+
+            return 0
+
         else:
             raise ValueError(f"Unknown payload type: {payload_type}")
 
