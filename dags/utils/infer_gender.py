@@ -1,6 +1,6 @@
 # -------------------- Gender Inference --------------------
 
-def infer_gender(civility: str | None) -> int:
+def infer_gender(civility = None):
     if not civility:
         return 0
     norm = civility.strip().lower().replace(".", "")
