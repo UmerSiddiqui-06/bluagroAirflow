@@ -1,10 +1,17 @@
 import pandas as pd
 import os
 from dotenv import load_dotenv
-
+from utils.database_helper import DatabaseHelper
 load_dotenv()
 
 class SMB:  
+    db = DatabaseHelper(
+        server=os.getenv("DB_SERVER"),
+        port=os.getenv("DB_PORT"),
+        database=os.getenv("DB_NAME"),
+        username=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+    )    
     CUSTOMERSUBFAMILY_KEYS = [
         'caption'
     ]
@@ -134,23 +141,63 @@ class SMB:
 
         file_path = os.path.join(smb_path, smb_name)
         df.to_csv(file_path, index=False, encoding='utf-8')
-/
-    # -------- CustomerSubFamily Methods --------
-    @staticmethod
-    def create_customersubfamily(entry):
-        full_entry = {key: entry.get(key, None) for key in SMB.CUSTOMERSUBFAMILY_KEYS}
+    # -------- CustomerSubFamily Methods --------@staticmethod
+    def sync_customersubfamily(entry):
+        # Connect to the ERP database
+        db.connect()
+
+        # Try to fetch an existing ERP entry by caption
+        existing_erp_record = db.get_customersubfamily_by_caption(entry["caption"])
+
+        # Close DB connection
+        db.close()
+
+        if not existing_erp_record:
+            # If entry is new, prepare a new row with default fields
+            synced_record = {
+                key: entry.get(key, None) for key in SMB.CUSTOMERSUBFAMILY_KEYS
+            }
+        else:
+            is_modified = False
+
+            # Only update fields that exist in the entry and are expected
+            for field in entry:
+                if field not in SMB.CUSTOMERSUBFAMILY_KEYS:
+                    continue
+
+                if existing_erp_record.get(field) != entry[field]:
+                    existing_erp_record[field] = entry[field]
+                    is_modified = True
+
+            if not is_modified:
+                return  # No changes, skip
+
+            # Build final record to write to CSV
+            synced_record = {
+                key: existing_erp_record.get(key, None)
+                for key in SMB.CUSTOMERSUBFAMILY_KEYS
+            }
 
         try:
-            df = SMB.read_csv("customersubfamily")
-            new_df = pd.DataFrame([full_entry])
-            df = pd.concat([df, new_df], ignore_index=True)
+            # Load the existing CSV file
+            csv_df = SMB.read_csv("customersubfamily")
         except FileNotFoundError:
+            # Create empty CSV if not found
             SMB.create_csv("customersubfamily")
-            df = pd.DataFrame([full_entry])
+            csv_df = pd.DataFrame()
 
-        SMB.store_csv(df, "customersubfamily")
+        # Remove existing row with the same 'caption'
+        csv_df = csv_df[csv_df["caption"] != synced_record["caption"]]
+
+        # Append the new or updated record
+        updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
+
+        # Save updated data back to CSV
+        SMB.store_csv(updated_df, "customersubfamily")
+
 
     # -------- Customer Methods --------
+
     @staticmethod
     def create_customer(entry): 
         full_entry = {key: entry.get(key, None) for key in SMB.CUSTOMER_KEYS}
