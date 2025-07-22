@@ -137,207 +137,334 @@ class SMB:
 /
     # -------- CustomerSubFamily Methods --------
     @staticmethod
-    def create_customersubfamily(entry):
-        full_entry = {key: entry.get(key, None) for key in SMB.CUSTOMERSUBFAMILY_KEYS}
+    def sync_customersubfamily(entry):
+        # Connect to the ERP database
+        db.connect()
 
-        try:
-            df = SMB.read_csv("customersubfamily")
-            new_df = pd.DataFrame([full_entry])
-            df = pd.concat([df, new_df], ignore_index=True)
-        except FileNotFoundError:
-            SMB.create_csv("customersubfamily")
-            df = pd.DataFrame([full_entry])
+        # Try to fetch an existing ERP entry by SIREN
+        existing_erp_record = db.get_customersubfamily_by_caption(entry["caption"])
 
-        SMB.store_csv(df, "customersubfamily")
+        # Close DB connection
+        db.close()
 
-    @staticmethod
-    def update_customersubfamily(entry):
-
-        df = SMB.read_csv("customersubfamily")
-
-        # Match by caption, case-insensitive, and strip
-        match = df['caption'].str.strip().str.lower() == entry['caption'].strip().lower()
-
-        if match.any():
-            matches = df[match]
-            if len(matches) > 1:
-                raise ValueError(f"More than one CustomerSubFamily with caption '{entry['caption']}' found for update. Please make sure the caption is unique.")
-            # Update the matched entry
-            df.loc[match, 'caption'] = entry['caption']
+        if not existing_erp_record:
+            # If entry is new, prepare a new row with default fields
+            synced_record = {
+                key: entry.get(key, None) for key in SMB.CUSTOMERSUBFAMILY_KEYS
+            }
         else:
-            raise ValueError(f"CustomerSubFamily with caption '{entry['caption']}' not found for update.")
+            is_modified = False
 
-        SMB.store_csv(df, "customersubfamily")
+            # Only update fields that exist in the entry and are expected
+            for field in entry:
+                if field not in SMB.CUSTOMERSUBFAMILY_KEYS:
+                    continue
+
+                if existing_erp_record.get(field) != entry[field]:
+                    existing_erp_record[field] = entry[field]
+                    is_modified = True
+
+            if not is_modified:
+                return
+            
+            # Build final record to write to CSV
+            synced_record = {
+                key: existing_erp_record.get(key, None)
+                for key in SMB.CUSTOMERSUBFAMILY_KEYS
+            }
+        try:
+            # Load the existing CSV file
+            csv_df = SMB.read_csv("customersubfamily")
+        except FileNotFoundError:
+            # Create empty CSV if not found
+            SMB.create_csv("customersubfamily")
+            csv_df = pd.DataFrame()
+
+        # Remove any existing record with the same caption
+        csv_df = csv_df[csv_df["caption"] != synced_record["caption"]]
+
+        # Append the new record to the CSV
+        csv_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
+
+        # Save the updated CSV
+        SMB.store_csv(csv_df, "customersubfamily")
 
     # -------- Customer Methods --------
     @staticmethod
-    def create_customer(entry): 
-        full_entry = {key: entry.get(key, None) for key in SMB.CUSTOMER_KEYS}
+    def sync_customer(entry):
+        # Connect to the ERP database
+        db.connect()
+
+        # Try to fetch an existing ERP entry by SIREN
+        existing_erp_record = db.get_customer_by_siren(entry["SIREN"])
+
+        # Close DB connection
+        db.close()
+
+        if not existing_erp_record:
+            # If entry is new, prepare a new row with default fields
+            synced_record = {
+                key: entry.get(key, None) for key in SMB.CUSTOMER_KEYS
+            }
+        else:
+            is_modified = False
+
+            # Only update fields that exist in the entry and are expected
+            for field in entry:
+                if field not in SMB.CUSTOMER_KEYS:
+                    continue
+
+                if existing_erp_record.get(field) != entry[field]:
+                    existing_erp_record[field] = entry[field]
+                    is_modified = True
+
+            if not is_modified:
+                return
+            
+            # Build final record to write to CSV
+            synced_record = {
+                key: existing_erp_record.get(key, None)
+                for key in SMB.CUSTOMER_KEYS
+            }
 
         try:
-            df = SMB.read_csv("customer")
-            new_df = pd.DataFrame([full_entry])
-            df = pd.concat([df, new_df], ignore_index=True)
+            # Load the existing CSV file
+            csv_df = SMB.read_csv("customer")
         except FileNotFoundError:
+            # Create empty CSV if not found
             SMB.create_csv("customer")
-            df = pd.DataFrame([full_entry])
+            csv_df = pd.DataFrame()
 
-        SMB.store_csv(df, "customer")
+        # Remove any existing record with the same SIREN
+        csv_df = csv_df[csv_df["SIREN"] != synced_record["SIREN"]]
 
-    @staticmethod
-    def update_customer(entry): 
-        df = SMB.read_csv("customer")
+        # Append the new or updated record
+        updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
 
-        # Match by SIREN, case-insensitive, and strip
-        match = df['SIREN'].str.strip().str.lower() == entry['SIREN'].strip().lower()
-
-        if match.any():
-            matches = df[match]
-            if len(matches) > 1:
-                raise ValueError(f"More than one Customer with SIREN '{entry['SIREN']}' found for update. Please make sure the SIREN is unique.")
-            # Update the matched entry
-            for key in SMB.customer_fields:
-                if key in entry:
-                    df.loc[match, key] = entry[key]
-        else:
-            raise ValueError(f"Customer with SIREN '{entry['SIREN']}' not found for update.")
-
-        SMB.store_csv(df, "customer")
+        # Save updated data back to CSV
+        SMB.store_csv(updated_df, "customer")
 
     # -------- DeliveryContact Methods --------
     @staticmethod
-    def create_delivery_contact(entry): 
-        full_entry = {key: entry.get(key, None) for key in SMB.CONTACT_KEYS}
+    def sync_delivery_contact(entry):
+        # Connect to the ERP database
+        db.connect()
+
+        # Try to fetch an existing ERP entry by Email
+        existing_erp_record = db.get_delivery_contact_by_email(entry["ContactFields_Email"])
+
+        # Close DB connection
+        db.close()
+
+        if not existing_erp_record:
+            # If entry is new, prepare a new row with default fields
+            synced_record = {
+                key: entry.get(key, None) for key in SMB.CONTACT_KEYS
+            }
+        else:
+            is_modified = False
+
+            # Only update fields that exist in the entry and are expected
+            for field in entry:
+                if field not in SMB.CONTACT_KEYS:
+                    continue
+
+                if existing_erp_record.get(field) != entry[field]:
+                    existing_erp_record[field] = entry[field]
+                    is_modified = True
+
+            if not is_modified:
+                return
+            
+            # Build final record to write to CSV
+            synced_record = {
+                key: existing_erp_record.get(key, None)
+                for key in SMB.CONTACT_KEYS
+            }
 
         try:
-            df = SMB.read_csv("contact")
-            new_df = pd.DataFrame([full_entry])
-            df = pd.concat([df, new_df], ignore_index=True)
+            # Load the existing CSV file
+            csv_df = SMB.read_csv("contact")
         except FileNotFoundError:
+            # Create empty CSV if not found
             SMB.create_csv("contact")
-            df = pd.DataFrame([full_entry])
+            csv_df = pd.DataFrame()
 
-        SMB.store_csv(df, "contact")
+        # Remove any existing record with the same Email and isMainDelivery == True
+        csv_df = csv_df[(csv_df["ContactFields_Email"] != synced_record["ContactFields_Email"]) &
+                        (csv_df["IsMainDelivery"] != True)]
 
-    @staticmethod
-    def update_delivery_contact(entry): 
-        df = SMB.read_csv("contact")
+        # Append the new or updated record
+        updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
 
-        # Match by Email, case-insensitive, and strip and isMainDelivery == true
-        match = (df['ContactFields_Email'].str.strip().str.lower() == entry['ContactFields_Email'].strip().lower()) & (df['isMainDelivery'] == True)
-
-        if match.any():
-            matches = df[match]
-            if len(matches) > 1:
-                raise ValueError(f"More than one Delivery Contact with Email '{entry['ContactFields_Email']}' found for update. Please make sure the email is unique.")
-            for key in SMB.CONTACT_KEYS:
-                if key in entry:
-                    df.loc[match, key] = entry[key]
-        else:
-            raise ValueError(f"Delivery Contact with Email '{entry['ContactFields_Email']}' not found for update.")
-
-        SMB.store_csv(df, "contact")
+        # Save updated data back to CSV
+        SMB.store_csv(updated_df, "contact")
 
     # -------- InvoicingContact Methods --------
     @staticmethod
-    def create_invoicing_contact(entry): 
-        full_entry = {key: entry.get(key, None) for key in SMB.CONTACT_KEYS}
+    def sync_invoicing_contact(entry):
+        # Connect to the ERP database
+        db.connect()
+
+        # Try to fetch an existing ERP entry by Email
+        existing_erp_record = db.get_invoicing_contact_by_email(entry["ContactFields_Email"])
+
+        # Close DB connection
+        db.close()
+
+        if not existing_erp_record:
+            # If entry is new, prepare a new row with default fields
+            synced_record = {
+                key: entry.get(key, None) for key in SMB.CONTACT_KEYS
+            }
+        else:
+            is_modified = False
+
+            # Only update fields that exist in the entry and are expected
+            for field in entry:
+                if field not in SMB.CONTACT_KEYS:
+                    continue
+
+                if existing_erp_record.get(field) != entry[field]:
+                    existing_erp_record[field] = entry[field]
+                    is_modified = True
+
+            if not is_modified:
+                return
+            
+            # Build final record to write to CSV
+            synced_record = {
+                key: existing_erp_record.get(key, None)
+                for key in SMB.CONTACT_KEYS
+            }
 
         try:
-            df = SMB.read_csv("contact")
-            new_df = pd.DataFrame([full_entry])
-            df = pd.concat([df, new_df], ignore_index=True)
+            # Load the existing CSV file
+            csv_df = SMB.read_csv("contact")
         except FileNotFoundError:
+            # Create empty CSV if not found
             SMB.create_csv("contact")
-            df = pd.DataFrame([full_entry])
+            csv_df = pd.DataFrame()
 
-        SMB.store_csv(df, "contact")
+        # Remove any existing record with the same Email and isMainInvoicing == True
+        csv_df = csv_df[(csv_df["ContactFields_Email"] != synced_record["ContactFields_Email"]) &
+                        (csv_df["isMainInvoicing"] != True)]
 
-    @staticmethod
-    def update_invoicing_contact(entry):
-        df = SMB.read_csv("contact")
-        
-        # Match by Email, case-insensitive, and strip and isMainInvoicing == true
-        match = (df['ContactFields_Email'].str.strip().str.lower() == entry['ContactFields_Email'].strip().lower()) & (df['isMainInvoicing'] == True)
+        # Append the new or updated record
+        updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
 
-        if match.any():
-            matches = df[match]
-            if len(matches) > 1:
-                raise ValueError(f"More than one Invoicing Contact with Email '{entry['ContactFields_Email']}' found for update. Please make sure the email is unique.")
-            for key in SMB.CONTACT_KEYS:
-                if key in entry:
-                    df.loc[match, key] = entry[key]
-        else:
-            raise ValueError(f"Invoicing Contact with Email '{entry['ContactFields_Email']}' not found for update.")
-
-        SMB.store_csv(df, "contact")
+        # Save updated data back to CSV
+        SMB.store_csv(updated_df, "contact")
     # -------- DeliveryAddress Methods --------
-    @staticmethod
-    def create_deliver_address(entry):
-        full_entry = {key: entry.get(key, None) for key in SMB.ADDRESS_KEYS}
+    def sync_delivery_address(entry):
+        # Connect to the ERP database
+        db.connect()
+
+        # Try to fetch an existing ERP entry by AssociationCustomerId
+        existing_erp_record = db.get_delivery_address_by_association_customer_id(entry["AssociationCustomerId"])
+
+        # Close DB connection
+        db.close()
+
+        if not existing_erp_record:
+            # If entry is new, prepare a new row with default fields
+            synced_record = {
+                key: entry.get(key, None) for key in SMB.ADDRESS_KEYS
+            }
+        else:
+            is_modified = False
+
+            # Only update fields that exist in the entry and are expected
+            for field in entry:
+                if field not in SMB.ADDRESS_KEYS:
+                    continue
+
+                if existing_erp_record.get(field) != entry[field]:
+                    existing_erp_record[field] = entry[field]
+                    is_modified = True
+
+            if not is_modified:
+                return
+            
+            # Build final record to write to CSV
+            synced_record = {
+                key: existing_erp_record.get(key, None)
+                for key in SMB.ADDRESS_KEYS
+            }
 
         try:
-            df = SMB.read_csv("address")
-            new_df = pd.DataFrame([full_entry])
-            df = pd.concat([df, new_df], ignore_index=True)
+            # Load the existing CSV file
+            csv_df = SMB.read_csv("address")
         except FileNotFoundError:
+            # Create empty CSV if not found
             SMB.create_csv("address")
-            df = pd.DataFrame([full_entry])
+            csv_df = pd.DataFrame()
 
-        SMB.store_csv(df, "address")
+        # Remove any existing record with the same AssociationCustomerId and IsMainDelivery == True
+        csv_df = csv_df[(csv_df["AssociationCustomerId"] != synced_record["AssociationCustomerId"]) &
+                        (csv_df["IsMainDelivery"] != True)]
 
-    @staticmethod
-    def update_delivery_address(entry):
-        df = SMB.read_csv("address")
-        # Match by AssociationCustomerId, case-insensitive, and strip and IsMainDelivery == true
-        match = (df['AssociationCustomerId'].str.strip().str.lower() == entry['AssociationCustomerId'].strip().lower()) & (df['IsMainDelivery'] == True)
+        # Append the new or updated record
+        updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
 
-        if match.any():
-            matches = df[match]
-            if len(matches) > 1:
-                raise ValueError(f"More than one Delivery Address with AssociationCustomerId '{entry['AssociationCustomerId']}' found for update. Please make sure the AssociationCustomerId is unique.")
-            # Update the matched entry
-            for key in SMB.ADDRESS_KEYS:
-                if key in entry:
-                    df.loc[match, key] = entry[key]
-        else:
-            raise ValueError(f"Delivery Address with AssociationCustomerId '{entry['AssociationCustomerId']}' not found for update.")
-
-        SMB.store_csv(df, "address")
-
+        # Save updated data back to CSV
+        SMB.store_csv(updated_df, "address")
 
     # -------- InvoicingAddress Methods --------
     @staticmethod
-    def create_invoicing_address(entry):
-        full_entry = {key: entry.get(key, None) for key in SMB.ADDRESS_KEYS}
+    def sync_invoicing_address(entry):
+        # Connect to the ERP database
+        db.connect()
+
+        # Try to fetch an existing ERP entry by AssociationCustomerId
+        existing_erp_record = db.get_invoicing_address_by_association_customer_id(entry["AssociationCustomerId"])
+
+        # Close DB connection
+        db.close()
+
+        if not existing_erp_record:
+            # If entry is new, prepare a new row with default fields
+            synced_record = {
+                key: entry.get(key, None) for key in SMB.ADDRESS_KEYS
+            }
+        else:
+            is_modified = False
+
+            # Only update fields that exist in the entry and are expected
+            for field in entry:
+                if field not in SMB.ADDRESS_KEYS:
+                    continue
+
+                if existing_erp_record.get(field) != entry[field]:
+                    existing_erp_record[field] = entry[field]
+                    is_modified = True
+
+            if not is_modified:
+                return
+            
+            # Build final record to write to CSV
+            synced_record = {
+                key: existing_erp_record.get(key, None)
+                for key in SMB.ADDRESS_KEYS
+            }
 
         try:
-            df = SMB.read_csv("address")
-            new_df = pd.DataFrame([full_entry])
-            df = pd.concat([df, new_df], ignore_index=True)
+            # Load the existing CSV file
+            csv_df = SMB.read_csv("address")
         except FileNotFoundError:
+            # Create empty CSV if not found
             SMB.create_csv("address")
-            df = pd.DataFrame([full_entry])
+            csv_df = pd.DataFrame()
 
-        SMB.store_csv(df, "address")
-    @staticmethod
-    def update_invoicing_address(entry):
-        df = SMB.read_csv("address")
-        # Match by AssociationCustomerId, case-insensitive, and strip and IsMainInvoicing == true
-        match = (df['AssociationCustomerId'].str.strip().str.lower() == entry['AssociationCustomerId'].strip().lower()) & (df['IsMainInvoicing'] == True)
+        # Remove any existing record with the same AssociationCustomerId and IsMainInvoicing == True
+        csv_df = csv_df[(csv_df["AssociationCustomerId"] != synced_record["AssociationCustomerId"]) &
+                        (csv_df["IsMainInvoicing"] != True)]
 
-        if match.any():
-            matches = df[match]
-            if len(matches) > 1:
-                raise ValueError(f"More than one Invoicing Address with AssociationCustomerId '{entry['AssociationCustomerId']}' found for update. Please make sure the AssociationCustomerId is unique.")
-            # Update the matched entry
-            for key in SMB.ADDRESS_KEYS:
-                if key in entry:
-                    df.loc[match, key] = entry[key]
-        else:
-            raise ValueError(f"Invoicing Address with AssociationCustomerId '{entry['AssociationCustomerId']}' not found for update.")
+        # Append the new or updated record
+        updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
 
-        SMB.store_csv(df, "address")
+        # Save updated data back to CSV
+        SMB.store_csv(updated_df, "address")
     # -------- ThirdReference Methods --------
     @staticmethod
     def create_thirdreference(entry): 
