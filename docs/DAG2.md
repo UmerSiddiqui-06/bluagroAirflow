@@ -168,6 +168,7 @@ for payload in groups:
 | `city`                                                    | `MainInvoicingAddress_City`        | Direct mapping                                                            |
 | `country_id`                                              | `MainInvoicingAddress_CountryIsoCode` | Direct mapping                                                         |
 | `telephone`                                               | `MainInvoicingContact_Phone`       | Direct mapping                                                            |
+| `telephone`                                               | `MainInvoicingContact_CellPhone`       | Direct mapping                                                            |
 | `company_email`                                           | `MainInvoicingContact_Email`       | Direct mapping                                                            |
 | `customer_group_id`                                       | `SubFamilyId`                      | Use: `SMB.get_CustomerSubFamily_id_by_caption( ApiClientHelper.get_CustomerGroup_name(customer_group_id) )`             |
 | `vat_id`                                                  | `IntracommunityVATNumber`          | Direct mapping                                                            |
