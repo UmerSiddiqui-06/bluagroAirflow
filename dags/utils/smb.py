@@ -186,9 +186,6 @@ class SMB:
             SMB.create_csv("customersubfamily")
             csv_df = pd.DataFrame()
 
-        # Remove existing row with the same 'caption'
-        csv_df = csv_df[csv_df["caption"] != synced_record["caption"]]
-
         # Append the new or updated record
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
 
@@ -197,7 +194,56 @@ class SMB:
 
 
     # -------- Customer Methods --------
+    @staticmethod
+    def sync_customer(entry):
+        # Connect to the ERP database
+        db.connect()
 
+        # Try to fetch an existing ERP entry by SIREN
+        existing_erp_record = db.get_customer_by_siren(entry["SIREN"])
+
+        # Close DB connection
+        db.close()
+
+        if not existing_erp_record:
+            # If entry is new, prepare a new row with default fields
+            synced_record = {
+                key: entry.get(key, None) for key in SMB.CUSTOMER_KEYS
+            }
+        else:
+            is_modified = False
+
+            # Only update fields that exist in the entry and are expected
+            for field in entry:
+                if field not in SMB.CUSTOMER_KEYS:
+                    continue
+
+                if existing_erp_record.get(field) != entry[field]:
+                    existing_erp_record[field] = entry[field]
+                    is_modified = True
+
+            if not is_modified:
+                return
+            
+            # Build final record to write to CSV
+            synced_record = {
+                key: existing_erp_record.get(key, None)
+                for key in SMB.CUSTOMER_KEYS
+            }
+
+        try:
+            # Load the existing CSV file
+            csv_df = SMB.read_csv("customer")
+        except FileNotFoundError:
+            # Create empty CSV if not found
+            SMB.create_csv("customer")
+            csv_df = pd.DataFrame()
+
+        # Append the new or updated record
+        updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
+
+        # Save updated data back to CSV
+        SMB.store_csv(updated_df, "customer")
     @staticmethod
     def create_customer(entry): 
         full_entry = {key: entry.get(key, None) for key in SMB.CUSTOMER_KEYS}
