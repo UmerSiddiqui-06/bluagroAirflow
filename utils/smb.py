@@ -56,6 +56,19 @@ class SMB:
         "isMainInvoicing",
         "isMainDelivery",
     ]
+    ADDRESS_KEYS = [
+        "AssociatedCustomerId",
+        "AddressFields_Address1",
+        "AddressFields_Address2",
+        "AddressFields_Address3",
+        "AddressFields_Address4",
+        "AddressFields_ZipCode",
+        "AddressFields_City",
+        "AddressFields_State",
+        "AddressFields_CountryIsoCode",
+        "IsMainDelivery",
+        "IsMainInvoicing"
+    ]
     
     # -------- Utility Methods --------
     @staticmethod
@@ -261,19 +274,70 @@ class SMB:
     # -------- DeliveryAddress Methods --------
     @staticmethod
     def create_deliver_address(entry):
-        pass
+        full_entry = {key: entry.get(key, None) for key in SMB.ADDRESS_KEYS}
+
+        try:
+            df = SMB.read_csv("address")
+            new_df = pd.DataFrame([full_entry])
+            df = pd.concat([df, new_df], ignore_index=True)
+        except FileNotFoundError:
+            SMB.create_csv("address")
+            df = pd.DataFrame([full_entry])
+
+        SMB.store_csv(df, "address")
 
     @staticmethod
     def update_delivery_address(entry):
-        pass
+        df = SMB.read_csv("address")
+        # Match by AssociationCustomerId, case-insensitive, and strip and IsMainDelivery == true
+        match = (df['AssociationCustomerId'].str.strip().str.lower() == entry['AssociationCustomerId'].strip().lower()) & (df['IsMainDelivery'] == True)
+
+        if match.any():
+            matches = df[match]
+            if len(matches) > 1:
+                raise ValueError(f"More than one Delivery Address with AssociationCustomerId '{entry['AssociationCustomerId']}' found for update. Please make sure the AssociationCustomerId is unique.")
+            # Update the matched entry
+            for key in SMB.ADDRESS_KEYS:
+                if key in entry:
+                    df.loc[match, key] = entry[key]
+        else:
+            raise ValueError(f"Delivery Address with AssociationCustomerId '{entry['AssociationCustomerId']}' not found for update.")
+
+        SMB.store_csv(df, "address")
+
 
     # -------- InvoicingAddress Methods --------
     @staticmethod
     def create_invoicing_address(entry):
-        pass
+        full_entry = {key: entry.get(key, None) for key in SMB.ADDRESS_KEYS}
+
+        try:
+            df = SMB.read_csv("address")
+            new_df = pd.DataFrame([full_entry])
+            df = pd.concat([df, new_df], ignore_index=True)
+        except FileNotFoundError:
+            SMB.create_csv("address")
+            df = pd.DataFrame([full_entry])
+
+        SMB.store_csv(df, "address")
     @staticmethod
     def update_invoicing_address(entry):
-        pass    
+        df = SMB.read_csv("address")
+        # Match by AssociationCustomerId, case-insensitive, and strip and IsMainInvoicing == true
+        match = (df['AssociationCustomerId'].str.strip().str.lower() == entry['AssociationCustomerId'].strip().lower()) & (df['IsMainInvoicing'] == True)
+
+        if match.any():
+            matches = df[match]
+            if len(matches) > 1:
+                raise ValueError(f"More than one Invoicing Address with AssociationCustomerId '{entry['AssociationCustomerId']}' found for update. Please make sure the AssociationCustomerId is unique.")
+            # Update the matched entry
+            for key in SMB.ADDRESS_KEYS:
+                if key in entry:
+                    df.loc[match, key] = entry[key]
+        else:
+            raise ValueError(f"Invoicing Address with AssociationCustomerId '{entry['AssociationCustomerId']}' not found for update.")
+
+        SMB.store_csv(df, "address")
     # -------- ThirdReference Methods --------
     @staticmethod
     def create_thirdreference(entry): 
