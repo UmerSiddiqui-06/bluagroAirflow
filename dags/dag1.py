@@ -10,7 +10,7 @@ from airflow.utils.state import State
 from airflow.models import DagRun
 
 from utils.dag_run_time import store_last_run_time
-from utils.logger import log
+from utils.logger import logger
 # Load environment variables
 load_dotenv()
 
