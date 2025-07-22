@@ -9,27 +9,16 @@ class SMB:
         'caption'
     ]
     CUSTOMER_KEYS = [
-        "MainDeliveryContact_Email",
-        "Name",
+        # ................................
         "MainInvoicingAddress_Address1",
         "MainInvoicingAddress_Address2",
         "MainInvoicingAddress_Address3",
         "MainInvoicingAddress_Address4",
         "MainInvoicingAddress_ZipCode",
         "MainInvoicingAddress_City",
+        "MainInvoicingAddress_State",
         "MainInvoicingAddress_CountryIsoCode",
-        "MainInvoicingContact_Phone",
-        "MainInvoicingContact_Email",
-        "SubFamilyId",
-        "IntracommunityVATNumber",
-        "SIREN",
-        "ContactFields_Civility",
-        "ContactFields_Name",
-        "ContactFields_FirstName",
-        "ContactFields_Fax",
-        "ContactFields_Email",
-        "SettlementModeId",
-        "xx_Seuil_frais_de_port_gratuit_web",
+        # ...............................
         "MainDeliveryAddress_Address1",
         "MainDeliveryAddress_Address2",
         "MainDeliveryAddress_Address3",
@@ -38,12 +27,25 @@ class SMB:
         "MainDeliveryAddress_City",
         "MainDeliveryAddress_State",
         "MainDeliveryAddress_CountryIsoCode",
+        #..............................
         "MainDeliveryContact_Civility",
         "MainDeliveryContact_FirstName",
         "MainDeliveryContact_Name",
         "MainDeliveryContact_Phone",
         "MainDeliveryContact_CellPhone",
-        "MainInvoicingAddress_State"
+        "MainDeliveryContact_Fax",
+        "MainDeliveryContact_Email",
+        #--------------------------------
+        "MainInvoicingContact_Phone",
+        "MainInvoicingContact_CellPhone",
+        "MainInvoicingContact_Email",
+        #................................
+        "SubFamilyId",
+        "IntracommunityVATNumber",
+        "SIREN",
+        "SettlementModeId",
+        "xx_Seuil_frais_de_port_gratuit_web",
+        "Name",
     ]
     CONTACT_KEYS = [
         "ContactFields_Civility",
