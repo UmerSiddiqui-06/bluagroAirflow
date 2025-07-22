@@ -1,7 +1,7 @@
 import pandas as pd
 import os
 from dotenv import load_dotenv
-from utils.database_helper import DatabaseHelper
+from core.database_helper import DatabaseHelper
 load_dotenv()
 
 class SMB:  

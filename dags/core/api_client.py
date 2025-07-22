@@ -2,7 +2,7 @@ import os
 import json
 import requests
 from dotenv import load_dotenv
-from utils.api_client_helper import ApiClientHelper
+from core.api_client_helper import ApiClientHelper
 
 # Load environment variables
 load_dotenv()
