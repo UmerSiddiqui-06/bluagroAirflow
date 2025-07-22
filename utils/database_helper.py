@@ -140,3 +140,18 @@ class DatabaseHelper:
         if not rows:
             raise ValueError(f"CustomerSubFamily not found for caption: {caption}")
         return rows[0][0]
+
+    # Contact methods
+    def get_delivery_contact_by_email(self, email):
+        query = "SELECT * FROM Contact WHERE ContactFields_Email = ? AND IsMainDelivery = 1"
+        rows = self.execute_query(query, (email,))
+        if not rows:
+            raise ValueError(f"Delivery contact not found for email: {email}")
+        return rows[0]
+    
+    def get_invoicing_contact_by_email(self, email):
+        query = "SELECT * FROM Contact WHERE ContactFields_Email = ? AND IsMainInvoicing = 1"
+        rows = self.execute_query(query, (email,))
+        if not rows:
+            raise ValueError(f"Invoicing contact not found for email: {email}")
+        return rows[0]
