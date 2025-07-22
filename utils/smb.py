@@ -226,11 +226,36 @@ class SMB:
     # -------- InvoicingContact Methods --------
     @staticmethod
     def create_invoicing_contact(entry): 
-        pass
+        full_entry = {key: entry.get(key, None) for key in SMB.CONTACT_KEYS}
+
+        try:
+            df = SMB.read_csv("contact")
+            new_df = pd.DataFrame([full_entry])
+            df = pd.concat([df, new_df], ignore_index=True)
+        except FileNotFoundError:
+            SMB.create_csv("contact")
+            df = pd.DataFrame([full_entry])
+
+        SMB.store_csv(df, "contact")
 
     @staticmethod
     def update_invoicing_contact(entry):
-        pass
+        df = SMB.read_csv("contact")
+        
+        # Match by Email, case-insensitive, and strip and isMainInvoicing == true
+        match = (df['ContactFields_Email'].str.strip().str.lower() == entry['ContactFields_Email'].strip().lower()) & (df['isMainInvoicing'] == True)
+
+        if match.any():
+            matches = df[match]
+            if len(matches) > 1:
+                raise ValueError(f"More than one Invoicing Contact with Email '{entry['ContactFields_Email']}' found for update. Please make sure the email is unique.")
+            for key in SMB.CONTACT_KEYS:
+                if key in entry:
+                    df.loc[match, key] = entry[key]
+        else:
+            raise ValueError(f"Invoicing Contact with Email '{entry['ContactFields_Email']}' not found for update.")
+
+        SMB.store_csv(df, "contact")
     # -------- DeliveryAddress Methods --------
     @staticmethod
     def create_deliver_address(entry):
