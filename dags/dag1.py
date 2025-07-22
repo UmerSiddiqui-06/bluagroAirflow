@@ -1,12 +1,8 @@
 from airflow import DAG
 from airflow.operators.python import PythonOperator
 from datetime import datetime, timedelta
-import json
 import os
-from decimal import Decimal
-from collections import namedtuple
 from dotenv import load_dotenv
-from airflow.utils.state import State
 from airflow.models import DagRun
 
 from utils.dag_run_time import store_last_run_time

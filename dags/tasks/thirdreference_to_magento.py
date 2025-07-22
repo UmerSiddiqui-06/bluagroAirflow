@@ -1,4 +1,9 @@
-from utils.core.api_client_helper import ApiClientHelper
+from collections import namedtuple
+
+
+
+from core.api_client_helper import ApiClientHelper
+from core.database_helper import DatabaseHelper
 from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
 
