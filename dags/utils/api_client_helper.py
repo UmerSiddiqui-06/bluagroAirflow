@@ -2,7 +2,6 @@ import os
 import requests
 from dotenv import load_dotenv
 from utils.funcs import remove_none
-from utils.api_client import MagentoAPIClient
 # Load .env variables
 load_dotenv()
 
@@ -290,6 +289,7 @@ class ApiClientHelper:
                 return -1  # Company not found
 
             try:
+               from utils.api_client import MagentoAPIClient # Lazy import to avoid circular dependency
                existing_data = MagentoAPIClient.get_company(company_id)
             except Exception:
                return -1  # Treat as non-existent if retrieval fails
