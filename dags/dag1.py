@@ -19,6 +19,7 @@ from core.api_client_helper import ApiClientHelper
 # --- Task Imports ---
 from tasks.customersubfamily_to_magento import sync_customersubfamily_to_magento
 from tasks.customer_to_magento import sync_customer_to_magento
+from utils.dag_run_time import store_successful_run_time
 # --- Setup ---
 
 
