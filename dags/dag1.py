@@ -15,7 +15,7 @@ load_dotenv()
 # --- App Code Imports ---
 from utils.logger import setup_logger
 from utils.infer_gender import infer_gender
-from utils.mssql_database import DatabaseHelper
+from utils.database_helper import DatabaseHelper
 from utils.magento_api_client import MagentoAPIClient
 from utils.magento_api_helper import ApiClientHelper
 
