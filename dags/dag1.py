@@ -19,6 +19,7 @@ from core.api_client_helper import ApiClientHelper
 # --- Task Imports ---
 from tasks.customersubfamily_to_magento import sync_customersubfamily_to_magento
 from tasks.customer_to_magento import sync_customer_to_magento
+from tasks.thirdreference_to_magento import sync_third_reference_to_magento
 from utils.dag_run_time import store_successful_run_time
 # --- Setup ---
 
@@ -37,7 +38,7 @@ default_args = {
 with DAG(
     dag_id='erp_to_magento_sync',
     default_args=default_args,
-    description='Sync ERP customers to Magento',
+    description='Sync ERP to Magento',
     schedule='@daily',
     start_date=datetime(2025, 7, 18),
     catchup=False,
@@ -54,7 +55,10 @@ with DAG(
         task_id='sync_customer_to_magento',
         python_callable=sync_customer_to_magento,
     )
-    
+    sync_third_reference_task = PythonOperator(
+        task_id='sync_third_reference_to_magento',
+        python_callable=sync_third_reference_to_magento,
+    )
     store_success_time_task = PythonOperator(
         task_id='store_successful_run_time',
         python_callable=store_successful_run_time,
@@ -62,10 +66,6 @@ with DAG(
     )
 
     # Set the task dependencies
-    sync_subfamilies_task >> sync_customers_task >> store_success_time_task
+    sync_subfamilies_task >> sync_customers_task >> sync_third_reference_task >> store_success_time_task
 
-# If you need to run this directly for testing
-if __name__ == "__main__":
-    sync_customersubfamily_to_magento()
-    # sync_customer_to_magento()
 
