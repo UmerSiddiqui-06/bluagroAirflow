@@ -16,8 +16,8 @@ load_dotenv()
 from utils.logger import setup_logger
 from utils.infer_gender import infer_gender
 from utils.database_helper import DatabaseHelper
-from utils.magento_api_client import MagentoAPIClient
-from utils.magento_api_helper import ApiClientHelper
+from utils.api_client import MagentoAPIClient
+from utils.api_client_helper import ApiClientHelper
 
 # --- Setup ---
 logger = setup_logger('DAG1.log')
