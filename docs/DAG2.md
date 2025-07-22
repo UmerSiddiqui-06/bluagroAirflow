@@ -196,12 +196,11 @@ for payload in companies:
 
 | Payload Field                              | ERP Field                             | Notes                                                  |
 |--------------------------------------------|----------------------------------------|--------------------------------------------------------|
-| `gender`                                   | `ContactFields_Civility`              | Civility inferred from gender: 1 → Mr , 2 → Ms , 0 → unknown      |
-| `prefix`                                   | `ContactFields_Civility`              | Direct mapping                                         |
-| `lastname`                                 | `ContactFields_Name`                  | Direct mapping                                         |
-| `firstname`                                | `ContactFields_FirstName`             | Direct mapping                                         |
-| `fax`                                       | `ContactFields_Fax`                   | Direct mapping                                         |
-| `email`                                     | `ContactFields_Email`                 | Direct mapping                                         |
+| `prefix`                                   | `MainDeliveryContact_Civility`              | Direct mapping                                         |
+| `lastname`                                 | `MainDeliveryContact_Name`                  | Direct mapping                                         |
+| `firstname`                                | `MainDeliveryContact_FirstName`             | Direct mapping                                         |
+| `fax`                                       | `MainDeliveryContact_Fax`                   | Direct mapping                                         |
+| `email`                                     | `MainDeliveryContact_Email`                 | Direct mapping                                         |
 | `custom_attributes[].modalite_paiement`     | `SettlementModeId`                    | Direct mapping                                         |
 | `custom_attributes[].franco_port`           | `xx_Seuil_frais_de_port_gratuit_web`  | Direct mapping                                         |
 
