@@ -51,6 +51,8 @@ class SMB:
         "ContactFields_FirstName",
         "ContactFields_Fax",
         "ContactFields_Email"
+        "isMainInvoicing",
+        "isMainDelivery",
     ]
     
     # -------- Utility Methods --------
@@ -142,6 +144,10 @@ class SMB:
         match = df['caption'].str.strip().str.lower() == entry['caption'].strip().lower()
 
         if match.any():
+            matches = df[match]
+            if len(matches) > 1:
+                raise ValueError(f"More than one CustomerSubFamily with caption '{entry['caption']}' found for update. Please make sure the caption is unique.")
+            # Update the matched entry
             df.loc[match, 'caption'] = entry['caption']
         else:
             raise ValueError(f"CustomerSubFamily with caption '{entry['caption']}' not found for update.")
@@ -171,6 +177,10 @@ class SMB:
         match = df['SIREN'].str.strip().str.lower() == entry['SIREN'].strip().lower()
 
         if match.any():
+            matches = df[match]
+            if len(matches) > 1:
+                raise ValueError(f"More than one Customer with SIREN '{entry['SIREN']}' found for update. Please make sure the SIREN is unique.")
+            # Update the matched entry
             for key in SMB.customer_fields:
                 if key in entry:
                     df.loc[match, key] = entry[key]
@@ -182,11 +192,36 @@ class SMB:
     # -------- DeliveryContact Methods --------
     @staticmethod
     def create_delivery_contact(entry): 
-        pass
+        full_entry = {key: entry.get(key, None) for key in SMB.CONTACT_KEYS}
+
+        try:
+            df = SMB.read_csv("contact")
+            new_df = pd.DataFrame([full_entry])
+            df = pd.concat([df, new_df], ignore_index=True)
+        except FileNotFoundError:
+            SMB.create_csv("contact")
+            df = pd.DataFrame([full_entry])
+
+        SMB.store_csv(df, "contact")
 
     @staticmethod
-    def update_cdelivery_contact(entry): 
-        pass
+    def update_delivery_contact(entry): 
+        df = SMB.read_csv("contact")
+
+        # Match by Email, case-insensitive, and strip and isMainDelivery == true
+        match = (df['ContactFields_Email'].str.strip().str.lower() == entry['ContactFields_Email'].strip().lower()) & (df['isMainDelivery'] == True)
+
+        if match.any():
+            matches = df[match]
+            if len(matches) > 1:
+                raise ValueError(f"More than one Delivery Contact with Email '{entry['ContactFields_Email']}' found for update. Please make sure the email is unique.")
+            for key in SMB.CONTACT_KEYS:
+                if key in entry:
+                    df.loc[match, key] = entry[key]
+        else:
+            raise ValueError(f"Delivery Contact with Email '{entry['ContactFields_Email']}' not found for update.")
+
+        SMB.store_csv(df, "contact")
 
     # -------- InvoicingContact Methods --------
     @staticmethod
