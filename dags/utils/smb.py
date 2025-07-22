@@ -1,10 +1,17 @@
 import pandas as pd
 import os
 from dotenv import load_dotenv
-
+from utils.database_helper import DatabaseHelper
 load_dotenv()
 
 class SMB:  
+    db = DatabaseHelper(
+        server=os.getenv("DB_SERVER"),
+        port=os.getenv("DB_PORT"),
+        database=os.getenv("DB_NAME"),
+        username=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+    )    
     CUSTOMERSUBFAMILY_KEYS = [
         'caption'
     ]
@@ -134,14 +141,14 @@ class SMB:
 
         file_path = os.path.join(smb_path, smb_name)
         df.to_csv(file_path, index=False, encoding='utf-8')
-/
+
     # -------- CustomerSubFamily Methods --------
     @staticmethod
     def sync_customersubfamily(entry):
         # Connect to the ERP database
         db.connect()
 
-        # Try to fetch an existing ERP entry by SIREN
+        # Try to fetch an existing ERP entry by caption
         existing_erp_record = db.get_customersubfamily_by_caption(entry["caption"])
 
         # Close DB connection
@@ -165,8 +172,8 @@ class SMB:
                     is_modified = True
 
             if not is_modified:
-                return
-            
+                return  # No changes, skip
+
             # Build final record to write to CSV
             synced_record = {
                 key: existing_erp_record.get(key, None)
