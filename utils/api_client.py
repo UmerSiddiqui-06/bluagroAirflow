@@ -2,7 +2,7 @@ import os
 import json
 import requests
 from dotenv import load_dotenv
-from utils.magento_api_helper import ApiClientHelper
+from utils.api_client_helper import ApiClientHelper
 
 # Load environment variables
 load_dotenv()
@@ -31,26 +31,69 @@ class MagentoAPIClient:
     @staticmethod
     def get_company(company_id):
         url = f"{MagentoAPIClient.base_url}/rest/V1/amcompany/company/{company_id}"
-        response = requests.get(url, headers=MagentoAPIClient.headers)
+        params = {
+        "withExtensions": "true"
+        }
+        response = requests.get(url, headers=MagentoAPIClient.headers, params=params)
         if response.status_code == 200:
             return response.json()
         else:
             raise Exception(f"Failed to fetch company: {response.status_code} - {response.text}")
 
     @staticmethod
-    def update_company(company_payload):
-        company_id = company_payload.get("id")
-        if not company_id:
-            raise Exception("Company ID not found in payload.")
+    def update_company(updated_payload):
+    # Step 1: Validate and extract customer_group_id
+        customer_group_id = updated_payload.get("customer_group_id")
+        if not customer_group_id:
+           raise Exception("customer_group_id is required in the payload to locate the company.")
 
+    # Step 2: Get company ID(s) using helper
+        company_ids = ApiClientHelper.get_company_id_by_customer_group_id(customer_group_id)
+        if not company_ids:
+           raise Exception(f"No company found for customer_group_id: {customer_group_id}")
+        company_id = company_ids[0]  # assuming one-to-one mapping
+
+    # Step 3: Fetch existing company details
+        existing_company = MagentoAPIClient.get_company(company_id)
+        if not existing_company:
+            raise Exception(f"Failed to retrieve company with ID {company_id}")
+
+    # Step 4: Merge only fields from updated_payload into existing_company
+        for key, value in updated_payload.items():
+            if value is None:
+               continue
+
+            if key == "extension_attributes":
+                existing_ext = existing_company.get("extension_attributes", {})
+                new_ext = value or {}
+
+            # Merge inner amcompany_custom_attributes dictionary if exists
+                if "amcompany_custom_attributes" in new_ext:
+                    existing_inner = existing_ext.get("amcompany_custom_attributes", {})
+                    new_inner = new_ext.get("amcompany_custom_attributes", {})
+                    existing_inner.update(new_inner)
+                    existing_ext["amcompany_custom_attributes"] = existing_inner
+
+                existing_company["extension_attributes"] = existing_ext
+            elif key == "street":
+            # Ensure it's a list and not empty
+                if isinstance(value, list) and any(value):
+                    existing_company["street"] = value
+            else:
+            # General update for scalar fields
+                existing_company[key] = value
+
+    # Step 5: Prepare final payload and send update request
         url = f"{MagentoAPIClient.base_url}/rest/V1/amcompany/company/{company_id}"
-        payload = {"company": company_payload}
+        payload = { "company": existing_company }
 
         response = requests.put(url, headers=MagentoAPIClient.headers, json=payload)
+
         if response.status_code == 200:
             return response.json()
         else:
             raise Exception(f"Failed to update company: {response.status_code} - {response.text}")
+
 
     #CUSTOMER API ENDPOINTS
     @staticmethod
@@ -94,13 +137,13 @@ class MagentoAPIClient:
     
     @staticmethod
     def update_customer(updated_payload):
-        try:
-            MagentoAPIClient.validate_required_fields(updated_payload, [
-            "email",
-            "firstname"
-        ])
-        except ValueError as ve:
-            raise ve
+        # try:
+        #     MagentoAPIClient.validate_required_fields(updated_payload, [
+        #     "email",
+        #     "firstname"
+        # ])
+        # except ValueError as ve:
+        #     raise ve
 
         email = updated_payload.get("email")
         if not email:
