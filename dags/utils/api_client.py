@@ -389,3 +389,63 @@ class MagentoAPIClient:
             return response.json()
         else:
             raise Exception(f"Failed to update group: {response.status_code} - {response.text}")
+    
+
+    @staticmethod
+    def create_customer_reference(payload):
+        product_sku = payload.get("sku_produit")
+        client_id = payload.get("id_client")
+        reference = payload.get("value")
+
+        if not all([client_id, product_sku, reference]):
+            raise ValueError("Payload must include 'sku_produit', 'id_client', and 'value'")
+
+        url = f"{MagentoAPIClient.base_url}/rest/V1/bleuagro/reference/add/{client_id}/{product_sku}/{reference}"
+
+        response = requests.post(url, headers=MagentoAPIClient.headers)
+
+        if response.status_code in [200, 201]:
+            return response.json()
+        elif response.status_code == 409:
+            raise Exception("Reference already exists.")
+        else:
+            raise Exception(f"Failed to create customer reference: {response.status_code} - {response.text}")
+    @staticmethod
+    def update_customer_reference(payload):
+        product_sku = payload.get("sku_produit")
+        client_id = payload.get("id_client")
+        reference = payload.get("value")
+
+        if not all([client_id, product_sku, reference]):
+            raise ValueError("Payload must include 'sku_produit', 'id_client', and 'value'")
+
+        handle = f"{client_id}-{product_sku}"
+        url = f"{MagentoAPIClient.base_url}/rest/V1/bleuagro/reference/update/{handle}/{reference}"
+
+        response = requests.post(url, headers=MagentoAPIClient.headers)
+
+        if response.status_code == 200:
+            return response.json()
+        elif response.status_code == 404:
+            raise Exception("Reference not found for update.")
+        else:
+            raise Exception(f"Failed to update customer reference: {response.status_code} - {response.text}")
+    @staticmethod
+    def delete_customer_reference(payload):
+        product_sku = payload.get("sku_produit")
+        client_id = payload.get("id_client")
+
+        if not all([client_id, product_sku]):
+            raise ValueError("Payload must include 'sku_produit' and 'id_client'")
+
+        handle = f"{client_id}-{product_sku}"
+        url = f"{MagentoAPIClient.base_url}/rest/V1/bleuagro/reference/delete/{handle}"
+
+        response = requests.post(url, headers=MagentoAPIClient.headers)
+
+        if response.status_code == 200:
+            return response.json()
+        elif response.status_code == 404:
+            raise Exception("Reference not found for deletion.")
+        else:
+            raise Exception(f"Failed to delete customer reference: {response.status_code} - {response.text}")
