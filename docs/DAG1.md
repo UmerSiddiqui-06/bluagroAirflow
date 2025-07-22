@@ -264,7 +264,7 @@ elif status == 1:
 | `MainInvoicingAddress_ZipCode`     | `postcode`            | Direct mapping                                                            |
 | `MainInvoicingAddress_City`        | `city`                | Direct mapping                                                            |
 | `MainInvoicingAddress_CountryIsoCode` | `country_id`       | Direct mapping                                                            |
-| `MainInvoicingContact_Phone`       | `telephone`           | Direct mapping                                                            |
+| `MainInvoicingContact_Phone`       | `telephone`           | Fallback to `MainInvoicingContact_CellPhone` if needed mapping                                                            |
 | `MainInvoicingContact_Email`       | `company_email`       | Direct mapping                                                            |
 | `SubFamilyId`                      | `customer_group_id`   | Use: `get_customerGroup_id_by_name(caption)`             |
 | `IntracommunityVATNumber`          | `vat_id`              | Direct mapping                                                            |
