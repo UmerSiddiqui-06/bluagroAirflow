@@ -21,7 +21,7 @@ from core.api_client import MagentoAPIClient
 from core.api_client_helper import ApiClientHelper
 
 # --- Task Imports ---
-from tasks.customersubfamily_to_customergroup import sync_customersubfamily_to_magento
+from tasks.customersubfamily_to_magento import sync_customersubfamily_to_magento
 from tasks.customer_to_magento import sync_customer_to_magento
 # --- Setup ---
 
