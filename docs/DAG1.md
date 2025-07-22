@@ -158,12 +158,12 @@ elif status == 1:
 
 | ERP Field                             | Payload Field                              | Notes                                                  |
 |---------------------------------------|--------------------------------------------|--------------------------------------------------------|
-| `ContactFields_Civility`             | `gender`                                   | Male → `1`, Female → `2`, Unknown → `0` or omitted     |
-| `ContactFields_Civility`             | `prefix`                                   | Direct mapping                                         |
-| `ContactFields_Name`                 | `lastname`                                 | Direct mapping                                         |
-| `ContactFields_FirstName`            | `firstname`                                | Direct mapping                                         |
-| `ContactFields_Fax`                  | `fax`                                      | Direct mapping                                         |
-| `ContactFields_Email`                | `email`                                    | Direct mapping                                         |
+| `MainDeliveryContact_Civility`             | `gender`                                   | Male → `1`, Female → `2`, Unknown → `0` or omitted     |
+| `MainDeliveryContact_Civility`             | `prefix`                                   | Direct mapping                                         |
+| `MainDeliveryContact_Name`                 | `lastname`                                 | Direct mapping                                         |
+| `MainDeliveryContact_FirstName`            | `firstname`                                | Direct mapping                                         |
+| `MainDeliveryContact_Fax`                  | `fax`                                      | Direct mapping                                         |
+| `MainDeliveryContact_Email`                | `email`                                    | Direct mapping                                         |
 | `SettlementModeId`                   | `custom_attributes[].modalite_paiement`    | Direct mapping                                         |
 | `xx_Seuil_frais_de_port_gratuit_web` | `custom_attributes[].franco_port`          | Direct mapping                                         |
 
