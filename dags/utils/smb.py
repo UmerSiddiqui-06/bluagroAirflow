@@ -76,7 +76,12 @@ class SMB:
         "IsMainDelivery",
         "IsMainInvoicing"
     ]
-    
+    THIRD_REFERENCE_KEYS = [
+        "ThirdId",
+        "ItemId",
+        "Reference",
+    ]
+
     # -------- Utility Methods --------
     @staticmethod
     def create_csv(typeofcsv=None):
@@ -474,9 +479,56 @@ class SMB:
         SMB.store_csv(updated_df, "address")
     # -------- ThirdReference Methods --------
     @staticmethod
-    def create_thirdreference(entry): 
-        pass
+    def sync_third_reference(entry):
+        # Connect to the ERP database
+        db.connect()
 
-    @staticmethod
-    def update_thirdreference(entry): 
-        pass
+        # Try to fetch an existing ERP entry by Reference
+        existing_erp_record = db.get_third_reference_by_reference_and_third_id(entry["Reference"], entry["ThirdId"])
+
+        # Close DB connection
+        db.close()
+
+        if not existing_erp_record:
+            # If entry is new, prepare a new row with default fields
+            synced_record = {
+                key: entry.get(key, None) for key in SMB.THIRD_REFERENCE_KEYS
+            }
+        else:
+            is_modified = False
+
+            # Only update fields that exist in the entry and are expected
+            for field in entry:
+                if field not in SMB.THIRD_REFERENCE_KEYS:
+                    continue
+
+                if existing_erp_record.get(field) != entry[field]:
+                    existing_erp_record[field] = entry[field]
+                    is_modified = True
+
+            if not is_modified:
+                return
+            
+            # Build final record to write to CSV
+            synced_record = {
+                key: existing_erp_record.get(key, None)
+                for key in SMB.THIRD_REFERENCE_KEYS
+            }
+
+        try:
+            # Load the existing CSV file
+            csv_df = SMB.read_csv("thirdreference")
+        except FileNotFoundError:
+            # Create empty CSV if not found
+            SMB.create_csv("thirdreference")
+            csv_df = pd.DataFrame()
+
+        # Remove any existing record with the same Reference
+        csv_df = csv_df[csv_df["Reference"] != synced_record["Reference"]]
+
+        # Append the new or updated record
+        updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
+
+        # Save updated data back to CSV
+        SMB.store_csv(updated_df, "thirdreference")
+
