@@ -1,14 +1,16 @@
 from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
-def generate_customer_group_payload(subfamily_id, caption):
+
+CustomerSubFamilyRecord = namedtuple('CustomerSubFamilyRecord', [
+    'Caption'
+])
+def generate_customer_group_payload(record):
     return {
-        "code": caption,
+        "code": record.Caption,
         "tax_class_id": 3  # Typically 3 for customer groups (verify for your Magento)
     }
 
-def send_customer_group_payload(subfamily_id, caption):
-    payload = generate_customer_group_payload(subfamily_id, caption)
-
+def send_customer_group_payload(record):
     status = ApiClientHelper.check_payload_status("customer_group", payload)
     if status == -1:
         logger.info("Creating customer group...")
@@ -51,13 +53,14 @@ def sync_customersubfamily_to_magento(**kwargs):
         logger.info(f"Found {len(subfamilies)} customer subfamilies to process")
         for subfamily in subfamilies:
             try:
+                record = CustomerSubFamilyRecord(*subfamily)  # Unpack the tuple
                 # Access by index if rows are tuples/lists
-                subfamily_id = subfamily[0]  # First column is Id
-                caption = subfamily[1]      # Second column is Caption
                 
-                logger.info(f"Processing subfamily {subfamily_id} ({caption})")
-                send_customer_group_payload(subfamily_id, caption)
-                logger.info(f"Subfamily {subfamily_id} ({caption}) processed successfully")
+                logger.info(f"Processing subfamily  ({record.Caption})")
+                send_customer_group_payload(
+                    generate_customer_group_payload(record)
+                )
+                logger.info(f"Subfamily ({record.Caption}) processed successfully")
             except Exception as e:
                 logger.error(f"Failed to process subfamily: {str(e)}", exc_info=True)
                 continue
