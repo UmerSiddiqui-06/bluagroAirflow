@@ -52,22 +52,25 @@ def generate_customer_entry(record):
 
 def generate_delivery_contact_entry(record):
     return {
-        "ContactFields_Civility": "",     # it will be set later
-        "ContactFields_Name": "",         # it will be set later
-        "ContactFields_FirstName": "",    # it will be set later
-        "ContactFields_Fax": "",          # it will be set later
-        "ContactFields_Email": "",        # it will be set later
-        "IsMainDelivery": "true"          # it will be set later
+        "ContactFields_Civility": record.get('DefaultShipping').get('prefix'),
+        "ContactFields_Name": record.get('DefaultShipping').get('lastname'),
+        "ContactFields_FirstName": record.get('DefaultShipping').get('firstname'),
+        "ContactFields_Fax": record.get("fax"),
+        "ContactFields_Email": record.get('DefaultShipping').get('email'),
+        "ContactFields_Phone": record.get('DefaultShipping').get('telephone'),
+        "ContactFields_CellPhone": record.get('DefaultShipping').get('telephone'),
+        "IsMainDelivery": "true"
     }
 
 def generate_invoicing_contact_entry(record):
     return {
-        "ContactFields_Civility": "",     # it will be set later
-        "ContactFields_Name": "",         # it will be set later
-        "ContactFields_FirstName": "",    # it will be set later
-        "ContactFields_Fax": "",          # it will be set later
-        "ContactFields_Email": "",        # it will be set later
-        "IsMainInvoicing": "true"         # it will be set later
+        "ContactFields_Civility": record.get('DefaultBilling').get('prefix'),
+        "ContactFields_Name": record.get('DefaultBilling').get('lastname'),
+        "ContactFields_FirstName": record.get('DefaultBilling').get('firstname'),
+        "ContactFields_Email": record.get('DefaultBilling').get('email'),
+        "ContactFields_Phone": record.get('DefaultBilling').get('telephone'),
+        "ContactFields_CellPhone": record.get('DefaultBilling').get('telephone'),
+        "IsMainInvoicing": "true"
     }
 
 def generate_shipping_address_entry(record):

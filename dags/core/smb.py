@@ -63,6 +63,8 @@ class SMB:
         "ContactFields_FirstName",
         "ContactFields_Fax",
         "ContactFields_Email"
+        "ContactFields_Phone",
+        "ContactFields_CellPhone",
         "isMainInvoicing",
         "isMainDelivery",
     ]
