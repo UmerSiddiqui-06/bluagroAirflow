@@ -212,9 +212,9 @@ def sync_customer_to_magento(**kwargs):
                 logger.info(f"Billing address for customer {i} processed successfully")
                 
                 # Process company
-                # logger.info(f"Processing company for {record.MainDeliveryContact_Email}")
-                # send_company_payload(generate_company_payload(record))
-                # logger.info(f"Company for {record.MainDeliveryContact_Email} processed successfully")
+                logger.info(f"Processing company for {record.MainDeliveryContact_Email}")
+                send_company_payload(generate_company_payload(record))
+                logger.info(f"Company for {record.MainDeliveryContact_Email} processed successfully")
                 
             except Exception as e:
                 logger.error(f"Failed to process customer row: {str(e)}", exc_info=True)
