@@ -661,6 +661,26 @@ class MagentoAPIClient:
 
         return group_name
 
+    
+    @staticmethod
+    def get_all_customer_groups():
+        """
+         Fetch all customer groups and return list of dicts with 'Caption' field.
+         
+        """
+        url = f"{MagentoAPIClient.base_url}/rest/V1/customerGroups/search"
+        params = {
+           "searchCriteria[filter_groups]": ""  # required even when not filtering
+        }
+
+        response = requests.get(url, headers=MagentoAPIClient.headers, params=params)
+        if response.status_code != 200:
+           raise Exception(f"❌ Failed to fetch customer groups: {response.status_code} - {response.text}")
+
+        data = response.json()
+        groups = data.get("items", [])
+        return [{"Caption": group["code"]} for group in groups if "code" in group]
+
 
 
  # ------------------------------------ reference Methods ------------------------------------------
