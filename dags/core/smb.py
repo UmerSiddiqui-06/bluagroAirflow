@@ -150,24 +150,35 @@ class SMB:
     # -------- CustomerSubFamily Methods --------
     @staticmethod
     def sync_customersubfamily(entry):
-        # Connect to the ERP database
-        db.connect()
+        try:
+            # Try to read existing CSV
+            csv_df = SMB.read_csv("customersubfamily")
+        except FileNotFoundError:
+            # Create CSV if not exists
+            SMB.create_csv("customersubfamily")
+            csv_df = pd.DataFrame()
 
-        # Try to fetch an existing ERP entry by caption
-        existing_erp_record = db.get_customersubfamily_by_caption(entry["caption"])
+        # Try to find existing record in CSV
+        existing_erp_record = None
+        matched_rows = csv_df[csv_df["caption"] == entry["caption"]]
 
-        # Close DB connection
-        db.close()
+        if not matched_rows.empty:
+            # Use the record from CSV if found
+            existing_erp_record = matched_rows.iloc[0].to_dict()
+        else:
+            # If not found in CSV, fall back to ERP DB
+            db.connect()
+            existing_erp_record = db.get_customersubfamily_by_caption(entry["caption"])
+            db.close()
 
         if not existing_erp_record:
-            # If entry is new, prepare a new row with default fields
+            # If entry is new, create a fresh record
             synced_record = {
                 key: entry.get(key, None) for key in SMB.CUSTOMERSUBFAMILY_KEYS
             }
         else:
             is_modified = False
 
-            # Only update fields that exist in the entry and are expected
             for field in entry:
                 if field not in SMB.CUSTOMERSUBFAMILY_KEYS:
                     continue
@@ -179,39 +190,44 @@ class SMB:
             if not is_modified:
                 return  # No changes, skip
 
-            # Build final record to write to CSV
+            # Build updated record
             synced_record = {
                 key: existing_erp_record.get(key, None)
                 for key in SMB.CUSTOMERSUBFAMILY_KEYS
             }
-        try:
-            # Load the existing CSV file
-            csv_df = SMB.read_csv("customersubfamily")
-        except FileNotFoundError:
-            # Create empty CSV if not found
-            SMB.create_csv("customersubfamily")
-            csv_df = pd.DataFrame()
 
-        # Remove any existing record with the same caption
+        # Remove existing record with same caption
         csv_df = csv_df[csv_df["caption"] != synced_record["caption"]]
 
-        # Append the new record to the CSV
+        # Append the new/updated record
         csv_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
 
-        # Save the updated CSV
+        # Save updated CSV
         SMB.store_csv(csv_df, "customersubfamily")
+
 
     # -------- Customer Methods --------
     @staticmethod
     def sync_customer(entry):
-        # Connect to the ERP database
-        db.connect()
+        try:
+            # Load the existing CSV file
+            csv_df = SMB.read_csv("customer")
+        except FileNotFoundError:
+            # Create empty CSV if not found
+            SMB.create_csv("customer")
+            csv_df = pd.DataFrame()
 
-        # Try to fetch an existing ERP entry by SIREN
-        existing_erp_record = db.get_customer_by_siren(entry["SIREN"])
-
-        # Close DB connection
-        db.close()
+        # Try to fetch an existing ERP entry by SIREN from CSV first
+        matched_rows = csv_df[csv_df["SIREN"] == entry["SIREN"]]
+        if not matched_rows.empty:
+            existing_erp_record = matched_rows.iloc[0].to_dict()
+        else:
+            # Connect to the ERP database
+            db.connect()
+            # Try to fetch an existing ERP entry by SIREN
+            existing_erp_record = db.get_customer_by_siren(entry["SIREN"])
+            # Close DB connection
+            db.close()
 
         if not existing_erp_record:
             # If entry is new, prepare a new row with default fields
@@ -220,32 +236,20 @@ class SMB:
             }
         else:
             is_modified = False
-
             # Only update fields that exist in the entry and are expected
             for field in entry:
                 if field not in SMB.CUSTOMER_KEYS:
                     continue
-
                 if existing_erp_record.get(field) != entry[field]:
                     existing_erp_record[field] = entry[field]
                     is_modified = True
-
             if not is_modified:
-                return
-            
+                return  # No changes, skip
             # Build final record to write to CSV
             synced_record = {
                 key: existing_erp_record.get(key, None)
                 for key in SMB.CUSTOMER_KEYS
             }
-
-        try:
-            # Load the existing CSV file
-            csv_df = SMB.read_csv("customer")
-        except FileNotFoundError:
-            # Create empty CSV if not found
-            SMB.create_csv("customer")
-            csv_df = pd.DataFrame()
 
         # Remove any existing record with the same SIREN
         csv_df = csv_df[csv_df["SIREN"] != synced_record["SIREN"]]
@@ -256,44 +260,10 @@ class SMB:
         # Save updated data back to CSV
         SMB.store_csv(updated_df, "customer")
 
+
     # -------- DeliveryContact Methods --------
     @staticmethod
     def sync_delivery_contact(entry):
-        # Connect to the ERP database
-        db.connect()
-
-        # Try to fetch an existing ERP entry by Email
-        existing_erp_record = db.get_delivery_contact_by_email(entry["ContactFields_Email"])
-
-        # Close DB connection
-        db.close()
-
-        if not existing_erp_record:
-            # If entry is new, prepare a new row with default fields
-            synced_record = {
-                key: entry.get(key, None) for key in SMB.CONTACT_KEYS
-            }
-        else:
-            is_modified = False
-
-            # Only update fields that exist in the entry and are expected
-            for field in entry:
-                if field not in SMB.CONTACT_KEYS:
-                    continue
-
-                if existing_erp_record.get(field) != entry[field]:
-                    existing_erp_record[field] = entry[field]
-                    is_modified = True
-
-            if not is_modified:
-                return
-            
-            # Build final record to write to CSV
-            synced_record = {
-                key: existing_erp_record.get(key, None)
-                for key in SMB.CONTACT_KEYS
-            }
-
         try:
             # Load the existing CSV file
             csv_df = SMB.read_csv("contact")
@@ -302,54 +272,59 @@ class SMB:
             SMB.create_csv("contact")
             csv_df = pd.DataFrame()
 
+        # Try to fetch an existing ERP entry by Email and isMainDelivery == True from CSV first
+        matched_rows = csv_df[
+            (csv_df["ContactFields_Email"] == entry["ContactFields_Email"]) &
+            (csv_df["IsMainDelivery"] == True)
+        ]
+        if not matched_rows.empty:
+            existing_erp_record = matched_rows.iloc[0].to_dict()
+        else:
+            # Connect to the ERP database
+            db.connect()
+            # Try to fetch an existing ERP entry by Email
+            existing_erp_record = db.get_delivery_contact_by_email(entry["ContactFields_Email"])
+            # Close DB connection
+            db.close()
+
+        if not existing_erp_record:
+            # If entry is new, prepare a new row with default fields
+            synced_record = {
+                key: entry.get(key, None) for key in SMB.CONTACT_KEYS
+            }
+        else:
+            is_modified = False
+            # Only update fields that exist in the entry and are expected
+            for field in entry:
+                if field not in SMB.CONTACT_KEYS:
+                    continue
+                if existing_erp_record.get(field) != entry[field]:
+                    existing_erp_record[field] = entry[field]
+                    is_modified = True
+            if not is_modified:
+                return  # No changes, skip
+            # Build final record to write to CSV
+            synced_record = {
+                key: existing_erp_record.get(key, None)
+                for key in SMB.CONTACT_KEYS
+            }
+
         # Remove any existing record with the same Email and isMainDelivery == True
-        csv_df = csv_df[(csv_df["ContactFields_Email"] != synced_record["ContactFields_Email"]) &
-                        (csv_df["IsMainDelivery"] != True)]
+        csv_df = csv_df[
+            ~((csv_df["ContactFields_Email"] == synced_record["ContactFields_Email"]) &
+            (csv_df["IsMainDelivery"] == True))
+        ]
 
         # Append the new or updated record
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
 
         # Save updated data back to CSV
         SMB.store_csv(updated_df, "contact")
+
 
     # -------- InvoicingContact Methods --------
     @staticmethod
     def sync_invoicing_contact(entry):
-        # Connect to the ERP database
-        db.connect()
-
-        # Try to fetch an existing ERP entry by Email
-        existing_erp_record = db.get_invoicing_contact_by_email(entry["ContactFields_Email"])
-
-        # Close DB connection
-        db.close()
-
-        if not existing_erp_record:
-            # If entry is new, prepare a new row with default fields
-            synced_record = {
-                key: entry.get(key, None) for key in SMB.CONTACT_KEYS
-            }
-        else:
-            is_modified = False
-
-            # Only update fields that exist in the entry and are expected
-            for field in entry:
-                if field not in SMB.CONTACT_KEYS:
-                    continue
-
-                if existing_erp_record.get(field) != entry[field]:
-                    existing_erp_record[field] = entry[field]
-                    is_modified = True
-
-            if not is_modified:
-                return
-            
-            # Build final record to write to CSV
-            synced_record = {
-                key: existing_erp_record.get(key, None)
-                for key in SMB.CONTACT_KEYS
-            }
-
         try:
             # Load the existing CSV file
             csv_df = SMB.read_csv("contact")
@@ -358,52 +333,59 @@ class SMB:
             SMB.create_csv("contact")
             csv_df = pd.DataFrame()
 
+        # Try to fetch an existing ERP entry by Email and isMainInvoicing == True from CSV first
+        matched_rows = csv_df[
+            (csv_df["ContactFields_Email"] == entry["ContactFields_Email"]) &
+            (csv_df["isMainInvoicing"] == True)
+        ]
+        if not matched_rows.empty:
+            existing_erp_record = matched_rows.iloc[0].to_dict()
+        else:
+            # Connect to the ERP database
+            db.connect()
+            # Try to fetch an existing ERP entry by Email
+            existing_erp_record = db.get_invoicing_contact_by_email(entry["ContactFields_Email"])
+            # Close DB connection
+            db.close()
+
+        if not existing_erp_record:
+            # If entry is new, prepare a new row with default fields
+            synced_record = {
+                key: entry.get(key, None) for key in SMB.CONTACT_KEYS
+            }
+        else:
+            is_modified = False
+            # Only update fields that exist in the entry and are expected
+            for field in entry:
+                if field not in SMB.CONTACT_KEYS:
+                    continue
+                if existing_erp_record.get(field) != entry[field]:
+                    existing_erp_record[field] = entry[field]
+                    is_modified = True
+            if not is_modified:
+                return  # No changes, skip
+            # Build final record to write to CSV
+            synced_record = {
+                key: existing_erp_record.get(key, None)
+                for key in SMB.CONTACT_KEYS
+            }
+
         # Remove any existing record with the same Email and isMainInvoicing == True
-        csv_df = csv_df[(csv_df["ContactFields_Email"] != synced_record["ContactFields_Email"]) &
-                        (csv_df["isMainInvoicing"] != True)]
+        csv_df = csv_df[
+            ~((csv_df["ContactFields_Email"] == synced_record["ContactFields_Email"]) &
+            (csv_df["isMainInvoicing"] == True))
+        ]
 
         # Append the new or updated record
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
 
         # Save updated data back to CSV
         SMB.store_csv(updated_df, "contact")
+
+
     # -------- DeliveryAddress Methods --------
+    @staticmethod
     def sync_delivery_address(entry):
-        # Connect to the ERP database
-        db.connect()
-
-        # Try to fetch an existing ERP entry by AssociationCustomerId
-        existing_erp_record = db.get_delivery_address_by_association_customer_id(entry["AssociationCustomerId"])
-
-        # Close DB connection
-        db.close()
-
-        if not existing_erp_record:
-            # If entry is new, prepare a new row with default fields
-            synced_record = {
-                key: entry.get(key, None) for key in SMB.ADDRESS_KEYS
-            }
-        else:
-            is_modified = False
-
-            # Only update fields that exist in the entry and are expected
-            for field in entry:
-                if field not in SMB.ADDRESS_KEYS:
-                    continue
-
-                if existing_erp_record.get(field) != entry[field]:
-                    existing_erp_record[field] = entry[field]
-                    is_modified = True
-
-            if not is_modified:
-                return
-            
-            # Build final record to write to CSV
-            synced_record = {
-                key: existing_erp_record.get(key, None)
-                for key in SMB.ADDRESS_KEYS
-            }
-
         try:
             # Load the existing CSV file
             csv_df = SMB.read_csv("address")
@@ -412,9 +394,48 @@ class SMB:
             SMB.create_csv("address")
             csv_df = pd.DataFrame()
 
+        # Try to fetch an existing ERP entry by AssociationCustomerId and IsMainDelivery == True from CSV first
+        matched_rows = csv_df[
+            (csv_df["AssociationCustomerId"] == entry["AssociationCustomerId"]) &
+            (csv_df["IsMainDelivery"] == True)
+        ]
+        if not matched_rows.empty:
+            existing_erp_record = matched_rows.iloc[0].to_dict()
+        else:
+            # Connect to the ERP database
+            db.connect()
+            # Try to fetch an existing ERP entry by AssociationCustomerId
+            existing_erp_record = db.get_delivery_address_by_association_customer_id(entry["AssociationCustomerId"])
+            # Close DB connection
+            db.close()
+
+        if not existing_erp_record:
+            # If entry is new, prepare a new row with default fields
+            synced_record = {
+                key: entry.get(key, None) for key in SMB.ADDRESS_KEYS
+            }
+        else:
+            is_modified = False
+            # Only update fields that exist in the entry and are expected
+            for field in entry:
+                if field not in SMB.ADDRESS_KEYS:
+                    continue
+                if existing_erp_record.get(field) != entry[field]:
+                    existing_erp_record[field] = entry[field]
+                    is_modified = True
+            if not is_modified:
+                return  # No changes, skip
+            # Build final record to write to CSV
+            synced_record = {
+                key: existing_erp_record.get(key, None)
+                for key in SMB.ADDRESS_KEYS
+            }
+
         # Remove any existing record with the same AssociationCustomerId and IsMainDelivery == True
-        csv_df = csv_df[(csv_df["AssociationCustomerId"] != synced_record["AssociationCustomerId"]) &
-                        (csv_df["IsMainDelivery"] != True)]
+        csv_df = csv_df[
+            ~((csv_df["AssociationCustomerId"] == synced_record["AssociationCustomerId"]) &
+            (csv_df["IsMainDelivery"] == True))
+        ]
 
         # Append the new or updated record
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
@@ -422,44 +443,10 @@ class SMB:
         # Save updated data back to CSV
         SMB.store_csv(updated_df, "address")
 
+
     # -------- InvoicingAddress Methods --------
     @staticmethod
     def sync_invoicing_address(entry):
-        # Connect to the ERP database
-        db.connect()
-
-        # Try to fetch an existing ERP entry by AssociationCustomerId
-        existing_erp_record = db.get_invoicing_address_by_association_customer_id(entry["AssociationCustomerId"])
-
-        # Close DB connection
-        db.close()
-
-        if not existing_erp_record:
-            # If entry is new, prepare a new row with default fields
-            synced_record = {
-                key: entry.get(key, None) for key in SMB.ADDRESS_KEYS
-            }
-        else:
-            is_modified = False
-
-            # Only update fields that exist in the entry and are expected
-            for field in entry:
-                if field not in SMB.ADDRESS_KEYS:
-                    continue
-
-                if existing_erp_record.get(field) != entry[field]:
-                    existing_erp_record[field] = entry[field]
-                    is_modified = True
-
-            if not is_modified:
-                return
-            
-            # Build final record to write to CSV
-            synced_record = {
-                key: existing_erp_record.get(key, None)
-                for key in SMB.ADDRESS_KEYS
-            }
-
         try:
             # Load the existing CSV file
             csv_df = SMB.read_csv("address")
@@ -468,9 +455,48 @@ class SMB:
             SMB.create_csv("address")
             csv_df = pd.DataFrame()
 
+        # Try to fetch an existing ERP entry by AssociationCustomerId and IsMainInvoicing == True from CSV first
+        matched_rows = csv_df[
+            (csv_df["AssociationCustomerId"] == entry["AssociationCustomerId"]) &
+            (csv_df["IsMainInvoicing"] == True)
+        ]
+        if not matched_rows.empty:
+            existing_erp_record = matched_rows.iloc[0].to_dict()
+        else:
+            # Connect to the ERP database
+            db.connect()
+            # Try to fetch an existing ERP entry by AssociationCustomerId
+            existing_erp_record = db.get_invoicing_address_by_association_customer_id(entry["AssociationCustomerId"])
+            # Close DB connection
+            db.close()
+
+        if not existing_erp_record:
+            # If entry is new, prepare a new row with default fields
+            synced_record = {
+                key: entry.get(key, None) for key in SMB.ADDRESS_KEYS
+            }
+        else:
+            is_modified = False
+            # Only update fields that exist in the entry and are expected
+            for field in entry:
+                if field not in SMB.ADDRESS_KEYS:
+                    continue
+                if existing_erp_record.get(field) != entry[field]:
+                    existing_erp_record[field] = entry[field]
+                    is_modified = True
+            if not is_modified:
+                return  # No changes, skip
+            # Build final record to write to CSV
+            synced_record = {
+                key: existing_erp_record.get(key, None)
+                for key in SMB.ADDRESS_KEYS
+            }
+
         # Remove any existing record with the same AssociationCustomerId and IsMainInvoicing == True
-        csv_df = csv_df[(csv_df["AssociationCustomerId"] != synced_record["AssociationCustomerId"]) &
-                        (csv_df["IsMainInvoicing"] != True)]
+        csv_df = csv_df[
+            ~((csv_df["AssociationCustomerId"] == synced_record["AssociationCustomerId"]) &
+            (csv_df["IsMainInvoicing"] == True))
+        ]
 
         # Append the new or updated record
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
@@ -480,55 +506,102 @@ class SMB:
     # -------- ThirdReference Methods --------
     @staticmethod
     def sync_third_reference(entry):
-        # Connect to the ERP database
-        db.connect()
-
-        # Try to fetch an existing ERP entry by Reference
-        existing_erp_record = db.get_third_reference_by_reference_and_third_id(entry["Reference"], entry["ThirdId"])
-
-        # Close DB connection
-        db.close()
-
-        if not existing_erp_record:
-            # If entry is new, prepare a new row with default fields
-            synced_record = {
-                key: entry.get(key, None) for key in SMB.THIRD_REFERENCE_KEYS
-            }
-        else:
-            is_modified = False
-
-            # Only update fields that exist in the entry and are expected
-            for field in entry:
-                if field not in SMB.THIRD_REFERENCE_KEYS:
-                    continue
-
-                if existing_erp_record.get(field) != entry[field]:
-                    existing_erp_record[field] = entry[field]
-                    is_modified = True
-
-            if not is_modified:
-                return
-            
-            # Build final record to write to CSV
-            synced_record = {
-                key: existing_erp_record.get(key, None)
-                for key in SMB.THIRD_REFERENCE_KEYS
-            }
-
+        # Load the existing CSV file
         try:
-            # Load the existing CSV file
             csv_df = SMB.read_csv("thirdreference")
         except FileNotFoundError:
             # Create empty CSV if not found
             SMB.create_csv("thirdreference")
             csv_df = pd.DataFrame()
 
-        # Remove any existing record with the same Reference
-        csv_df = csv_df[csv_df["Reference"] != synced_record["Reference"]]
+        # Try to fetch an existing record in the CSV by Reference + ThirdId
+        csv_match = csv_df[
+            (csv_df["Reference"] == entry["Reference"]) &
+            (csv_df["ThirdId"] == entry["ThirdId"])
+        ]
+
+        if not csv_match.empty:
+            # Use the existing CSV record as base
+            existing_record = dict(csv_match.iloc[0])
+        else:
+            # Connect to the ERP database
+            db.connect()
+
+            # Try to fetch an existing ERP entry by Reference
+            existing_erp_record = db.get_third_reference_by_reference_and_third_id(entry["Reference"], entry["ThirdId"])
+
+            # Close DB connection
+            db.close()
+
+            if not existing_erp_record:
+                # If entry is new, prepare a new row with default fields
+                synced_record = {
+                    key: entry.get(key, None) for key in SMB.THIRD_REFERENCE_KEYS
+                }
+            else:
+                is_modified = False
+
+                # Only update fields that exist in the entry and are expected
+                for field in entry:
+                    if field not in SMB.THIRD_REFERENCE_KEYS:
+                        continue
+
+                    if existing_erp_record.get(field) != entry[field]:
+                        existing_erp_record[field] = entry[field]
+                        is_modified = True
+
+                if not is_modified:
+                    return
+
+                # Build final record to write to CSV
+                synced_record = {
+                    key: existing_erp_record.get(key, None)
+                    for key in SMB.THIRD_REFERENCE_KEYS
+                }
+
+            # Remove any existing record with the same Reference and ThirdId
+            csv_df = csv_df[
+                ~((csv_df["Reference"] == synced_record["Reference"]) & 
+                (csv_df["ThirdId"] == synced_record["ThirdId"]))
+            ]
+
+            # Append the new or updated record
+            updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
+
+            # Save updated data back to CSV
+            SMB.store_csv(updated_df, "thirdreference")
+            return
+
+        # If CSV match found, use it instead of ERP
+        is_modified = False
+
+        for field in entry:
+            if field not in SMB.THIRD_REFERENCE_KEYS:
+                continue
+
+            if existing_record.get(field) != entry[field]:
+                existing_record[field] = entry[field]
+                is_modified = True
+
+        if not is_modified:
+            return
+
+        # Build final record from updated existing record
+        synced_record = {
+            key: existing_record.get(key, None)
+            for key in SMB.THIRD_REFERENCE_KEYS
+        }
+
+        # Remove any existing record with the same Reference and ThirdId
+        csv_df = csv_df[
+            ~((csv_df["Reference"] == synced_record["Reference"]) & 
+            (csv_df["ThirdId"] == synced_record["ThirdId"]))
+        ]
 
         # Append the new or updated record
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
 
         # Save updated data back to CSV
         SMB.store_csv(updated_df, "thirdreference")
+
 
