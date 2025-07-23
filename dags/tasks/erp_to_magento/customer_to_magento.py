@@ -10,7 +10,9 @@ CustomerRecord = namedtuple('CustomerRecord', [
     'Name', 'MainDeliveryContact_Email', 'MainInvoicingAddress_Address1',
     'MainInvoicingAddress_Address2', 'MainInvoicingAddress_Address3', 'MainInvoicingAddress_Address4',
     'MainInvoicingAddress_ZipCode', 'MainInvoicingAddress_City', 'MainInvoicingAddress_State',
-    'MainInvoicingAddress_CountryIsoCode', 'MainInvoicingContact_Phone','MainInvoicingContact_CellPhone',
+    'MainInvoicingAddress_CountryIsoCode', 
+    'MainInvoicingContact_Civility', 'MainInvoicingContact_FirstName', 'MainInvoicingContact_Name',
+    'MainInvoicingContact_Phone','MainInvoicingContact_CellPhone',
     'MainInvoicingContact_Email',
     'SubFamilyId', 'IntracommunityVATNumber', 'SIREN',
     'MainDeliveryAddress_Address1', 'MainDeliveryAddress_Address2',
@@ -70,10 +72,10 @@ def generate_shipping_address_payload(record):
 def generate_billing_address_payload(record):
     return {
         "customer_id": MagentoAPIClient.get_customer_id_by_email(record.MainDeliveryContact_Email),
-        "firstname": record.MainDeliveryContact_FirstName,
-        "lastname": record.MainDeliveryContact_Name,
-        "prefix": record.MainDeliveryContact_Civility,
-        "telephone": record.MainDeliveryContact_Phone or record.MainDeliveryContact_CellPhone,
+        "firstname": record.MainInvoicingContact_FirstName,
+        "lastname": record.MainInvoicingContact_Name,
+        "prefix": record.MainInvoicingContact_Civility,
+        "telephone": record.MainInvoicingContact_Phone or record.MainInvoicingContact_CellPhone,
         "street": [
             record.MainInvoicingAddress_Address1,
             record.MainInvoicingAddress_Address2,
@@ -89,7 +91,7 @@ def generate_billing_address_payload(record):
         "custom_attributes": [
             {
                 "attribute_code": "email_contact",
-                "value": record.MainDeliveryContact_Email
+                "value": record.MainInvoicingContact_Email
             }
         ],
         "company": record.Name,
