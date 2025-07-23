@@ -12,6 +12,4 @@ def infer_gender(civility = None):
         return 1
     return 0
 
-# -------------------- Remove None Values --------------------
-def remove_none(items):
-    return [item for item in items if item is not None]
+
