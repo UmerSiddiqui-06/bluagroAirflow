@@ -46,23 +46,23 @@ class MagentoAPIClient:
 
     @staticmethod
     def update_company(updated_payload):
-    # Step 1: Validate and extract customer_group_id
+        # Step 1: Validate and extract customer_group_id
         customer_group_id = updated_payload.get("customer_group_id")
         if not customer_group_id:
            raise Exception("customer_group_id is required in the payload to locate the company.")
 
-    # Step 2: Get company ID(s) using helper
+        # Step 2: Get company ID(s) using helper
         company_ids = MagentoAPIClient.get_company_id_by_customer_group_id(customer_group_id)
         if not company_ids:
            raise Exception(f"No company found for customer_group_id: {customer_group_id}")
         company_id = company_ids[0]  # assuming one-to-one mapping
 
-    # Step 3: Fetch existing company details
+        # Step 3: Fetch existing company details
         existing_company = MagentoAPIClient.get_company(company_id)
         if not existing_company:
             raise Exception(f"Failed to retrieve company with ID {company_id}")
 
-    # Step 4: Merge only fields from updated_payload into existing_company
+        # Step 4: Merge only fields from updated_payload into existing_company
         for key, value in updated_payload.items():
             if value is None:
                continue
@@ -87,7 +87,7 @@ class MagentoAPIClient:
             # General update for scalar fields
                 existing_company[key] = value
 
-    # Step 5: Prepare final payload and send update request
+        # Step 5: Prepare final payload and send update request
         url = f"{MagentoAPIClient.base_url}/rest/V1/amcompany/company/{company_id}"
         payload = { "company": existing_company }
 
@@ -119,7 +119,7 @@ class MagentoAPIClient:
         if not items:
             raise ValueError(f"No company found for customer group ID: {customer_group_id}")
 
-    # You can return multiple company IDs if needed
+        # You can return multiple company IDs if needed
         company_ids = [company.get("id") for company in items if company.get("id")]
 
         if not company_ids:
@@ -871,7 +871,7 @@ class MagentoAPIClient:
             except Exception:
                return -1  # Treat as non-existent if retrieval fails
 
-    # Compare top-level fields
+        # Compare top-level fields
             for key, value in payload.items():
                 if value is None:
                     continue
