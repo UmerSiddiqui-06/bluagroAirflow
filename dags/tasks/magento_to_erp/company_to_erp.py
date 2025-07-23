@@ -16,18 +16,7 @@ def generate_customer_entry(record):
     customer_group_name = MagentoAPIClient.get_customer_group_name(record.get("customer_group_id"))
     db.close()
     return {
-        "MainDeliveryContact_Email": MagentoAPIClient.get_customer_email(record.get("super_user_id")),
-        "Name": record.get("company_name"),
-        "MainInvoicingAddress_Address1": record.get("street", [None])[0],
-        "MainInvoicingAddress_Address2": record.get("street", [None])[1],
-        "MainInvoicingAddress_Address3": record.get("street", [None])[2],
-        "MainInvoicingAddress_Address4": record.get("street", [None])[3],
-        "MainInvoicingAddress_ZipCode":  record.get("postcode"),
-        "MainInvoicingAddress_City":     record.get("city"),
-        "MainInvoicingAddress_CountryIsoCode": record.get("country_id"),
-        "MainInvoicingContact_Phone": record.get("telephone"),
-        "MainInvoicingContact_CellPhone": record.get("telephone"),
-        "MainInvoicingContact_Email": record.get("company_email"),
+        "Name": record.get("legal_name"),
         "SubFamilyId": db.get_customersubfamily_id_by_name(
             customer_group_name
         ),
