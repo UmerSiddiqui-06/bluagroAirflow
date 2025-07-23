@@ -6,6 +6,7 @@ from utils.logger import logger
 
 def generate_customer_entry(record):
     return {
+        "SIREN": # it will be set later
         # Payment / Logistics
         "SettlementModeId": record.get("modalite_paiement"),
         "xx_Seuil_frais_de_port_gratuit_web": record.get("franco_port"),
@@ -74,8 +75,16 @@ def generate_invoicing_contact_entry(record):
     }
 
 def generate_shipping_address_entry(record):
+    db = DatabaseHelper(
+        host=settings.MAGENTO_DB_HOST,
+        port=settings.MAGENTO_DB_PORT,
+        user=settings.MAGENTO_DB_USER,
+        password=settings.MAGENTO_DB_PASSWORD,
+        database=settings.MAGENTO_DB_NAME
+    )
+    db.connect()
     return {
-        "AssociatedCustomerId": "",           # it will be set later
+        "AssociatedCustomerId": 
         "AddressFields_Address1": "",         # it will be set later
         "AddressFields_Address2": "",         # it will be set later
         "AddressFields_Address3": "",         # it will be set later
@@ -89,7 +98,7 @@ def generate_shipping_address_entry(record):
 
 def generate_billing_address_entry(record):
     return {
-        "AssociatedCustomerId": "",           # will be set later
+        "AssociatedCustomerId": 
         "AddressFields_Address1": "",         # it will be set later
         "AddressFields_Address2": "",         # it will be set later
         "AddressFields_Address3": "",         # it will be set later
@@ -151,6 +160,5 @@ def sync_customer_to_erp(**kwargs):
         logger.error(f"Error in sync_customer_to_erp: {e}", exc_info=True)
         raise
     finally:
-        store_successful_run_time(execution_date=datetime.utcnow(), **kwargs)
         logger.info("Completed sync for customers to SMB")
 

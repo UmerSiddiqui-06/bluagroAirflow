@@ -40,5 +40,4 @@ def sync_customer_reference_to_erp(**kwargs):
         logger.error(f"Error in sync_customer_reference_to_erp: {e}", exc_info=True)
         raise
     finally:
-        store_successful_run_time(execution_date=datetime.utcnow(), **kwargs)
         logger.info("Completed sync for customer references to SMB")
