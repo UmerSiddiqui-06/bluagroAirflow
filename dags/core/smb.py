@@ -43,6 +43,9 @@ class SMB:
         "MainDeliveryContact_Fax",
         "MainDeliveryContact_Email",
         #--------------------------------
+        "MainInvoicingContact_Civility",
+        "MainInvoicingContact_FirstName",
+        "MainInvoicingContact_Name",
         "MainInvoicingContact_Phone",
         "MainInvoicingContact_CellPhone",
         "MainInvoicingContact_Email",
