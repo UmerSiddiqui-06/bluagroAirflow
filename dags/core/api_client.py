@@ -279,6 +279,128 @@ class MagentoAPIClient:
             raise ValueError("Email not found in customer data")
 
         return email
+    
+
+    # --- SHARED HELPERS for all customers---
+    @staticmethod
+    def _extract_address(address):
+        return {
+            "street[0]": address.get("street", [""])[0] if len(address.get("street", [])) > 0 else "",
+            "street[1]": address.get("street", ["", ""])[1] if len(address.get("street", [])) > 1 else "",
+            "street[2]": address.get("street", ["", "", ""])[2] if len(address.get("street", [])) > 2 else "",
+            "street[3]": address.get("street", ["", "", "", ""])[3] if len(address.get("street", [])) > 3 else "",
+            "postcode": address.get("postcode", ""),
+            "city": address.get("city", ""),
+            "region": address.get("region", {}).get("region", ""),
+            "country_id": address.get("country_id", ""),
+            "telephone": address.get("telephone", "")
+        }
+
+    @staticmethod
+    def _extract_customer_fields(customer):
+        shipping_address = {}
+        billing_address = {}
+
+        for addr in customer.get("addresses", []):
+            extracted = MagentoAPIClient._extract_address(addr)
+            if addr.get("default_shipping"):
+                shipping_address = extracted
+            if addr.get("default_billing"):
+                billing_address = extracted
+
+        custom_attrs = {
+            attr["attribute_code"]: attr["value"]
+            for attr in customer.get("custom_attributes", [])
+        }
+
+        return {
+            "prefix": customer.get("prefix", ""),
+            "firstname": customer.get("firstname", ""),
+            "lastname": customer.get("lastname", ""),
+            "fax": customer.get("fax", ""),
+            "email": customer.get("email", ""),
+            "modalite_paiement": custom_attrs.get("modalite_paiement", ""),
+            "franco_port": custom_attrs.get("franco_port", ""),
+            "isMainDelivery": shipping_address,
+            "isMainInvoice": billing_address
+        }
+
+    # --- FUNCTION: Fetch all customers ---
+    @staticmethod
+    def get_all_customers():
+        url = f"{MagentoAPIClient.base_url}/rest/V1/customers/search"
+        all_customers = []
+        page = 1
+        page_size = 50
+
+        while True:
+            params = [
+                ("searchCriteria[pageSize]", page_size),
+                ("searchCriteria[currentPage]", page)
+            ]
+
+            response = requests.get(url, headers=MagentoAPIClient.headers, params=params)
+            if response.status_code != 200:
+                raise Exception(f"❌ Failed to fetch customers on page {page}: {response.status_code} - {response.text}")
+
+            data = response.json()
+            customers = data.get("items", [])
+            if not customers:
+                break
+
+            for cust in customers:
+                cleaned = MagentoAPIClient._extract_customer_fields(cust)
+                all_customers.append(cleaned)
+
+            if len(customers) < page_size:
+                break
+            page += 1
+
+        return all_customers
+
+    # --- FUNCTION: Fetch modified customers ---
+    @staticmethod
+    def get_modified_customers_since(since_datetime: str):
+        url = f"{MagentoAPIClient.base_url}/rest/V1/customers/search"
+        all_customers = []
+        page = 1
+        page_size = 100
+
+        while True:
+            params = [
+                ("searchCriteria[filter_groups][0][filters][0][field]", "updated_at"),
+                ("searchCriteria[filter_groups][0][filters][0][value]", since_datetime),
+                ("searchCriteria[filter_groups][0][filters][0][condition_type]", "gt"),
+                ("searchCriteria[pageSize]", page_size),
+                ("searchCriteria[currentPage]", page)
+            ]
+
+            response = requests.get(url, headers=MagentoAPIClient.headers, params=params)
+            if response.status_code != 200:
+                raise Exception(f"❌ Error {response.status_code}: {response.text}")
+
+            data = response.json()
+            customers = data.get("items", [])
+            if not customers:
+                break
+
+            for cust in customers:
+                cleaned = MagentoAPIClient._extract_customer_fields(cust)
+                all_customers.append(cleaned)
+
+            if len(customers) < page_size:
+                break
+            page += 1
+
+        return all_customers
+
+
+
+
+
+
+
+
 
 # --------------------------------------------Address Methods -------------------------------
 
@@ -765,5 +887,5 @@ class MagentoAPIClient:
         MagentoAPIClient.customer_id_cache.clear()
         MagentoAPIClient.group_id_cache.clear()
         MagentoAPIClient.company_id_cache.clear()
-        MagentoAPIClient.address_id_cache.clear()@staticmethod
+        MagentoAPIClient.address_id_cache.clear()
     
