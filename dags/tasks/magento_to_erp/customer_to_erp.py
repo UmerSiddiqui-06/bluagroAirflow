@@ -88,10 +88,14 @@ def generate_billing_address_entry(record):
     }
 
 def sync_customer_to_erp(**kwargs):
+    from utils.dag_run_time import store_successful_run_time
+    from datetime import datetime
+
     try:
-        logger.info("Starting sync for customers to Magento")
+        logger.info("Starting sync for customers to SMB")
         last_run_date = get_last_dag_run_successful_date(dag_id)
         logger.info(f"Last successful run date: {last_run_date} in sync_customer_to_erp")
+
         if last_run_date:
             logger.info(f"Fetching customers modified since last successful run: {last_run_date}")
             customers = MagentoAPIClient.get_modified_customers_since(last_run_date)
@@ -104,26 +108,35 @@ def sync_customer_to_erp(**kwargs):
             return
 
         logger.info(f"Found {len(customers)} customers to process")
+
         for customer in customers:
             try:
-                logger.info(f"Processing customer: {customer.Name}")
+                logger.info(f"Processing customer with ID: {customer.get('id')}")
+
                 customer_payload = generate_customer_entry(customer)
                 contact_payload = generate_contact_entry(customer)
-                shipping_address_payload = generate_shipping_address_entry(customer)
-                billing_address_payload = generate_billing_address_entry(customer)
+                shipping_payload = generate_shipping_address_entry(customer)
+                billing_payload = generate_billing_address_entry(customer)
 
-                # Syncing customer and related data to Magento
-                MagentoAPIClient.sync_customer(customer_payload)
-                MagentoAPIClient.sync_contact(contact_payload)
-                MagentoAPIClient.sync_shipping_address(shipping_address_payload)
-                MagentoAPIClient.sync_billing_address(billing_address_payload)
-                
-                logger.info(f"Customer {customer.Name} synced to Magento successfully")
+                SMB.sync_customer(customer_payload)
+                logger.info(f"Customer {customer.get('id')} synced to SMB successfully")
+
+                SMB.sync_contact(contact_payload)
+                logger.info(f"Contact for customer {customer.get('id')} synced to SMB successfully")
+
+                SMB.sync_address(shipping_payload)
+                logger.info(f"Shipping address for customer {customer.get('id')} synced to SMB successfully")
+
+                SMB.sync_address(billing_payload)
+                logger.info(f"Billing address for customer {customer.get('id')} synced to SMB successfully")
+
             except Exception as e:
-                logger.error(f"Error processing customer {customer.Name}: {e}")
+                logger.error(f"Error processing customer {customer.get('id')}: {e}")
+
     except Exception as e:
         logger.error(f"Error in sync_customer_to_erp: {e}", exc_info=True)
         raise
     finally:
         store_successful_run_time(execution_date=datetime.utcnow(), **kwargs)
-        logger.info("Completed sync for customers to Magento")
+        logger.info("Completed sync for customers to SMB")
+
