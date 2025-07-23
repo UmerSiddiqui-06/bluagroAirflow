@@ -45,6 +45,8 @@ Synchronize all Magento Customers into ERP as:
 | `isMainDelivery.city`                  | `MainDeliveryAddress_City`               | Direct mapping                       |
 | `isMainDelivery.region`                | `MainDeliveryAddress_State`              | Direct mapping                       |
 | `isMainDelivery.country_id`            | `MainDeliveryAddress_CountryIsoCode`     | Direct mapping                       |
+| `isMainDelivery.telephone`             | `MainDeliveryContact_Phone`              | Direct mapping                       |
+| `isMainDelivery.telephone`             | `MainDeliveryContact_CellPhone`          | Fallback if phone is missing         |
 | `isMainInvoicing.street[0]`            | `MainInvoicingAddress_Address1`          | Direct mapping                       |
 | `isMainInvoicing.street[1]`            | `MainInvoicingAddress_Address2`          | Direct mapping                       |
 | `isMainInvoicing.street[2]`            | `MainInvoicingAddress_Address3`          | Direct mapping                       |
@@ -53,8 +55,8 @@ Synchronize all Magento Customers into ERP as:
 | `isMainInvoicing.city`                 | `MainInvoicingAddress_City`              | Direct mapping                       |
 | `isMainInvoicing.region`               | `MainInvoicingAddress_State`             | Direct mapping                       |
 | `isMainInvoicing.country_id`           | `MainInvoicingAddress_CountryIsoCode`    | Direct mapping                       |
-| `isMainInvoicing.telephone`            | `MainDeliveryContact_Phone`              | Direct mapping                       |
-| `isMainInvoicing.telephone`            | `MainDeliveryContact_CellPhone`          | Fallback if phone is missing         |
+| `isMainInvoicing.telephone`            | `MainInvoicingContact_Phone`              | Direct mapping                       |
+| `isMainInvoicing.telephone`            | `MainInvoicingContact_CellPhone`          | Fallback if phone is missing         |
 
 ---
 
