@@ -14,7 +14,7 @@ load_dotenv()
 from core.core_utils.infer_gender import infer_gender
 from core.database_helper import DatabaseHelper
 from core.api_client import MagentoAPIClient
-from core.api_client_helper import ApiClientHelper
+from core.api_client import MagentoAPIClient
 
 # --- Task Imports ---
 from tasks.customersubfamily_to_magento import sync_customersubfamily_to_magento

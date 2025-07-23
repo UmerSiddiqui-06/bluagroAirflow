@@ -1,7 +1,7 @@
 from collections import namedtuple
 
 
-from core.api_client_helper import ApiClientHelper
+from core.api_client import MagentoAPIClient
 from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
 
@@ -15,7 +15,7 @@ def generate_customer_group_payload(record):
     }
 
 def send_customer_group_payload(record):
-    status = ApiClientHelper.check_payload_status("customer_group", payload)
+    status = MagentoAPIClient.check_payload_status("customer_group", payload)
     if status == -1:
         logger.info("Creating customer group...")
         MagentoAPIClient.create_customer_group(payload)

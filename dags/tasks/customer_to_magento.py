@@ -1,7 +1,7 @@
 from collections import namedtuple
 
 
-from core.api_client_helper import ApiClientHelper
+from core.api_client import MagentoAPIClient
 from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
 
@@ -39,7 +39,7 @@ def generate_customer_payload(record):
 
 def generate_shipping_address_payload(record):  
     return {
-        "customer_id": ApiClientHelper.get_customer_id_by_email(record.MainDeliveryContact_Email),
+        "customer_id": MagentoAPIClient.get_customer_id_by_email(record.MainDeliveryContact_Email),
         "firstname": record.MainDeliveryContact_FirstName,
         "lastname": record.MainDeliveryContact_Name,
         "prefix": record.MainDeliveryContact_Civility,
@@ -69,7 +69,7 @@ def generate_shipping_address_payload(record):
 
 def generate_billing_address_payload(record):
     return {
-        "customer_id": ApiClientHelper.get_customer_id_by_email(record.MainDeliveryContact_Email),
+        "customer_id": MagentoAPIClient.get_customer_id_by_email(record.MainDeliveryContact_Email),
         "firstname": record.MainDeliveryContact_FirstName,
         "lastname": record.MainDeliveryContact_Name,
         "prefix": record.MainDeliveryContact_Civility,
@@ -101,11 +101,11 @@ def generate_company_payload(record):
     return {
         "company_name": record.Name,
         "legal_name": record.Name,
-        "super_user_id": ApiClientHelper.get_customer_id_by_email(record.MainDeliveryContact_Email),
+        "super_user_id": MagentoAPIClient.get_customer_id_by_email(record.MainDeliveryContact_Email),
         "company_email": record.MainInvoicingContact_Email,
         "telephone": record.MainInvoicingContact_Phone or record.MainInvoicingContact_CellPhone,
         "vat_id": record.IntracommunityVATNumber,
-        "customer_group_id": ApiClientHelper.get_customerGroup_id_by_name(
+        "customer_group_id": MagentoAPIClient.get_customerGroup_id_by_name(
             db.get_customersubfamily_caption(record.SubFamilyId)
         ),
         "street": [
@@ -127,7 +127,7 @@ def generate_company_payload(record):
 
 # --- Send Functions ---
 def send_customer_payload(payload):
-    status = ApiClientHelper.check_payload_status('customer', payload)
+    status = MagentoAPIClient.check_payload_status('customer', payload)
     if status == -1:
         logger.info("Creating customer...")
         MagentoAPIClient.create_customer(payload)
@@ -139,7 +139,7 @@ def send_customer_payload(payload):
 
 def send_address_payload(payload):
     typ = 'shipping_address' if payload.get('default_shipping') else 'billing_address'
-    status = ApiClientHelper.check_payload_status(typ, payload)
+    status = MagentoAPIClient.check_payload_status(typ, payload)
     if status == -1:
         logger.info(f"Creating {typ}...")
         MagentoAPIClient.create_customer_address(payload)
@@ -150,7 +150,7 @@ def send_address_payload(payload):
         logger.info(f"{typ} updated successfully")
 
 def send_company_payload(payload):
-    status = ApiClientHelper.check_payload_status('company', payload)
+    status = MagentoAPIClient.check_payload_status('company', payload)
     if status == -1:
         logger.info("Creating company...")
         MagentoAPIClient.create_company(payload)

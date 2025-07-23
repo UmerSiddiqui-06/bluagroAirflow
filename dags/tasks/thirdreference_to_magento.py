@@ -2,7 +2,7 @@ from collections import namedtuple
 
 
 
-from core.api_client_helper import ApiClientHelper
+from core.api_client import MagentoAPIClient
 from core.database_helper import DatabaseHelper
 from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
@@ -15,15 +15,15 @@ ThirdReferenceRecord = namedtuple('ThirdReferenceRecord', [
 
 def generate_third_reference_payload(record):
     return {
-        "id_client": ApiClientHelper.get_customer_id_by_email(
-            ApiClientHelper.get_customer_email(record.ThirdId)
+        "id_client": MagentoAPIClient.get_customer_id_by_email(
+            MagentoAPIClient.get_customer_email(record.ThirdId)
         ),
         "sku_produit": record.ItemId,
         "Reference": record.Reference,
     }
 
 def send_third_reference_payload(payload):
-    status = ApiClientHelper.check_payload_status("third_reference", payload)
+    status = MagentoAPIClient.check_payload_status("third_reference", payload)
     
     if status == -1:
         logger.info("Creating third reference...")
