@@ -10,11 +10,11 @@ def generate_customer_subfamily_entry(record):
         "Caption": # will be set later,
     }
 
-def sync_customer_group_to_SMB(**kwargs):
+def sync_customer_group_to_erp(**kwargs):
     try:
         logger.info("Starting sync for customer groups to SMB")
         last_run_date = get_last_dag_run_successful_date(dag_id)
-        logger.info(f"Last successful run date: {last_run_date} in sync_customer_group_to_SMB")
+        logger.info(f"Last successful run date: {last_run_date} in sync_customer_group_to_erp")
         if last_run_date:
             logger.info(f"Fetching customer groups modified since last successful run: {last_run_date}")
             customer_groups = MagentoAPIClient.get_modified_customer_groups_since(last_run_date)
@@ -35,7 +35,7 @@ def sync_customer_group_to_SMB(**kwargs):
             except Exception as e:
                 logger.error(f"Error processing customer group {group.Caption}: {e}")
     except Exception as e:
-        logger.error(f"Error in sync_customer_group_to_SMB: {e}", exc_info=True)
+        logger.error(f"Error in sync_customer_group_to_erp: {e}", exc_info=True)
         raise
     finally:
         store_successful_run_time(execution_date=datetime.utcnow(), **kwargs)

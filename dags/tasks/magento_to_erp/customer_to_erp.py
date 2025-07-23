@@ -87,11 +87,11 @@ def generate_billing_address_entry(record):
         "IsMainInvoicing": "true"             # it will be set later
     }
 
-def sync_customer_to_magento(**kwargs):
+def sync_customer_to_erp(**kwargs):
     try:
         logger.info("Starting sync for customers to Magento")
         last_run_date = get_last_dag_run_successful_date(dag_id)
-        logger.info(f"Last successful run date: {last_run_date} in sync_customer_to_magento")
+        logger.info(f"Last successful run date: {last_run_date} in sync_customer_to_erp")
         if last_run_date:
             logger.info(f"Fetching customers modified since last successful run: {last_run_date}")
             customers = MagentoAPIClient.get_modified_customers_since(last_run_date)
@@ -122,7 +122,7 @@ def sync_customer_to_magento(**kwargs):
             except Exception as e:
                 logger.error(f"Error processing customer {customer.Name}: {e}")
     except Exception as e:
-        logger.error(f"Error in sync_customer_to_magento: {e}", exc_info=True)
+        logger.error(f"Error in sync_customer_to_erp: {e}", exc_info=True)
         raise
     finally:
         store_successful_run_time(execution_date=datetime.utcnow(), **kwargs)

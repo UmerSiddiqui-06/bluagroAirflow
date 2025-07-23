@@ -23,11 +23,11 @@ def generate_customer_entry(record):
         "SIREN": #will be set later
     }
 
-def sync_company_to_SMB(**kwargs):
+def sync_company_to_erp(**kwargs):
     try:
         logger.info("Starting sync for companies to SMB")
         last_run_date = get_last_dag_run_successful_date(dag_id)
-        logger.info(f"Last successful run date: {last_run_date} in sync_company_to_SMB")
+        logger.info(f"Last successful run date: {last_run_date} in sync_company_to_erp")
         if last_run_date:
             logger.info(f"Fetching companies modified since last successful run: {last_run_date}")
             companies = MagentoAPIClient.get_modified_companies_since(last_run_date)
@@ -48,7 +48,7 @@ def sync_company_to_SMB(**kwargs):
             except Exception as e:
                 logger.error(f"Error processing company {company.Name}: {e}")
     except Exception as e:
-        logger.error(f"Error in sync_company_to_SMB: {e}", exc_info=True)
+        logger.error(f"Error in sync_company_to_erp: {e}", exc_info=True)
         raise
     finally:
         store_successful_run_time(execution_date=datetime.utcnow(), **kwargs)
