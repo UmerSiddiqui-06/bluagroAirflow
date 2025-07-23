@@ -5,22 +5,34 @@ from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
 
 def generate_customer_entry(record):
+    db = DatabaseHelper(
+        server=os.getenv("DB_SERVER"),
+        port=os.getenv("DB_PORT"),
+        database=os.getenv("DB_NAME"),
+        username=os.getenv("DB_USER"),
+        password=os.getenv("DB_PASSWORD"),
+    )   
+    db.connect()
+    customer_group_name = MagentoAPIClient.get_customer_group_name(record.customer_group_id)
+    db.close()
     return {
-        "MainDeliveryContact_Email": #will be set later,
-        "Name": #will be set later,
-        "MainInvoicingAddress_Address1": #will be set later,
-        "MainInvoicingAddress_Address2": #will be set later,
-        "MainInvoicingAddress_Address3": #will be set later,
-        "MainInvoicingAddress_Address4": #will be set later,
-        "MainInvoicingAddress_ZipCode": #will be set later,
-        "MainInvoicingAddress_City": #will be set later,
-        "MainInvoicingAddress_CountryIsoCode": #will be set later,
-        "MainInvoicingContact_Phone": #will be set later,
-        "MainInvoicingContact_CellPhone": #will be set later,
-        "MainInvoicingContact_Email": #will be set later,
-        "SubFamilyId": #will be set later,
-        "IntracommunityVATNumber": #will be set later,
-        "SIREN": #will be set later
+        "MainDeliveryContact_Email": MagentoAPIClient.get_customer_email(record.super_user_id),
+        "Name": record.company_namem
+        "MainInvoicingAddress_Address1": record.street[0],
+        "MainInvoicingAddress_Address2": record.street[1],
+        "MainInvoicingAddress_Address3": record.street[2],
+        "MainInvoicingAddress_Address4": record.street[3],
+        "MainInvoicingAddress_ZipCode":  record.postcode,
+        "MainInvoicingAddress_City":     record.city,
+        "MainInvoicingAddress_CountryIsoCode": record.country_id,
+        "MainInvoicingContact_Phone": record.telephone,
+        "MainInvoicingContact_CellPhone": record.telephone,
+        "MainInvoicingContact_Email": record.company_email,
+        "SubFamilyId": db.get_customersubfamily_id_by_name(
+            customer_group_name
+        ),
+        "IntracommunityVATNumber": record.vat_id,
+        "SIREN": record.siren
     }
 
 def sync_company_to_erp(**kwargs):
