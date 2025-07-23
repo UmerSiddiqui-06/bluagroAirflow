@@ -7,9 +7,9 @@ load_dotenv()
 
 class ApiClientHelper:
     base_url = os.getenv("BASE_URL")
-    token = os.getenv("TOKEN")
+    integration_token = os.getenv("TOKEN")
     headers = {
-        "Authorization": f"Bearer {token}",
+        "Authorization": f"Bearer {integration_token}",
         "Content-Type": "application/json"
     }
 
