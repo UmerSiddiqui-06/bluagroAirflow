@@ -12,6 +12,8 @@ def generate_customer_entry(record):
         "MainDeliveryContact_FirstName": "",        # will be set later from record['firstname']
         "MainDeliveryContact_Fax": "",              # will be set later from record['fax']
         "MainDeliveryContact_Email": "",            # will be set later from record['email']
+        "MainDeliveryContact_Phone": "",            # will be set later from record['telephone']
+        "MainDeliveryContact_CellPhone": "",        # will be set later from record['telephone']
 
         # Payment / Logistics
         "SettlementModeId": "",                     # will be set later from record['modalite_paiement']
@@ -38,9 +40,12 @@ def generate_customer_entry(record):
         "MainInvoicingAddress_CountryIsoCode": "",  # will be set later from record['isMainInvoicing']['country_id']
 
         # Invoicing Contact
+        "MainInvoicingContact_Civility": "",        # will be set later from record['prefix']
+        "MainInvoicingContact_Name": "",            # will be set later from record['lastname']
+        "MainInvoicingContact_FirstName": "",       # will be set later from record['firstname']
+        "MainInvoicingContact_Email": "",           # will be set later from record['email']
         "MainInvoicingContact_Phone": "",           # will be set later from record['isMainInvoicing']['telephone']
         "MainInvoicingContact_CellPhone": "",       # will be fallback if phone is missing
-        "MainInvoicingContact_Email": "",           # will be set later from record['email']
 
         # Optional - to be set using lookup or logic
         "SubFamilyId": "",                          # will be set later via customer group mapping

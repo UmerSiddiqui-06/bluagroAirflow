@@ -13,26 +13,26 @@ def generate_customer_entry(record):
         password=os.getenv("DB_PASSWORD"),
     )   
     db.connect()
-    customer_group_name = MagentoAPIClient.get_customer_group_name(record.customer_group_id)
+    customer_group_name = MagentoAPIClient.get_customer_group_name(record.get("customer_group_id"))
     db.close()
     return {
-        "MainDeliveryContact_Email": MagentoAPIClient.get_customer_email(record.super_user_id),
-        "Name": record.company_namem
-        "MainInvoicingAddress_Address1": record.street[0],
-        "MainInvoicingAddress_Address2": record.street[1],
-        "MainInvoicingAddress_Address3": record.street[2],
-        "MainInvoicingAddress_Address4": record.street[3],
-        "MainInvoicingAddress_ZipCode":  record.postcode,
-        "MainInvoicingAddress_City":     record.city,
-        "MainInvoicingAddress_CountryIsoCode": record.country_id,
-        "MainInvoicingContact_Phone": record.telephone,
-        "MainInvoicingContact_CellPhone": record.telephone,
-        "MainInvoicingContact_Email": record.company_email,
+        "MainDeliveryContact_Email": MagentoAPIClient.get_customer_email(record.get("super_user_id")),
+        "Name": record.get("company_name"),
+        "MainInvoicingAddress_Address1": record.get("street", [None])[0],
+        "MainInvoicingAddress_Address2": record.get("street", [None])[1],
+        "MainInvoicingAddress_Address3": record.get("street", [None])[2],
+        "MainInvoicingAddress_Address4": record.get("street", [None])[3],
+        "MainInvoicingAddress_ZipCode":  record.get("postcode"),
+        "MainInvoicingAddress_City":     record.get("city"),
+        "MainInvoicingAddress_CountryIsoCode": record.get("country_id"),
+        "MainInvoicingContact_Phone": record.get("telephone"),
+        "MainInvoicingContact_CellPhone": record.get("telephone"),
+        "MainInvoicingContact_Email": record.get("company_email"),
         "SubFamilyId": db.get_customersubfamily_id_by_name(
             customer_group_name
         ),
-        "IntracommunityVATNumber": record.vat_id,
-        "SIREN": record.siren
+        "IntracommunityVATNumber": record.get("vat_id"),
+        "SIREN": record.get("siren")
     }
 
 def sync_company_to_erp(**kwargs):

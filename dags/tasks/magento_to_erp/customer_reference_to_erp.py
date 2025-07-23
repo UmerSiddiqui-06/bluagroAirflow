@@ -6,9 +6,9 @@ from datetime import datetime
 
 def generate_third_reference_entry(record):
     return {
-        "ThirdId":  # will be set later,
-        "ItemId":  # will be set later,
-        "Reference":  # will be set later,
+        "ThirdId": record.get("id_client")
+        "ItemId":  record.get("sku_produit"),
+        "Reference":  record.get("value")
     }
 
 def sync_customer_reference_to_erp(**kwargs):

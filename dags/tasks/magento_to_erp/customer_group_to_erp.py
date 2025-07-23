@@ -7,7 +7,7 @@ from utils.logger import logger
 
 def generate_customer_subfamily_entry(record):
     return {
-        "Caption": # will be set later,
+        "Caption": record.get("code"),
     }
 
 def sync_customer_group_to_erp(**kwargs):
