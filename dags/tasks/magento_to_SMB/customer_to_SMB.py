@@ -6,30 +6,92 @@ from utils.logger import logger
 
 def generate_customer_entry(record):
     return {
-        "MainDeliveryContact_Civility": # will be set later,
-        "MainDeliveryContact_FirstName": # will be set later,
-        "MainDeliveryContact_Name": # will be set later,
-        "MainDeliveryContact_Fax": # will be set later,
-        "MainDeliveryContact_Email": # will be set later,
-        "SettlementModeId": # will be set later,
-        "xx_Seuil_frais_de_port_gratuit_web": # will be set
+        # Contact Info (MainDeliveryContact_*)
+        "MainDeliveryContact_Civility": "",         # will be set later from record['prefix']
+        "MainDeliveryContact_Name": "",             # will be set later from record['lastname']
+        "MainDeliveryContact_FirstName": "",        # will be set later from record['firstname']
+        "MainDeliveryContact_Fax": "",              # will be set later from record['fax']
+        "MainDeliveryContact_Email": "",            # will be set later from record['email']
+
+        # Payment / Logistics
+        "SettlementModeId": "",                     # will be set later from record['modalite_paiement']
+        "xx_Seuil_frais_de_port_gratuit_web": "",   # will be set later from record['franco_port']
+
+        # Main Delivery Address
+        "MainDeliveryAddress_Address1": "",         # will be set later from record['isMainDelivery']['street[0]']
+        "MainDeliveryAddress_Address2": "",         # will be set later from record['isMainDelivery']['street[1]']
+        "MainDeliveryAddress_Address3": "",         # will be set later from record['isMainDelivery']['street[2]']
+        "MainDeliveryAddress_Address4": "",         # will be set later from record['isMainDelivery']['street[3]']
+        "MainDeliveryAddress_ZipCode": "",          # will be set later from record['isMainDelivery']['postcode']
+        "MainDeliveryAddress_City": "",             # will be set later from record['isMainDelivery']['city']
+        "MainDeliveryAddress_State": "",            # will be set later from record['isMainDelivery']['region']
+        "MainDeliveryAddress_CountryIsoCode": "",   # will be set later from record['isMainDelivery']['country_id']
+
+        # Main Invoicing Address
+        "MainInvoicingAddress_Address1": "",        # will be set later from record['isMainInvoicing']['street[0]']
+        "MainInvoicingAddress_Address2": "",        # will be set later from record['isMainInvoicing']['street[1]']
+        "MainInvoicingAddress_Address3": "",        # will be set later from record['isMainInvoicing']['street[2]']
+        "MainInvoicingAddress_Address4": "",        # will be set later from record['isMainInvoicing']['street[3]']
+        "MainInvoicingAddress_ZipCode": "",         # will be set later from record['isMainInvoicing']['postcode']
+        "MainInvoicingAddress_City": "",            # will be set later from record['isMainInvoicing']['city']
+        "MainInvoicingAddress_State": "",           # will be set later from record['isMainInvoicing']['region']
+        "MainInvoicingAddress_CountryIsoCode": "",  # will be set later from record['isMainInvoicing']['country_id']
+
+        # Invoicing Contact
+        "MainInvoicingContact_Phone": "",           # will be set later from record['isMainInvoicing']['telephone']
+        "MainInvoicingContact_CellPhone": "",       # will be fallback if phone is missing
+        "MainInvoicingContact_Email": "",           # will be set later from record['email']
+
+        # Optional - to be set using lookup or logic
+        "SubFamilyId": "",                          # will be set later via customer group mapping
+        "IntracommunityVATNumber": "",              # will be set later if available
+        "SIREN": ""                                  # will be set later from company payload
     }
 
-def generater_contact_entry(record):
+
+def generate_contact_entry(record):
     return {
-        "ContactFields_Civility": # will be set later,
-        "ContactFields_FirstName": # will be set later,
-        "ContactFields_Name": # will be set later,
-        "ContactFields_Fax": # will be set later,
-        "ContactFields_Email": # will be set later,
-        "IsMainDelivery": # will be set later,
+        "ContactFields_Civility": "",     # it will be set later
+        "ContactFields_Name": "",         # it will be set later
+        "ContactFields_FirstName": "",    # it will be set later
+        "ContactFields_Fax": "",          # it will be set later
+        "ContactFields_Email": "",        # it will be set later
+        "IsMainDelivery": "true"          # it will be set later
     }
 
-def sync_customer_to_SMB(**kwargs):
+def generate_shipping_address_entry(record):
+    return {
+        "AssociatedCustomerId": "",           # it will be set later
+        "AddressFields_Address1": "",         # it will be set later
+        "AddressFields_Address2": "",         # it will be set later
+        "AddressFields_Address3": "",         # it will be set later
+        "AddressFields_Address4": "",         # it will be set later
+        "AddressFields_ZipCode": "",          # it will be set later
+        "AddressFields_City": "",             # it will be set later
+        "AddressFields_State": "",            # it will be set later
+        "AddressFields_CountryIsoCode": "",   # it will be set later
+        "IsMainDelivery": "true"              # it will be set later
+    }
+
+def generate_billing_address_entry(record):
+    return {
+        "AssociatedCustomerId": "",           # will be set later
+        "AddressFields_Address1": "",         # it will be set later
+        "AddressFields_Address2": "",         # it will be set later
+        "AddressFields_Address3": "",         # it will be set later
+        "AddressFields_Address4": "",         # it will be set later
+        "AddressFields_ZipCode": "",          # it will be set later
+        "AddressFields_City": "",             # it will be set later
+        "AddressFields_State": "",            # it will be set later
+        "AddressFields_CountryIsoCode": "",   # it will be set later
+        "IsMainInvoicing": "true"             # it will be set later
+    }
+
+def sync_customer_to_magento(**kwargs):
     try:
-        logger.info("Starting sync for customers to SMB")
+        logger.info("Starting sync for customers to Magento")
         last_run_date = get_last_dag_run_successful_date(dag_id)
-        logger.info(f"Last successful run date: {last_run_date} in sync_customer_to_SMB")
+        logger.info(f"Last successful run date: {last_run_date} in sync_customer_to_magento")
         if last_run_date:
             logger.info(f"Fetching customers modified since last successful run: {last_run_date}")
             customers = MagentoAPIClient.get_modified_customers_since(last_run_date)
@@ -45,18 +107,23 @@ def sync_customer_to_SMB(**kwargs):
         for customer in customers:
             try:
                 logger.info(f"Processing customer: {customer.Name}")
-                SMB.sync_customer(
-                    generate_customer_entry(customer)
-                )
-                SMB.sync_contact(
-                    generater_contact_entry(customer)
-                )
-                logger.info(f"Customer {customer.Name} synced to SMB successfully")
+                customer_payload = generate_customer_entry(customer)
+                contact_payload = generate_contact_entry(customer)
+                shipping_address_payload = generate_shipping_address_entry(customer)
+                billing_address_payload = generate_billing_address_entry(customer)
+
+                # Syncing customer and related data to Magento
+                MagentoAPIClient.sync_customer(customer_payload)
+                MagentoAPIClient.sync_contact(contact_payload)
+                MagentoAPIClient.sync_shipping_address(shipping_address_payload)
+                MagentoAPIClient.sync_billing_address(billing_address_payload)
+                
+                logger.info(f"Customer {customer.Name} synced to Magento successfully")
             except Exception as e:
                 logger.error(f"Error processing customer {customer.Name}: {e}")
     except Exception as e:
-        logger.error(f"Error in sync_customer_to_SMB: {e}", exc_info=True)
+        logger.error(f"Error in sync_customer_to_magento: {e}", exc_info=True)
         raise
     finally:
         store_successful_run_time(execution_date=datetime.utcnow(), **kwargs)
-        logger.info("Completed sync for customers to SMB")
+        logger.info("Completed sync for customers to Magento")
