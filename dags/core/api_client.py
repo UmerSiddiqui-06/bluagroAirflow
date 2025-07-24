@@ -428,9 +428,7 @@ class MagentoAPIClient:
     
     @staticmethod
     def delete_customer(customer_id):
-        """
-        Deletes a customer by their Magento ID.
-        """
+        
         if not customer_id:
             raise ValueError("Customer ID cannot be empty.")
 
