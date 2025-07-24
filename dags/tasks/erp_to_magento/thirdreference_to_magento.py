@@ -2,7 +2,7 @@ from collections import namedtuple
 
 
 
-from core.api_client import MagentoAPIClient
+from core.magento_api_client import MagentoAPIClient
 from core.erp_database_client import ERPDatabaseClient
 from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger

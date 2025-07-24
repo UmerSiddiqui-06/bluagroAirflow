@@ -980,7 +980,7 @@ class MagentoAPIClient:
                 return -1  # Company not found
 
             try:
-               from core.api_client import MagentoAPIClient # Lazy import to avoid circular dependency
+               from core.magento_api_client import MagentoAPIClient # Lazy import to avoid circular dependency
                existing_data = MagentoAPIClient.get_company(company_id)
             except Exception:
                return -1  # Treat as non-existent if retrieval fails
