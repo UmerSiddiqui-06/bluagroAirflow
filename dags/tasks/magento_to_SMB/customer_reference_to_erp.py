@@ -17,15 +17,8 @@ def sync_customer_reference_to_erp(**kwargs):
         last_run_date = get_last_dag_run_successful_date(dag_id)
         logger.info(f"Last successful run date: {last_run_date} in sync_customer_reference_to_erp")
         
-        if last_run_date:
-            logger.info(f"Fetching customer references modified since last successful run: {last_run_date}")
-            customer_references = MagentoAPIClient.get_modified_customer_references_since(last_run_date)
-            if not customer_references:
-                logger.info("No customer references modified since last successful run. Fetching all customer references.")
-                customer_references = MagentoAPIClient.get_all_customer_references()
-        else:
-            logger.info("No previous successful run found. Fetching all customer references.")
-            customer_references = MagentoAPIClient.get_all_customer_references()
+        logger.info(f"Fetching customer references modified since last successful run: {last_run_date}")
+        customer_references = MagentoAPIClient.get_customer_references(last_run_date)
 
         if not customer_references:
             logger.warning("No customer references found")

@@ -128,7 +128,6 @@ class MagentoAPIClient:
         return company_ids
     
 
-    
     @staticmethod
     def get_companies(time: str = None):
         """
@@ -337,7 +336,6 @@ class MagentoAPIClient:
             raise ValueError("Email not found in customer data")
 
         return email
-    
 
     @staticmethod
     def get_customers(updated_after: str = None):
@@ -688,7 +686,7 @@ class MagentoAPIClient:
 
     
     @staticmethod
-    def get_customersubfamilies(time: str = None):
+    def get_customer_groups(time=None):
         """
         Fetch all customer groups (subfamilies) if no time filter is passed.
         If `time` is passed, returns None for now.
@@ -778,8 +776,7 @@ class MagentoAPIClient:
             raise Exception("Reference not found for deletion.")
         else:
             raise Exception(f"Failed to delete customer reference: {response.status_code} - {response.text}")
-
-    
+   
     @staticmethod
     def get_customer_reference(payload):
         """
@@ -812,7 +809,7 @@ class MagentoAPIClient:
 
 
     @staticmethod
-    def get_third_references(updated_after: str = None):
+    def get_customer_references(updated_after=None):
         """
         Fetch customer product references.
         If `updated_after` is provided, fetch only those modified after that timestamp.

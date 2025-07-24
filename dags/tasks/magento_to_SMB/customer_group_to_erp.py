@@ -15,15 +15,11 @@ def sync_customer_group_to_erp(**kwargs):
         logger.info("Starting sync for customer groups to SMB")
         last_run_date = get_last_dag_run_successful_date(dag_id)
         logger.info(f"Last successful run date: {last_run_date} in sync_customer_group_to_erp")
-        if last_run_date:
-            logger.info(f"Fetching customer groups modified since last successful run: {last_run_date}")
-            customer_groups = MagentoAPIClient.get_modified_customer_groups_since(last_run_date)
-            if not customer_groups:
-                logger.info("No customer groups modified since last successful run. Fetching all customer groups.")
-                customer_groups = MagentoAPIClient.get_all_customer_groups()
-        else:
-            logger.info("No previous successful run found. Fetching all customer groups.")
-            customer_groups = MagentoAPIClient.get_all_customer_groups()
+
+
+        logger.info("Fetching customer groups modified since last successful run")
+        customer_groups = MagentoAPIClient.get_customer_groups(last_run_date)
+
 
         if not customer_groups:
             logger.warning("No customer groups found")
