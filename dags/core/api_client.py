@@ -130,18 +130,24 @@ class MagentoAPIClient:
 
     
     @staticmethod
-    def get_all_companies():
+    def get_companies(time: str = None):
         """
-        Fetch all companies with filtered fields:
-        customer_group_id, legal_name, vat_id, and siren (from custom attributes).
-    
+        Fetch all companies with specific fields if no time filter is passed.
+        If `time` is passed, returns None (filtering not implemented yet).
+
+        Args:
+            time (str, optional): Timestamp string to filter modified companies. Currently unused.
+
         Returns:
-        List[Dict]: Each dict contains 'customer_group_id', 'legal_name', 'vat_id', 'siren'
+            List[Dict] | None: Each dict contains 'customer_group_id', 'legal_name', 'vat_id', 'siren' or None if time is passed.
         """
+        if time:
+            return None
+
         # Step 1: Fetch all company IDs
         url = f"{MagentoAPIClient.base_url}/rest/V1/amcompany/company/all"
         params = {
-        "searchCriteria[filter_groups]": ""
+            "searchCriteria[filter_groups]": ""
         }
 
         response = requests.get(url, headers=MagentoAPIClient.headers, params=params)
@@ -157,7 +163,7 @@ class MagentoAPIClient:
         for company_id in company_ids:
             company_data = MagentoAPIClient.get_company(company_id)  # will raise Exception if fails
 
-            # Step 3: Extract siren from amcompany_custom_attributes (stored as JSON string)
+            # Step 3: Extract siren from amcompany_custom_attributes
             siren_value = ""
             custom_attr_str = company_data.get("extension_attributes", {}).get("amcompany_custom_attributes", "")
             if custom_attr_str:
@@ -169,19 +175,15 @@ class MagentoAPIClient:
                     raise Exception(f"❌ Failed to parse amcompany_custom_attributes for company {company_id}: {e}")
 
             company_info = {
-            "customer_group_id": str(company_data.get("customer_group_id", "")),
-            "legal_name": company_data.get("legal_name", ""),
-            "vat_id": company_data.get("vat_tax_id", ""),
-            "siren": siren_value
-             }
+                "customer_group_id": str(company_data.get("customer_group_id", "")),
+                "legal_name": company_data.get("legal_name", ""),
+                "vat_id": company_data.get("vat_tax_id", ""),
+                "siren": siren_value
+            }
 
             companies.append(company_info)
 
         return companies
-
-
-
-
 
 
     # --------------------------------------- Customer Methods ------------------------------------
@@ -337,125 +339,92 @@ class MagentoAPIClient:
         return email
     
 
-    # --- SHARED HELPERS for all customers---
     @staticmethod
-    def _extract_address(address):
-        return {
-            "street[0]": address.get("street", [""])[0] if len(address.get("street", [])) > 0 else "",
-            "street[1]": address.get("street", ["", ""])[1] if len(address.get("street", [])) > 1 else "",
-            "street[2]": address.get("street", ["", "", ""])[2] if len(address.get("street", [])) > 2 else "",
-            "street[3]": address.get("street", ["", "", "", ""])[3] if len(address.get("street", [])) > 3 else "",
-            "postcode": address.get("postcode", ""),
-            "city": address.get("city", ""),
-            "region": address.get("region", {}).get("region", ""),
-            "country_id": address.get("country_id", ""),
-            "telephone": address.get("telephone", "")
-        }
+    def get_customers(updated_after: str = None):
+        """
+        Fetch customers. If `updated_after` is provided, fetch only those modified since that datetime.
+        Otherwise, fetch all customers.
 
-    @staticmethod
-    def _extract_customer_fields(customer):
-        shipping_address = {}
-        billing_address = {}
+        Returns:
+            List[Dict]: List of cleaned customer records
+        """
 
-        for addr in customer.get("addresses", []):
-            extracted = MagentoAPIClient._extract_address(addr)
-            if addr.get("default_shipping"):
-                shipping_address = extracted
-            if addr.get("default_billing"):
-                billing_address = extracted
+        def extract_address(address):
+            return {
+                "street[0]": address.get("street", [""])[0] if len(address.get("street", [])) > 0 else "",
+                "street[1]": address.get("street", ["", ""])[1] if len(address.get("street", [])) > 1 else "",
+                "street[2]": address.get("street", ["", "", ""])[2] if len(address.get("street", [])) > 2 else "",
+                "street[3]": address.get("street", ["", "", "", ""])[3] if len(address.get("street", [])) > 3 else "",
+                "postcode": address.get("postcode", ""),
+                "city": address.get("city", ""),
+                "region": address.get("region", {}).get("region", ""),
+                "country_id": address.get("country_id", ""),
+                "telephone": address.get("telephone", "")
+            }
 
-        custom_attrs = {
-            attr["attribute_code"]: attr["value"]
-            for attr in customer.get("custom_attributes", [])
-        }
+        def extract_customer_fields(customer):
+            shipping_address = {}
+            billing_address = {}
 
-        return {
-            "prefix": customer.get("prefix", ""),
-            "firstname": customer.get("firstname", ""),
-            "lastname": customer.get("lastname", ""),
-            "fax": customer.get("fax", ""),
-            "email": customer.get("email", ""),
-            "modalite_paiement": custom_attrs.get("modalite_paiement", ""),
-            "franco_port": custom_attrs.get("franco_port", ""),
-            "isMainDelivery": shipping_address,
-            "isMainInvoice": billing_address
-        }
+            for addr in customer.get("addresses", []):
+                extracted = extract_address(addr)
+                if addr.get("default_shipping"):
+                    shipping_address = extracted
+                if addr.get("default_billing"):
+                    billing_address = extracted
 
-    # --- FUNCTION: Fetch all customers ---
-    @staticmethod
-    def get_all_customers():
+            custom_attrs = {
+                attr["attribute_code"]: attr["value"]
+                for attr in customer.get("custom_attributes", [])
+            }
+
+            return {
+                "prefix": customer.get("prefix", ""),
+                "firstname": customer.get("firstname", ""),
+                "lastname": customer.get("lastname", ""),
+                "fax": customer.get("fax", ""),
+                "email": customer.get("email", ""),
+                "modalite_paiement": custom_attrs.get("modalite_paiement", ""),
+                "franco_port": custom_attrs.get("franco_port", ""),
+                "isMainDelivery": shipping_address,
+                "isMainInvoice": billing_address
+            }
+
         url = f"{MagentoAPIClient.base_url}/rest/V1/customers/search"
-        all_customers = []
+        customers = []
         page = 1
-        page_size = 50
+        page_size = 100
 
         while True:
             params = [
                 ("searchCriteria[pageSize]", page_size),
                 ("searchCriteria[currentPage]", page)
             ]
+
+            if updated_after:
+                params.extend([
+                    ("searchCriteria[filter_groups][0][filters][0][field]", "updated_at"),
+                    ("searchCriteria[filter_groups][0][filters][0][value]", updated_after),
+                    ("searchCriteria[filter_groups][0][filters][0][condition_type]", "gt")
+                ])
 
             response = requests.get(url, headers=MagentoAPIClient.headers, params=params)
             if response.status_code != 200:
                 raise Exception(f"❌ Failed to fetch customers on page {page}: {response.status_code} - {response.text}")
 
             data = response.json()
-            customers = data.get("items", [])
-            if not customers:
+            items = data.get("items", [])
+            if not items:
                 break
 
-            for cust in customers:
-                cleaned = MagentoAPIClient._extract_customer_fields(cust)
-                all_customers.append(cleaned)
+            for customer in items:
+                customers.append(extract_customer_fields(customer))
 
-            if len(customers) < page_size:
-                break
-            page += 1
-
-        return all_customers
-
-    # --- FUNCTION: Fetch modified customers ---
-    @staticmethod
-    def get_modified_customers_since(since_datetime: str):
-        url = f"{MagentoAPIClient.base_url}/rest/V1/customers/search"
-        all_customers = []
-        page = 1
-        page_size = 100
-
-        while True:
-            params = [
-                ("searchCriteria[filter_groups][0][filters][0][field]", "updated_at"),
-                ("searchCriteria[filter_groups][0][filters][0][value]", since_datetime),
-                ("searchCriteria[filter_groups][0][filters][0][condition_type]", "gt"),
-                ("searchCriteria[pageSize]", page_size),
-                ("searchCriteria[currentPage]", page)
-            ]
-
-            response = requests.get(url, headers=MagentoAPIClient.headers, params=params)
-            if response.status_code != 200:
-                raise Exception(f"❌ Error {response.status_code}: {response.text}")
-
-            data = response.json()
-            customers = data.get("items", [])
-            if not customers:
-                break
-
-            for cust in customers:
-                cleaned = MagentoAPIClient._extract_customer_fields(cust)
-                all_customers.append(cleaned)
-
-            if len(customers) < page_size:
+            if len(items) < page_size:
                 break
             page += 1
 
-        return all_customers
-
-
-
-
-
-
-
+        return customers
 
 
 # --------------------------------------------Address Methods -------------------------------
@@ -719,19 +688,28 @@ class MagentoAPIClient:
 
     
     @staticmethod
-    def get_all_customer_groups():
+    def get_customersubfamilies(time: str = None):
         """
-         Fetch all customer groups and return list of dicts with 'Caption' field.
-         
+        Fetch all customer groups (subfamilies) if no time filter is passed.
+        If `time` is passed, returns None for now.
+
+        Args:
+            time (str, optional): Timestamp string to filter modified groups. Currently unused.
+
+        Returns:
+            List[Dict] | None: List of dicts with 'Caption' keys or None if time is passed.
         """
+        if time:
+            return None
+
         url = f"{MagentoAPIClient.base_url}/rest/V1/customerGroups/search"
         params = {
-           "searchCriteria[filter_groups]": ""  # required even when not filtering
+            "searchCriteria[filter_groups]": ""
         }
 
         response = requests.get(url, headers=MagentoAPIClient.headers, params=params)
         if response.status_code != 200:
-           raise Exception(f"❌ Failed to fetch customer groups: {response.status_code} - {response.text}")
+            raise Exception(f"❌ Failed to fetch customer groups: {response.status_code} - {response.text}")
 
         data = response.json()
         groups = data.get("items", [])
@@ -834,21 +812,32 @@ class MagentoAPIClient:
 
 
     @staticmethod
-    def get_all_customer_references():
+    def get_third_references(updated_after: str = None):
         """
-        Fetch all customer product references from Magento (no filtering).
-        Returns a list of dictionaries with keys: id_client, sku_produit, value.
+        Fetch customer product references.
+        If `updated_after` is provided, fetch only those modified after that timestamp.
+        Otherwise, fetch all references.
+
+        Returns:
+            List[Dict]: List of formatted customer reference entries
         """
         url = f"{MagentoAPIClient.base_url}/rest/V1/bleuagro/reference"
-        all_references = []
+        references = []
         page = 1
         page_size = 100
 
         while True:
             params = [
-            ("searchCriteria[pageSize]", page_size),
-            ("searchCriteria[currentPage]", page)
+                ("searchCriteria[pageSize]", page_size),
+                ("searchCriteria[currentPage]", page)
             ]
+
+            if updated_after:
+                params.extend([
+                    ("searchCriteria[filter_groups][0][filters][0][field]", "updated_at"),
+                    ("searchCriteria[filter_groups][0][filters][0][value]", updated_after),
+                    ("searchCriteria[filter_groups][0][filters][0][condition_type]", "gt")
+                ])
 
             response = requests.get(url, headers=MagentoAPIClient.headers, params=params)
 
@@ -862,67 +851,18 @@ class MagentoAPIClient:
                 break
 
             for item in items:
-                formatted = {
-                "id_client": item.get("id_client"),
-                "sku_produit": item.get("sku_produit"),
-                "value": item.get("value")
-                }
-                all_references.append(formatted)
+                references.append({
+                    "id_client": item.get("id_client"),
+                    "sku_produit": item.get("sku_produit"),
+                    "value": item.get("value")
+                })
 
             if len(items) < page_size:
                 break
 
             page += 1
 
-        return all_references
-    @staticmethod
-    def get_modified_customer_references_since(updated_after: str):
-        """
-        Fetch all customer product references modified after a given datetime.
-        Returns a list of dictionaries with keys: id_client, sku_produit, value.
-        """
-        url = f"{MagentoAPIClient.base_url}/rest/V1/bleuagro/reference"
-        modified_references = []
-        page = 1
-        page_size = 100
-
-        while True:
-            params = [
-            ("searchCriteria[filter_groups][0][filters][0][field]", "update_at"),
-            ("searchCriteria[filter_groups][0][filters][0][value]", updated_after),
-            ("searchCriteria[filter_groups][0][filters][0][condition_type]", "gt"),
-            ("searchCriteria[pageSize]", page_size),
-            ("searchCriteria[currentPage]", page)
-            ]
-
-            response = requests.get(url, headers=MagentoAPIClient.headers, params=params)
-
-            if response.status_code != 200:
-                raise Exception(f"❌ Failed to fetch references on page {page}: {response.status_code} - {response.text}")
-
-            data = response.json()
-            items = data.get("items", [])
-
-            if not items:
-                break
-
-            for item in items:
-                formatted = {
-                "id_client": item.get("id_client"),
-                "sku_produit": item.get("sku_produit"),
-                "value": item.get("value")
-                }
-                modified_references.append(formatted)
-
-            if len(items) < page_size:
-                break
-
-            page += 1
-
-        return modified_references
-
-
-    
+        return references
 
 
  # ------------------------------------ status Methods -------------------------------------
