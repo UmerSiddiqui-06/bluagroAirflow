@@ -288,7 +288,7 @@ class SMB:
             # Connect to the ERP database
             db.connect()
             # Try to fetch an existing ERP entry by Email
-            existing_erp_record = db.get_delivery_contact_by_email(entry["ContactFields_Email"])
+            existing_erp_record = db.get_main_delivery_contact_by_email(entry["ContactFields_Email"])
             # Close DB connection
             db.close()
 
@@ -349,7 +349,7 @@ class SMB:
             # Connect to the ERP database
             db.connect()
             # Try to fetch an existing ERP entry by Email
-            existing_erp_record = db.get_invoicing_contact_by_email(entry["ContactFields_Email"])
+            existing_erp_record = db.get_main_invoicing_contact_by_email(entry["ContactFields_Email"])
             # Close DB connection
             db.close()
 

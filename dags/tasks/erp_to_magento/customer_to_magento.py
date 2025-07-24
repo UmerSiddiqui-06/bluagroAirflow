@@ -182,15 +182,10 @@ def sync_customer_to_magento(**kwargs):
         dag_id = kwargs['dag'].dag_id
         last_run_date = get_last_dag_run_successful_date(dag_id)
         logger.info(f"Last successful run date: {last_run_date} in sync_customer_to_magento")
-        if last_run_date:
-            logger.info(f"Fetching customers modified since last successful run: {last_run_date}")
-            rows = db.get_modified_customers_since(last_run_date)
-            if not rows:
-                logger.info("No customers modified implementaion since last successful run. Fetching all customers.")
-                rows = db.get_all_customers()
-        else:
-            logger.info("No previous successful run found. Fetching all customers.")
-            rows = db.get_all_customers()
+
+        # Fetch customers
+        logger.info("Fetching customers...")
+        rows = db.get_customers(last_run_date)
             
         if not rows:
             logger.warning("No customers found")
