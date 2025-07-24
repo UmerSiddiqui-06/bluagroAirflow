@@ -192,15 +192,21 @@ def sync_customer_to_magento(**kwargs):
                 logger.info(f"Processing customer {i}")
                 send_customer_payload(generate_customer_payload(record))
                 logger.info(f"Customer {i} processed successfully")
-                # Process shipping address
-                logger.info(f"Processing shipping address for customer {i}")
-                send_address_payload(generate_shipping_address_payload(record))
-                logger.info(f"Shipping address for customer {i} processed successfully")
 
                 # Process billing address
                 logger.info(f"Processing billing address for customer {i}")
-                send_address_payload(generate_billing_address_payload(record))
+                address_payload_1 = generate_billing_address_payload(record)
+                if record.get('UseInvoicingAddressAsDeliveryAddress'):
+                    address_payload_1['default_shipping'] = True
+                send_address_payload(address_payload_1)
                 logger.info(f"Billing address for customer {i} processed successfully")
+
+                # Process shipping address
+                if not record.get('UseInvoicingAddressAsDeliveryAddress'):
+                    logger.info(f"Processing shipping address for customer {i}")
+                    address_payload_2 = generate_shipping_address_payload(record)
+                    send_address_payload(address_payload_2)
+                    logger.info(f"Shipping address for customer {i} processed successfully")
                 
                 # Process company
                 logger.info(f"Processing company for {record.MainDeliveryContact_Email}")
