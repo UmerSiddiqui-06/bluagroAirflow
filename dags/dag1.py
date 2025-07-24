@@ -5,7 +5,6 @@ import os
 from dotenv import load_dotenv
 from airflow.models import DagRun
 
-from utils.dag_run_time import store_last_run_time
 from utils.logger import logger
 # Load environment variables
 load_dotenv()

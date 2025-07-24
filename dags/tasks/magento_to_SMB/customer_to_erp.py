@@ -77,30 +77,30 @@ def generate_invoicing_contact_entry(record):
 
 def generate_shipping_address_entry(record):
     return {
-        "AssociatedCustomerId": 
-        "AddressFields_Address1": "",         # it will be set later
-        "AddressFields_Address2": "",         # it will be set later
-        "AddressFields_Address3": "",         # it will be set later
-        "AddressFields_Address4": "",         # it will be set later
-        "AddressFields_ZipCode": "",          # it will be set later
-        "AddressFields_City": "",             # it will be set later
-        "AddressFields_State": "",            # it will be set later
-        "AddressFields_CountryIsoCode": "",   # it will be set later
-        "IsMainDelivery": "true"              # it will be set later
+        "AssociatedCustomerId": # it will be set later
+        "AddressFields_Address1": record.get('DefaultShipping').get('street')[0],
+        "AddressFields_Address2": record.get('DefaultShipping').get('street')[1],
+        "AddressFields_Address3": record.get('DefaultShipping').get('street')[2],
+        "AddressFields_Address4": record.get('DefaultShipping').get('street')[3],
+        "AddressFields_ZipCode": record.get('DefaultShipping').get('postcode'),
+        "AddressFields_City": record.get('DefaultShipping').get('city'),
+        "AddressFields_State": record.get('DefaultShipping').get('region'),
+        "AddressFields_CountryIsoCode": record.get('DefaultShipping').get('country_id'),
+        "IsMainDelivery": "true"
     }
 
 def generate_billing_address_entry(record):
     return {
-        "AssociatedCustomerId": 
-        "AddressFields_Address1": "",         # it will be set later
-        "AddressFields_Address2": "",         # it will be set later
-        "AddressFields_Address3": "",         # it will be set later
-        "AddressFields_Address4": "",         # it will be set later
-        "AddressFields_ZipCode": "",          # it will be set later
-        "AddressFields_City": "",             # it will be set later
-        "AddressFields_State": "",            # it will be set later
-        "AddressFields_CountryIsoCode": "",   # it will be set later
-        "IsMainInvoicing": "true"             # it will be set later
+        "AssociatedCustomerId":         # it will be set later
+        "AddressFields_Address1": record.get('DefaultBilling').get('street')[0],
+        "AddressFields_Address2": record.get('DefaultBilling').get('street')[1],
+        "AddressFields_Address3": record.get('DefaultBilling').get('street')[2],
+        "AddressFields_Address4": record.get('DefaultBilling').get('street')[3],
+        "AddressFields_ZipCode": record.get('DefaultBilling').get('postcode'),
+        "AddressFields_City": record.get('DefaultBilling').get('city'),
+        "AddressFields_State": record.get('DefaultBilling').get('region'),
+        "AddressFields_CountryIsoCode": record.get('DefaultBilling').get('country_id'),
+        "IsMainInvoicing": "true"
     }
 
 def sync_customer_to_erp(**kwargs):
