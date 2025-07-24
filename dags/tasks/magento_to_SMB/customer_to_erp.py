@@ -1,4 +1,5 @@
 from core.magento_api_client import MagentoAPIClient
+from core.erp_database_client import ERPDatabaseClient
 from core.smb import SMB
 from utils.dag_run_time import get_last_dag_run_successful_date
 
@@ -75,14 +76,6 @@ def generate_invoicing_contact_entry(record):
     }
 
 def generate_shipping_address_entry(record):
-    db = DatabaseHelper(
-        host=settings.MAGENTO_DB_HOST,
-        port=settings.MAGENTO_DB_PORT,
-        user=settings.MAGENTO_DB_USER,
-        password=settings.MAGENTO_DB_PASSWORD,
-        database=settings.MAGENTO_DB_NAME
-    )
-    db.connect()
     return {
         "AssociatedCustomerId": 
         "AddressFields_Address1": "",         # it will be set later

@@ -2,6 +2,7 @@ from collections import namedtuple
 
 
 from core.api_client import MagentoAPIClient
+from core.erp_database_client import ERPDatabaseClient
 from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
 
@@ -26,16 +27,8 @@ def send_customer_group_payload(record):
         logger.info("Customer group updated successfully")
 
 def sync_customersubfamily_to_magento(**kwargs):
-    db = DatabaseHelper(
-        server=os.getenv("DB_SERVER"),
-        port=os.getenv("DB_PORT"),
-        database=os.getenv("DB_NAME"),
-        username=os.getenv("DB_USER"),
-        password=os.getenv("DB_PASSWORD"),
-    )
     
     try:
-        db.connect()
         logger.info("DB connected successfully for customer subfamilies sync")
         
         # Get the last successful DAG run time
@@ -46,8 +39,8 @@ def sync_customersubfamily_to_magento(**kwargs):
 
         # Fetch subfamilies
         logger.info("Fetching customer subfamilies...")
-        subfamilies=db.get_customersubfamilies(last_run_date)
-        
+        subfamilies=ERPDatabaseClient.get_customersubfamilies(last_run_date)
+
         if not subfamilies:
             logger.warning("No customer subfamilies found")
             return
@@ -71,5 +64,5 @@ def sync_customersubfamily_to_magento(**kwargs):
         logger.error(f"Error in sync_customersubfamily_to_magento: {str(e)}", exc_info=True)
         raise
     finally:
-        db.disconnect()
+        ERPDatabaseClient.disconnect()
         logger.info("DB disconnected for customer subfamilies sync")

@@ -3,7 +3,7 @@ from collections import namedtuple
 
 
 from core.api_client import MagentoAPIClient
-from core.database_helper import DatabaseHelper
+from core.erp_database_client import ERPDatabaseClient
 from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
 
@@ -34,16 +34,8 @@ def send_third_reference_payload(payload):
         MagentoAPIClient.update_third_reference(payload)
         logger.info("Third reference updated successfully") 
 def sync_third_reference_to_magento(**kwargs):
-    db = DatabaseHelper(
-        server=os.getenv("DB_SERVER"),
-        port=os.getenv("DB_PORT"),
-        database=os.getenv("DB_NAME"),
-        username=os.getenv("DB_USER"),
-        password=os.getenv("DB_PASSWORD"),
-    )
     
     try:
-        db.connect()
         logger.info("DB connected successfully for third reference sync")
         
         # Get the last successful DAG run time
@@ -53,7 +45,7 @@ def sync_third_reference_to_magento(**kwargs):
         
         # Fetch third references
         logger.info("Fetching third references...")
-        third_references = db.get_third_references(last_run_date)
+        third_references = ERPDatabaseClient.get_third_references(last_run_date)
             
         if not third_references:
             logger.warning("No third references found")
@@ -73,5 +65,3 @@ def sync_third_reference_to_magento(**kwargs):
                 
     except Exception as e:
         logger.error(f"Error during third reference sync: {str(e)}", exc_info=True)
-    finally:
-        db.close()  # Ensure the database connection is closed

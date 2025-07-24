@@ -1,23 +1,16 @@
 from core.magento_api_client import MagentoAPIClient
+from core.erp_database_client import ERPDatabaseClient
 from core.smb import SMB
 from utils.dag_run_time import get_last_dag_run_successful_date
 
 from utils.logger import logger
 
 def generate_customer_entry(record):
-    db = DatabaseHelper(
-        server=os.getenv("DB_SERVER"),
-        port=os.getenv("DB_PORT"),
-        database=os.getenv("DB_NAME"),
-        username=os.getenv("DB_USER"),
-        password=os.getenv("DB_PASSWORD"),
-    )   
-    db.connect()
+
     customer_group_name = MagentoAPIClient.get_customer_group_name(record.get("customer_group_id"))
-    db.close()
     return {
         "Name": record.get("legal_name"),
-        "SubFamilyId": db.get_customersubfamily_id_by_name(
+        "SubFamilyId": ERPDatabaseClient.get_customersubfamily_id_by_name(
             customer_group_name
         ),
         "IntracommunityVATNumber": record.get("vat_id"),

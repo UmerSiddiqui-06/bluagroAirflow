@@ -2,6 +2,7 @@ from collections import namedtuple
 
 
 from core.api_client import MagentoAPIClient
+from core.erp_database_client import ERPDatabaseClient
 from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
 
@@ -108,7 +109,7 @@ def generate_company_payload(record):
         "telephone": record.MainInvoicingContact_Phone or record.MainInvoicingContact_CellPhone,
         "vat_id": record.IntracommunityVATNumber,
         "customer_group_id": MagentoAPIClient.get_customerGroup_id_by_name(
-            db.get_customersubfamily_caption(record.SubFamilyId)
+            ERPDatabaseClient.get_customersubfamily_caption(record.SubFamilyId)
         ),
         "street": [
             record.MainInvoicingAddress_Address1,
@@ -166,16 +167,8 @@ def send_company_payload(payload):
 
 # --- Main Task Function for DAG ---
 def sync_customer_to_magento(**kwargs):
-    db = DatabaseHelper(
-        server=os.getenv("DB_SERVER"),
-        port=os.getenv("DB_PORT"),
-        database=os.getenv("DB_NAME"),
-        username=os.getenv("DB_USER"),
-        password=os.getenv("DB_PASSWORD"),
-    )
     
     try:
-        db.connect()
         logger.info("DB connected successfully")
         
         # Get the last successful DAG run time
@@ -185,7 +178,7 @@ def sync_customer_to_magento(**kwargs):
 
         # Fetch customers
         logger.info("Fetching customers...")
-        rows = db.get_customers(last_run_date)
+        rows = ERPDatabaseClient.get_customers(last_run_date)
             
         if not rows:
             logger.warning("No customers found")
@@ -222,5 +215,4 @@ def sync_customer_to_magento(**kwargs):
         logger.error(f"Error in sync_customer_to_magento: {str(e)}", exc_info=True)
         raise  # Re-raise to mark task as failed in Airflow
     finally:
-        db.disconnect()
         logger.info("DB disconnected")

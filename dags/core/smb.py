@@ -1,17 +1,10 @@
 import pandas as pd
 import os
 from dotenv import load_dotenv
-from core.database_helper import DatabaseHelper
+from core.erp_database_client import ERPDatabaseClient
 load_dotenv()
 
-class SMB:  
-    db = DatabaseHelper(
-        server=os.getenv("DB_SERVER"),
-        port=os.getenv("DB_PORT"),
-        database=os.getenv("DB_NAME"),
-        username=os.getenv("DB_USER"),
-        password=os.getenv("DB_PASSWORD"),
-    )    
+class SMB:     
     CUSTOMERSUBFAMILY_KEYS = [
         'caption'
     ]
@@ -171,10 +164,8 @@ class SMB:
             # Use the record from CSV if found
             existing_erp_record = matched_rows.iloc[0].to_dict()
         else:
-            # If not found in CSV, fall back to ERP DB
-            db.connect()
-            existing_erp_record = db.get_customersubfamily_by_caption(entry["caption"])
-            db.close()
+            # If not found in CSV, fall back to ERP ERPDatabaseClient
+            existing_erp_record = ERPDatabaseClient.get_customersubfamily_by_caption(entry["caption"])
 
         if not existing_erp_record:
             # If entry is new, create a fresh record
@@ -227,12 +218,8 @@ class SMB:
         if not matched_rows.empty:
             existing_erp_record = matched_rows.iloc[0].to_dict()
         else:
-            # Connect to the ERP database
-            db.connect()
             # Try to fetch an existing ERP entry by SIREN
-            existing_erp_record = db.get_customer_by_siren(entry["SIREN"])
-            # Close DB connection
-            db.close()
+            existing_erp_record = ERPDatabaseClient.get_customer_by_siren(entry["SIREN"])
 
         if not existing_erp_record:
             # If entry is new, prepare a new row with default fields
@@ -285,12 +272,8 @@ class SMB:
         if not matched_rows.empty:
             existing_erp_record = matched_rows.iloc[0].to_dict()
         else:
-            # Connect to the ERP database
-            db.connect()
             # Try to fetch an existing ERP entry by Email
-            existing_erp_record = db.get_main_delivery_contact_by_email(entry["ContactFields_Email"])
-            # Close DB connection
-            db.close()
+            existing_erp_record = ERPDatabaseClient.get_main_delivery_contact_by_email(entry["ContactFields_Email"])
 
         if not existing_erp_record:
             # If entry is new, prepare a new row with default fields
@@ -346,12 +329,10 @@ class SMB:
         if not matched_rows.empty:
             existing_erp_record = matched_rows.iloc[0].to_dict()
         else:
-            # Connect to the ERP database
-            db.connect()
+
             # Try to fetch an existing ERP entry by Email
-            existing_erp_record = db.get_main_invoicing_contact_by_email(entry["ContactFields_Email"])
-            # Close DB connection
-            db.close()
+            existing_erp_record = ERPDatabaseClient.get_main_invoicing_contact_by_email(entry["ContactFields_Email"])
+
 
         if not existing_erp_record:
             # If entry is new, prepare a new row with default fields
@@ -407,12 +388,10 @@ class SMB:
         if not matched_rows.empty:
             existing_erp_record = matched_rows.iloc[0].to_dict()
         else:
-            # Connect to the ERP database
-            db.connect()
+
             # Try to fetch an existing ERP entry by AssociationCustomerId
-            existing_erp_record = db.get_delivery_address_by_association_customer_id(entry["AssociationCustomerId"])
-            # Close DB connection
-            db.close()
+            existing_erp_record = ERPDatabaseClient.get_delivery_address_by_association_customer_id(entry["AssociationCustomerId"])
+
 
         if not existing_erp_record:
             # If entry is new, prepare a new row with default fields
@@ -468,12 +447,10 @@ class SMB:
         if not matched_rows.empty:
             existing_erp_record = matched_rows.iloc[0].to_dict()
         else:
-            # Connect to the ERP database
-            db.connect()
+
             # Try to fetch an existing ERP entry by AssociationCustomerId
-            existing_erp_record = db.get_invoicing_address_by_association_customer_id(entry["AssociationCustomerId"])
-            # Close DB connection
-            db.close()
+            existing_erp_record = ERPDatabaseClient.get_invoicing_address_by_association_customer_id(entry["AssociationCustomerId"])
+
 
         if not existing_erp_record:
             # If entry is new, prepare a new row with default fields
@@ -529,14 +506,10 @@ class SMB:
             # Use the existing CSV record as base
             existing_record = dict(csv_match.iloc[0])
         else:
-            # Connect to the ERP database
-            db.connect()
 
             # Try to fetch an existing ERP entry by Reference
-            existing_erp_record = db.get_third_reference_by_reference_and_third_id(entry["Reference"], entry["ThirdId"])
+            existing_erp_record = ERPDatabaseClient.get_third_reference_by_reference_and_third_id(entry["Reference"], entry["ThirdId"])
 
-            # Close DB connection
-            db.close()
 
             if not existing_erp_record:
                 # If entry is new, prepare a new row with default fields
