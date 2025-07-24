@@ -126,6 +126,12 @@ class MagentoAPIClient:
             raise ValueError("Company ID(s) not found in response")
 
         return company_ids
+    
+    
+
+
+
+
 
 
     # --------------------------------------- Customer Methods ------------------------------------
@@ -746,6 +752,127 @@ class MagentoAPIClient:
             raise Exception(f"Failed to delete customer reference: {response.status_code} - {response.text}")
 
     
+    @staticmethod
+    def get_customer_reference(payload):
+        """
+        Retrieve a specific customer reference using id_client and sku_produit from the payload.
+
+        Payload format:
+        {
+            "id_client": "123",
+            "sku_produit": "ABC123",
+            "value": "XYZ"  # optional, not used in lookup
+        }
+        """
+        client_id = payload.get("id_client")
+        product_sku = payload.get("sku_produit")
+
+        if not client_id or not product_sku:
+            raise ValueError("Payload must include both 'id_client' and 'sku_produit'.")
+
+        handle = f"{client_id}-{product_sku}"
+        url = f"{MagentoAPIClient.base_url}/rest/V1/bleuagro/reference/{handle}"
+
+        response = requests.get(url, headers=MagentoAPIClient.headers)
+
+        if response.status_code == 200:
+            return response.json()
+        elif response.status_code == 404:
+            return {"error": "Reference not found", "status_code": 404}
+        else:
+            raise Exception(f"Failed to fetch customer reference: {response.status_code} - {response.text}")
+
+
+    @staticmethod
+    def get_all_customer_references():
+        """
+        Fetch all customer product references from Magento (no filtering).
+        Returns a list of dictionaries with keys: id_client, sku_produit, value.
+        """
+        url = f"{MagentoAPIClient.base_url}/rest/V1/bleuagro/reference"
+        all_references = []
+        page = 1
+        page_size = 100
+
+        while True:
+            params = [
+            ("searchCriteria[pageSize]", page_size),
+            ("searchCriteria[currentPage]", page)
+            ]
+
+            response = requests.get(url, headers=MagentoAPIClient.headers, params=params)
+
+            if response.status_code != 200:
+                raise Exception(f"❌ Failed to fetch references on page {page}: {response.status_code} - {response.text}")
+
+            data = response.json()
+            items = data.get("items", [])
+
+            if not items:
+                break
+
+            for item in items:
+                formatted = {
+                "id_client": item.get("id_client"),
+                "sku_produit": item.get("sku_produit"),
+                "value": item.get("value")
+                }
+                all_references.append(formatted)
+
+            if len(items) < page_size:
+                break
+
+            page += 1
+
+        return all_references
+    @staticmethod
+    def get_modified_customer_references_since(updated_after: str):
+        """
+        Fetch all customer product references modified after a given datetime.
+        Returns a list of dictionaries with keys: id_client, sku_produit, value.
+        """
+        url = f"{MagentoAPIClient.base_url}/rest/V1/bleuagro/reference"
+        modified_references = []
+        page = 1
+        page_size = 100
+
+        while True:
+            params = [
+            ("searchCriteria[filter_groups][0][filters][0][field]", "update_at"),
+            ("searchCriteria[filter_groups][0][filters][0][value]", updated_after),
+            ("searchCriteria[filter_groups][0][filters][0][condition_type]", "gt"),
+            ("searchCriteria[pageSize]", page_size),
+            ("searchCriteria[currentPage]", page)
+            ]
+
+            response = requests.get(url, headers=MagentoAPIClient.headers, params=params)
+
+            if response.status_code != 200:
+                raise Exception(f"❌ Failed to fetch references on page {page}: {response.status_code} - {response.text}")
+
+            data = response.json()
+            items = data.get("items", [])
+
+            if not items:
+                break
+
+            for item in items:
+                formatted = {
+                "id_client": item.get("id_client"),
+                "sku_produit": item.get("sku_produit"),
+                "value": item.get("value")
+                }
+                modified_references.append(formatted)
+
+            if len(items) < page_size:
+                break
+
+            page += 1
+
+        return modified_references
+
+
+    
 
 
  # ------------------------------------ status Methods -------------------------------------
@@ -896,6 +1023,26 @@ class MagentoAPIClient:
                        return 1
 
             return 0
+        
+        elif payload_type == "thirdreferences":
+            try:
+                existing_data = MagentoAPIClient.get_customer_reference(payload)
+                if "error" in existing_data and existing_data["status_code"] == 404:
+                    return -1  # Reference not found, needs to be created
+            except Exception:
+                return -1  # Treat errors as missing reference
+
+            # Compare only the relevant fields
+            expected_handle = f"{payload.get('id_client')}-{payload.get('sku_produit')}"
+            existing_handle = existing_data.get("handle")
+
+            if existing_handle != expected_handle:
+                return 1  # Unexpected mismatch
+
+            if existing_data.get("value") != payload.get("value"):
+                return 1  # Value is different → needs update
+
+            return 0  # All good
 
         else:
             raise ValueError(f"Unknown payload type: {payload_type}")
