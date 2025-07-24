@@ -127,7 +127,57 @@ class MagentoAPIClient:
 
         return company_ids
     
+
     
+    @staticmethod
+    def get_all_companies():
+        """
+        Fetch all companies with filtered fields:
+        customer_group_id, legal_name, vat_id, and siren (from custom attributes).
+    
+        Returns:
+        List[Dict]: Each dict contains 'customer_group_id', 'legal_name', 'vat_id', 'siren'
+        """
+        # Step 1: Fetch all company IDs
+        url = f"{MagentoAPIClient.base_url}/rest/V1/amcompany/company/all"
+        params = {
+        "searchCriteria[filter_groups]": ""
+        }
+
+        response = requests.get(url, headers=MagentoAPIClient.headers, params=params)
+        if response.status_code != 200:
+            raise Exception(f"❌ Failed to fetch company list: {response.status_code} - {response.text}")
+
+        data = response.json()
+        company_ids = [item.get("company_id") for item in data.get("items", []) if item.get("company_id")]
+
+        companies = []
+
+        # Step 2: Fetch full details for each company
+        for company_id in company_ids:
+            company_data = MagentoAPIClient.get_company(company_id)  # will raise Exception if fails
+
+            # Step 3: Extract siren from amcompany_custom_attributes (stored as JSON string)
+            siren_value = ""
+            custom_attr_str = company_data.get("extension_attributes", {}).get("amcompany_custom_attributes", "")
+            if custom_attr_str:
+                try:
+                    custom_attrs = json.loads(custom_attr_str)
+                    if isinstance(custom_attrs, dict):
+                        siren_value = next(iter(custom_attrs.values()), "")
+                except json.JSONDecodeError as e:
+                    raise Exception(f"❌ Failed to parse amcompany_custom_attributes for company {company_id}: {e}")
+
+            company_info = {
+            "customer_group_id": str(company_data.get("customer_group_id", "")),
+            "legal_name": company_data.get("legal_name", ""),
+            "vat_id": company_data.get("vat_tax_id", ""),
+            "siren": siren_value
+             }
+
+            companies.append(company_info)
+
+        return companies
 
 
 
