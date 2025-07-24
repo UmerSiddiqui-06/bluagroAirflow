@@ -46,6 +46,9 @@ def sync_customersubfamily_to_magento(**kwargs):
         if last_run_date:
             logger.info(f"Fetching subfamilies modified since last successful run: {last_run_date}")
             subfamilies = db.get_modified_customersubfamilies_since(last_run_date)
+            if not subfamilies:
+                logger.info("No customer subfamilies modified since last successful run. Fetching all subfamilies.")
+                subfamilies = db.get_all_customersubfamilies()
         else:
             logger.info("No previous successful run found. Fetching all subfamilies.")
             subfamilies = db.get_all_customersubfamilies()

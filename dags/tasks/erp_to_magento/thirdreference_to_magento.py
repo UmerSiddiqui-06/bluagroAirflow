@@ -54,6 +54,9 @@ def sync_third_reference_to_magento(**kwargs):
         if last_run_date:
             logger.info(f"Fetching third references modified since last successful run: {last_run_date}")
             third_references = db.get_modified_third_references_since(last_run_date)
+            if not third_references:
+                logger.info("No third references modified since last successful run. Fetching all third references.")
+                third_references = db.get_all_third_references()
         else:
             logger.info("No previous successful run found. Fetching all third references.")
             third_references = db.get_all_third_references()

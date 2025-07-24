@@ -32,6 +32,9 @@ def sync_company_to_erp(**kwargs):
         if last_run_date:
             logger.info(f"Fetching companies modified since last successful run: {last_run_date}")
             companies = MagentoAPIClient.get_modified_companies_since(last_run_date)
+            if not companies:
+                logger.info("No companies modified since last successful run. Fetching all companies.")
+                companies = MagentoAPIClient.get_all_companies()
         else:
             logger.info("No previous successful run found. Fetching all companies.")
             companies = MagentoAPIClient.get_all_companies()

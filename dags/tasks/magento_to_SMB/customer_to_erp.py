@@ -122,6 +122,9 @@ def sync_customer_to_erp(**kwargs):
         if last_run_date:
             logger.info(f"Fetching customers modified since last successful run: {last_run_date}")
             customers = MagentoAPIClient.get_modified_customers_since(last_run_date)
+            if not customers:
+                logger.info("No customers modified since last successful run. Fetching all customers.")
+                customers = MagentoAPIClient.get_all_customers()
         else:
             logger.info("No previous successful run found. Fetching all customers.")
             customers = MagentoAPIClient.get_all_customers()

@@ -18,6 +18,9 @@ def sync_customer_group_to_erp(**kwargs):
         if last_run_date:
             logger.info(f"Fetching customer groups modified since last successful run: {last_run_date}")
             customer_groups = MagentoAPIClient.get_modified_customer_groups_since(last_run_date)
+            if not customer_groups:
+                logger.info("No customer groups modified since last successful run. Fetching all customer groups.")
+                customer_groups = MagentoAPIClient.get_all_customer_groups()
         else:
             logger.info("No previous successful run found. Fetching all customer groups.")
             customer_groups = MagentoAPIClient.get_all_customer_groups()

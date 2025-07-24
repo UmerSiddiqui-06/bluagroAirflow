@@ -185,6 +185,9 @@ def sync_customer_to_magento(**kwargs):
         if last_run_date:
             logger.info(f"Fetching customers modified since last successful run: {last_run_date}")
             rows = db.get_modified_customers_since(last_run_date)
+            if not rows:
+                logger.info("No customers modified implementaion since last successful run. Fetching all customers.")
+                rows = db.get_all_customers()
         else:
             logger.info("No previous successful run found. Fetching all customers.")
             rows = db.get_all_customers()
