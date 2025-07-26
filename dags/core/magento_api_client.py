@@ -423,6 +423,21 @@ class MagentoAPIClient:
             page += 1
 
         return customers
+    
+    @staticmethod
+    def delete_customer(customer_id):
+        
+        if not customer_id:
+            raise ValueError("Customer ID cannot be empty.")
+
+        url = f"{MagentoAPIClient.base_url}/rest/V1/customers/{customer_id}"
+        response = requests.delete(url, headers=MagentoAPIClient.headers)
+
+        if response.status_code == 200:
+            return {"message": f"✅ Customer with ID {customer_id} deleted successfully."}
+        else:
+            raise Exception(f"❌ Failed to delete customer: {response.status_code} - {response.text}")
+
 
 
 # --------------------------------------------Address Methods -------------------------------
