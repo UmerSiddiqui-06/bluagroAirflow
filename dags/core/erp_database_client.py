@@ -146,6 +146,13 @@ class ERPDatabaseClient:
             raise ValueError(f"Invoicing contact not found for email: {email}")
         return rows[0]
 
+    @classmethod 
+    def get_main_delivery_contact_id_by_email(cls, email):
+        query = "SELECT Id FROM Contact WHERE ContactFields_Email = ? AND IsMainDelivery = 1"
+        rows = cls.execute_query(query, (email,))
+        if not rows:
+            raise ValueError(f"Delivery contact not found for email: {email}")
+        return rows[0][0]
     # ThirdReference methods
     @classmethod
     def get_third_references(cls, since_datetime=None):

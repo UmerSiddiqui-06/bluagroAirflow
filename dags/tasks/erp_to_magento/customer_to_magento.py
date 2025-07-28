@@ -37,6 +37,7 @@ def generate_customer_payload(record):
         "custom_attributes": [
             {"attribute_code": "modalite_paiement", "value": str(record.SettlementModeId)},
             {"attribute_code": "franco_port", "value": str(int(record.xx_Seuil_frais_de_port_gratuit_web))}
+            {"attribute_code": "id_contact_ebp", "value": str(ERPDatabaseClient.get_main_delivery_contact_id_by_email(record.MainDeliveryContact_Email))}
         ]
     }
 
