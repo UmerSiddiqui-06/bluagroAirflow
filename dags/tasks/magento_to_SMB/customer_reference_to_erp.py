@@ -6,7 +6,7 @@ from datetime import datetime
 
 def generate_third_reference_entry(record):
     return {
-        "ThirdId": record.get("id_client")
+        "ThirdId": MagentoAPIClient.get_customer_field_value("id_contact_edp", record.get("id_client")),
         "ItemId":  record.get("sku_produit"),
         "Reference":  record.get("value")
     }
