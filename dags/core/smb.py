@@ -167,7 +167,7 @@ class SMB:
             existing_erp_record = matched_rows.iloc[0].to_dict()
         else:
             # If not found in CSV, fall back to ERP ERPDatabaseClient
-            existing_erp_record = ERPDatabaseClient.get_customersubfamily_by_caption(entry["caption"])
+            existing_erp_record = ERPDatabaseClient.CustomerSubFamily.get_by_caption(entry["caption"])
 
         if not existing_erp_record:
             # If entry is new, create a fresh record
@@ -216,12 +216,12 @@ class SMB:
             csv_df = pd.DataFrame()
 
         # Try to fetch an existing ERP entry by SIREN from CSV first
-        matched_rows = csv_df[csv_df["SIREN"] == entry["SIREN"]]
+        matched_rows = csv_df[csv_df["Id"] == entry["Id"]]
         if not matched_rows.empty:
             existing_erp_record = matched_rows.iloc[0].to_dict()
         else:
             # Try to fetch an existing ERP entry by SIREN
-            existing_erp_record = ERPDatabaseClient.get_customer_by_siren(entry["SIREN"])
+            existing_erp_record = ERPDatabaseClient.Customer.get_by_id(entry["Id"])
 
         if not existing_erp_record:
             # If entry is new, prepare a new row with default fields
@@ -246,7 +246,7 @@ class SMB:
             }
 
         # Remove any existing record with the same SIREN
-        csv_df = csv_df[csv_df["SIREN"] != synced_record["SIREN"]]
+        csv_df = csv_df[csv_df["Id"] != synced_record["Id"]]
 
         # Append the new or updated record
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
@@ -266,16 +266,13 @@ class SMB:
             SMB.create_csv("contact")
             csv_df = pd.DataFrame()
 
-        # Try to fetch an existing ERP entry by Email and isMainDelivery == True from CSV first
-        matched_rows = csv_df[
-            (csv_df["ContactFields_Email"] == entry["ContactFields_Email"]) &
-            (csv_df["IsMainDelivery"] == True)
-        ]
+        # Try to fetch an existing ERP entry by Id from CSV first
+        matched_rows = csv_df[csv_df["Id"] == entry["Id"]]
         if not matched_rows.empty:
             existing_erp_record = matched_rows.iloc[0].to_dict()
         else:
-            # Try to fetch an existing ERP entry by Email
-            existing_erp_record = ERPDatabaseClient.get_main_delivery_contact_by_email(entry["ContactFields_Email"])
+            # Try to fetch from ERP by Id
+            existing_erp_record = ERPDatabaseClient.Contact.get_by_id(entry["Id"])
 
         if not existing_erp_record:
             # If entry is new, prepare a new row with default fields
@@ -299,17 +296,15 @@ class SMB:
                 for key in SMB.CONTACT_KEYS
             }
 
-        # Remove any existing record with the same Email and isMainDelivery == True
-        csv_df = csv_df[
-            ~((csv_df["ContactFields_Email"] == synced_record["ContactFields_Email"]) &
-            (csv_df["IsMainDelivery"] == True))
-        ]
+        # Remove any existing record with the same Id
+        csv_df = csv_df[csv_df["Id"] != synced_record["Id"]]
 
         # Append the new or updated record
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
 
         # Save updated data back to CSV
         SMB.store_csv(updated_df, "contact")
+
 
 
     # -------- InvoicingContact Methods --------
@@ -323,18 +318,13 @@ class SMB:
             SMB.create_csv("contact")
             csv_df = pd.DataFrame()
 
-        # Try to fetch an existing ERP entry by Email and isMainInvoicing == True from CSV first
-        matched_rows = csv_df[
-            (csv_df["ContactFields_Email"] == entry["ContactFields_Email"]) &
-            (csv_df["isMainInvoicing"] == True)
-        ]
+        # Try to fetch an existing ERP entry by Id from CSV first
+        matched_rows = csv_df[csv_df["Id"] == entry["Id"]]
         if not matched_rows.empty:
             existing_erp_record = matched_rows.iloc[0].to_dict()
         else:
-
-            # Try to fetch an existing ERP entry by Email
-            existing_erp_record = ERPDatabaseClient.get_main_invoicing_contact_by_email(entry["ContactFields_Email"])
-
+            # Try to fetch from ERP by Id
+            existing_erp_record = ERPDatabaseClient.Contact.get_by_id(entry["Id"])
 
         if not existing_erp_record:
             # If entry is new, prepare a new row with default fields
@@ -358,11 +348,8 @@ class SMB:
                 for key in SMB.CONTACT_KEYS
             }
 
-        # Remove any existing record with the same Email and isMainInvoicing == True
-        csv_df = csv_df[
-            ~((csv_df["ContactFields_Email"] == synced_record["ContactFields_Email"]) &
-            (csv_df["isMainInvoicing"] == True))
-        ]
+        # Remove any existing record with the same Id
+        csv_df = csv_df[csv_df["Id"] != synced_record["Id"]]
 
         # Append the new or updated record
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
@@ -392,7 +379,8 @@ class SMB:
         else:
 
             # Try to fetch an existing ERP entry by AssociationCustomerId
-            existing_erp_record = ERPDatabaseClient.get_delivery_address_by_association_customer_id(entry["AssociationCustomerId"])
+            existing_erp_record = ERPDatabaseClient.Address.get_main_by_customer(entry["AssociatedCustomerId"], "delivery")
+
 
 
         if not existing_erp_record:
@@ -451,7 +439,7 @@ class SMB:
         else:
 
             # Try to fetch an existing ERP entry by AssociationCustomerId
-            existing_erp_record = ERPDatabaseClient.get_invoicing_address_by_association_customer_id(entry["AssociationCustomerId"])
+            existing_erp_record = ERPDatabaseClient.Address.get_main_by_customer(entry["AssociatedCustomerId"], "invoicing")
 
 
         if not existing_erp_record:
@@ -510,7 +498,7 @@ class SMB:
         else:
 
             # Try to fetch an existing ERP entry by Reference
-            existing_erp_record = ERPDatabaseClient.get_third_reference_by_reference_and_third_id(entry["Reference"], entry["ThirdId"])
+            existing_erp_record = ERPDatabaseClient.ThirdReference.get_by_reference_and_third_id(entry["Reference"], entry["ThirdId"])
 
 
             if not existing_erp_record:

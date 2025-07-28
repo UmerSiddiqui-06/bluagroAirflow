@@ -50,6 +50,13 @@ class Customer(ERPDatabaseBase):
             query = "SELECT * FROM Customer WHERE sysModifiedDate > ?"
             return cls.execute_query(query, (since_datetime,))
         return cls.execute_query("SELECT * FROM Customer")
+    
+    def get_by_id(cls, id):
+        query = "SELECT * FROM Customer WHERE Id = ?"
+        rows = cls.execute_query(query, (id,))
+        if not rows:
+            raise ValueError(f"Customer not found for ID: {id}")
+        return rows[0]
 
 # ---------- CustomerSubFamily ----------
 class CustomerSubFamily(ERPDatabaseBase):
@@ -61,6 +68,13 @@ class CustomerSubFamily(ERPDatabaseBase):
             return cls.execute_query(query, (since_datetime,))
         return cls.execute_query(query)
 
+    @classmethod
+    def get_by_caption(cls, caption):
+        query = "SELECT * FROM CustomerSubFamily WHERE Caption = ?"
+        rows = cls.execute_query(query, (caption,))
+        if not rows:
+            raise ValueError(f"CustomerSubFamily not found for caption: {caption}")
+        return rows[0]
     @classmethod
     def get_caption_by_id(cls, id):
         query = "SELECT Caption FROM CustomerSubFamily WHERE Id = ?"
@@ -79,6 +93,10 @@ class CustomerSubFamily(ERPDatabaseBase):
 
 # ---------- Contact ----------
 class Contact(ERPDatabaseBase):
+
+    @classmethod
+    def get_all(cls):
+        return cls.execute_query("SELECT * FROM Contact")
     @classmethod
     def get_by_id(cls, contact_id):
         query = "SELECT * FROM Contact WHERE Id = ?"
@@ -86,10 +104,6 @@ class Contact(ERPDatabaseBase):
         if not rows:
             raise ValueError(f"Contact not found for ID: {contact_id}")
         return rows[0]
-
-    @classmethod
-    def get_all(cls):
-        return cls.execute_query("SELECT * FROM Contact")
 
     @classmethod
     def get_main_delivery_by_email(cls, email):
@@ -123,6 +137,19 @@ class Address(ERPDatabaseBase):
         rows = cls.execute_query(query, (address_id,))
         if not rows:
             raise ValueError(f"Address not found for ID: {address_id}")
+        return rows[0]
+    
+    @classmethod
+    def get_main_by_customer(cls, customer_id, address_type)
+        if address_type == "delivery":
+            query = "SELECT * FROM Address WHERE AssociatedCustomerId = ? AND IsMainDelivery = 1"
+        elif address_type == "invoicing":
+            query = "SELECT * FROM Address WHERE AssociatedCustomerId = ? AND IsMainInvoicing = 1"
+        else:
+            raise ValueError("Invalid address_type, must be 'shipping' or 'invoicing'")
+        rows = cls.execute_query(query, (associatedcustomerid,))
+        if not rows:
+            raise ValueError(f"Address not found for AssociatedCustomerId: {associatedcustomerid}")
         return rows[0]
 
 # ---------- ThirdReference ----------
