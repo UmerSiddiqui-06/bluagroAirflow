@@ -6,6 +6,7 @@ from utils.logger import logger
 # --- Payload Generators ---
 def generate_customer_payload(record):
     return {
+        "id_customer_edp": ERPDatabaseClient.Contact.get_main_by_customer(record["Id"], "delivery")["Id"],
         "email": record["MainDeliveryContact_Email"],
         "firstname": record["MainDeliveryContact_FirstName"],
         "lastname": record["MainDeliveryContact_Name"],
@@ -84,6 +85,7 @@ def generate_billing_address_payload(record):
 
 def generate_company_payload(record):
     return {
+        "id_customer_edp": record["Id"],
         "company_name": record["Name"],
         "legal_name": record["Name"],
         "super_user_id": MagentoAPIClient.Customer.get_by_id_contact_edp(
