@@ -9,8 +9,7 @@ def generate_customer_entry(record):
     default_billing = record["DefaultBilling"]
     
     return {
-        "Id": None,  # Will be set later
-        # Payment/Logistics
+        "Id": ERPDatabaseClient.Contact.get_by_id(record["id_contact_ebp"])["AssociatedCustomerId"],
         "SettlementModeId": record["modalite_paiement"],
         "xx_Seuil_frais_de_port_gratuit_web": record["franco_port"],
 
