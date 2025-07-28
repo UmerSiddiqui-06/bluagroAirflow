@@ -6,7 +6,6 @@ from utils.logger import logger
 # --- Payload Generators ---
 def generate_customer_payload(record):
     return {
-        "id_customer_edp": ERPDatabaseClient.Contact.get_main_by_customer(record["Id"], "delivery")["Id"],
         "email": record["MainDeliveryContact_Email"],
         "firstname": record["MainDeliveryContact_FirstName"],
         "lastname": record["MainDeliveryContact_Name"],
