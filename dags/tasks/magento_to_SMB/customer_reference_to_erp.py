@@ -6,34 +6,37 @@ from datetime import datetime
 
 def generate_third_reference_entry(record):
     return {
-        "ThirdId": MagentoAPIClient.get_customer_field_value("id_contact_edp", record.get("id_client")),
-        "ItemId":  record.get("sku_produit"),
-        "Reference":  record.get("value")
+        "ThirdId": MagentoAPIClient.Customer.get_by_id(record["id_client"])['id_contact_edp'],
+        "ItemId": record["sku_produit"],
+        "Reference": record["value"]
     }
 
-def sync_customer_reference_to_erp(**kwargs):
+def sync_custom_reference_to_erp(**kwargs):
     try:
-        logger.info("Starting sync for customer references to SMB")
+        logger.info("Starting sync for custom references to SMB")
         last_run_date = get_last_dag_run_successful_date(dag_id)
-        logger.info(f"Last successful run date: {last_run_date} in sync_customer_reference_to_erp")
+        logger.info(f"Last successful run date: {last_run_date} in sync_custom_reference_to_erp")
         
-        logger.info(f"Fetching customer references modified since last successful run: {last_run_date}")
-        customer_references = MagentoAPIClient.get_customer_references(last_run_date)
+        logger.info(f"Fetching custom references modified since last successful run: {last_run_date}")
+        custom_references = MagentoAPIClient.CustomReference.get_all(last_run_date)
 
-        if not customer_references:
-            logger.warning("No customer references found")
+        if not custom_references:
+            logger.warning("No custom references found")
             return
 
-        logger.info(f"Found {len(customer_references)} customer references to process")
-        for reference in customer_references:
+        logger.info(f"Found {len(custom_references)} custom references to process")
+        for reference in custom_references:
             try:
-                logger.info(f"Processing customer reference with ID: {reference.get('id')}")
+                ref_id = reference["id"]
+                logger.info(f"Processing custom reference with ID: {ref_id}")
                 SMB.sync_third_reference(generate_third_reference_entry(reference))
-                logger.info(f"Customer reference {reference.get('id')} synced to SMB successfully")
+                logger.info(f"custom reference {ref_id} synced to SMB successfully")
+            except KeyError as e:
+                logger.error(f"Missing expected field in reference data: {e}")
             except Exception as e:
-                logger.error(f"Error processing customer reference {reference.get('id')}: {e}")
+                logger.error(f"Error processing custom reference {reference.get('id', 'UNKNOWN')}: {e}")
     except Exception as e:
-        logger.error(f"Error in sync_customer_reference_to_erp: {e}", exc_info=True)
+        logger.error(f"Error in sync_custom_reference_to_erp: {e}", exc_info=True)
         raise
     finally:
-        logger.info("Completed sync for customer references to SMB")
+        logger.info("Completed sync for custom references to SMB")

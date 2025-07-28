@@ -748,7 +748,7 @@ class MagentoAPIClient:
 
 
     @staticmethod
-    def create_customer_reference(payload):
+    def create_custom_reference(payload):
         product_sku = payload.get("sku_produit")
         client_id = payload.get("id_client")
         reference = payload.get("value")
@@ -765,9 +765,9 @@ class MagentoAPIClient:
         elif response.status_code == 409:
             raise Exception("Reference already exists.")
         else:
-            raise Exception(f"Failed to create customer reference: {response.status_code} - {response.text}")
+            raise Exception(f"Failed to create custom reference: {response.status_code} - {response.text}")
     @staticmethod
-    def update_customer_reference(payload):
+    def update_custom_reference(payload):
         product_sku = payload.get("sku_produit")
         client_id = payload.get("id_client")
         reference = payload.get("value")
@@ -785,9 +785,9 @@ class MagentoAPIClient:
         elif response.status_code == 404:
             raise Exception("Reference not found for update.")
         else:
-            raise Exception(f"Failed to update customer reference: {response.status_code} - {response.text}")
+            raise Exception(f"Failed to update custom reference: {response.status_code} - {response.text}")
     @staticmethod
-    def delete_customer_reference(payload):
+    def delete_custom_reference(payload):
         product_sku = payload.get("sku_produit")
         client_id = payload.get("id_client")
 
@@ -804,12 +804,12 @@ class MagentoAPIClient:
         elif response.status_code == 404:
             raise Exception("Reference not found for deletion.")
         else:
-            raise Exception(f"Failed to delete customer reference: {response.status_code} - {response.text}")
+            raise Exception(f"Failed to delete custom reference: {response.status_code} - {response.text}")
    
     @staticmethod
-    def get_customer_reference(payload):
+    def get_custom_reference(payload):
         """
-        Retrieve a specific customer reference using id_client and sku_produit from the payload.
+        Retrieve a specific custom reference using id_client and sku_produit from the payload.
 
         Payload format:
         {
@@ -834,18 +834,18 @@ class MagentoAPIClient:
         elif response.status_code == 404:
             return {"error": "Reference not found", "status_code": 404}
         else:
-            raise Exception(f"Failed to fetch customer reference: {response.status_code} - {response.text}")
+            raise Exception(f"Failed to fetch custom reference: {response.status_code} - {response.text}")
 
 
     @staticmethod
-    def get_customer_references(updated_after=None):
+    def get_custom_references(updated_after=None):
         """
         Fetch customer product references.
         If `updated_after` is provided, fetch only those modified after that timestamp.
         Otherwise, fetch all references.
 
         Returns:
-            List[Dict]: List of formatted customer reference entries
+            List[Dict]: List of formatted custom reference entries
         """
         url = f"{MagentoAPIClient.base_url}/rest/V1/bleuagro/reference"
         references = []
@@ -1042,7 +1042,7 @@ class MagentoAPIClient:
         
         elif payload_type == "thirdreferences":
             try:
-                existing_data = MagentoAPIClient.get_customer_reference(payload)
+                existing_data = MagentoAPIClient.get_custom_reference(payload)
                 if "error" in existing_data and existing_data["status_code"] == 404:
                     return -1  # Reference not found, needs to be created
             except Exception:
