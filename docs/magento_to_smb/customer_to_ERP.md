@@ -1,128 +1,180 @@
-# Task: Customer_to_ERP_Sync
+# Task: `Customer_to_ERP_Sync`
 
-## Objective
-Synchronize all Magento Customers into ERP as:
-- `Customer` records
-- `Contact` records
-- `Address` records (Main Delivery and Main Invoicing)
+## Objective  
+Synchronize **Magento Customers** into the ERP system as **Customer**, **Contact**, and **Address** records via **CSV output**.
 
-## Source
-**Magento Entity**: Customer  
-**API Call**: `MagentoAPIClient.get_all_customers()`
+---
 
-## Targets
-| Magento → ERP Entity | ERP Output File         |
-|----------------------|-------------------------|
-| Customer → Customer  | `Customer.csv`          |
-| Customer → Contact   | `Contact.csv`           |
-| Customer → Address   | `Address.csv` (both delivery & invoicing) |
+## Source  
+- **Magento Entity**: `Customer`  
+- **API Call**: `MagentoAPIClient.Customer.get_all(since_date)`
+
+---
+
+## Target  
+- **ERP Entities**:
+  - `Customer`
+  - `Contact` (Main Delivery and Main Invoicing)
+  - `Address` (Main Delivery and Main Invoicing)  
+- **Output Method**: `SMB.sync_*` methods  
+- **Output Files (if applicable)**:
+  - `Customer.csv`
+  - `Contact.csv`
+  - `Address.csv`
+
+---
 
 ## Cross-Platform Identifier
-| Magento Field | ERP Field              | Matching Strategy |
-|----------------|------------------------|-------------------|
-| `email`        | `MainDeliveryContact_Email` | Direct match |
+
+| Magento Field      | ERP Field             | Matching Strategy                                 |
+|--------------------|-----------------------|--------------------------------------------------|
+| `id_contact_ebp`   | `Id` (Contact)        | Direct match                                     |
+| `id_contact_ebp`   | `AssociatedCustomerId` | Fetched via `ERPDatabaseClient.Contact.get_by_id()` |
 
 ---
 
-## Field Mappings
+## Field Mapping
 
-### Customer → Customer
+### 1. **Customer**
 
-| Magento Field                          | ERP Field                               | Notes                                |
-|----------------------------------------|------------------------------------------|--------------------------------------|
-| `prefix`                               | `MainDeliveryContact_Civility`           | Direct mapping                       |
-| `lastname`                             | `MainDeliveryContact_Name`               | Direct mapping                       |
-| `firstname`                            | `MainDeliveryContact_FirstName`          | Direct mapping                       |
-| `fax`                                  | `MainDeliveryContact_Fax`                | Direct mapping                       |
-| `email`                                | `MainDeliveryContact_Email`              | Direct mapping                       |
-| `modalite_paiement`       | `SettlementModeId`                       | Direct mapping                       |
-| `franco_port`             | `xx_Seuil_frais_de_port_gratuit_web`     | Direct mapping                       |
-| `isMainDelivery.street[0]`             | `MainDeliveryAddress_Address1`           | Direct mapping                       |
-| `isMainDelivery.street[1]`             | `MainDeliveryAddress_Address2`           | Direct mapping                       |
-| `isMainDelivery.street[2]`             | `MainDeliveryAddress_Address3`           | Direct mapping                       |
-| `isMainDelivery.street[3]`             | `MainDeliveryAddress_Address4`           | Direct mapping                       |
-| `isMainDelivery.postcode`              | `MainDeliveryAddress_ZipCode`            | Direct mapping                       |
-| `isMainDelivery.city`                  | `MainDeliveryAddress_City`               | Direct mapping                       |
-| `isMainDelivery.region`                | `MainDeliveryAddress_State`              | Direct mapping                       |
-| `isMainDelivery.country_id`            | `MainDeliveryAddress_CountryIsoCode`     | Direct mapping                       |
-| `isMainDelivery.telephone`             | `MainDeliveryContact_Phone`              | Direct mapping                       |
-| `isMainDelivery.telephone`             | `MainDeliveryContact_CellPhone`          | Fallback if phone is missing         |
-| `isMainInvoicing.street[0]`            | `MainInvoicingAddress_Address1`          | Direct mapping                       |
-| `isMainInvoicing.street[1]`            | `MainInvoicingAddress_Address2`          | Direct mapping                       |
-| `isMainInvoicing.street[2]`            | `MainInvoicingAddress_Address3`          | Direct mapping                       |
-| `isMainInvoicing.street[3]`            | `MainInvoicingAddress_Address4`          | Direct mapping                       |
-| `isMainInvoicing.postcode`             | `MainInvoicingAddress_ZipCode`           | Direct mapping                       |
-| `isMainInvoicing.city`                 | `MainInvoicingAddress_City`              | Direct mapping                       |
-| `isMainInvoicing.region`               | `MainInvoicingAddress_State`             | Direct mapping                       |
-| `isMainInvoicing.country_id`           | `MainInvoicingAddress_CountryIsoCode`    | Direct mapping                       |
-| `isMainInvoicing.telephone`            | `MainInvoicingContact_Phone`              | Direct mapping                       |
-| `isMainInvoicing.telephone`            | `MainInvoicingContact_CellPhone`          | Fallback if phone is missing         |
-
----
-
-### Customer → Contact
-
-| Magento Field   | ERP Field                | Notes            |
-|------------------|--------------------------|------------------|
-| `prefix`         | `ContactFields_Civility` | Direct mapping   |
-| `lastname`       | `ContactFields_Name`     | Direct mapping   |
-| `firstname`      | `ContactFields_FirstName`| Direct mapping   |
-| `fax`            | `ContactFields_Fax`      | Direct mapping   |
-| `email`          | `ContactFields_Email`    | Direct mapping   |
-| *Static Value*   | `IsMainDelivery`         | Set to `true`    |
+| ERP Field                              | Source Field                        |
+|----------------------------------------|-------------------------------------|
+| `Id`                                   | `ERPDatabaseClient.Contact.get_by_id(record["id_contact_ebp"])["AssociatedCustomerId"]` |
+| `SettlementModeId`                     | `record["modalite_paiement"]`       |
+| `xx_Seuil_frais_de_port_gratuit_web`   | `record["franco_port"]`             |
+| `MainDeliveryContact_Civility`         | `record["DefaultShipping"]["prefix"]`     |
+| `MainDeliveryContact_Name`             | `record["DefaultShipping"]["lastname"]`   |
+| `MainDeliveryContact_FirstName`        | `record["DefaultShipping"]["firstname"]`  |
+| `MainDeliveryContact_Fax`              | `record["fax"]`                            |
+| `MainDeliveryContact_Email`            | `record["DefaultShipping"]["email"]`      |
+| `MainDeliveryContact_Phone`            | `record["DefaultShipping"]["telephone"]`  |
+| `MainDeliveryContact_CellPhone`        | `record["DefaultShipping"]["telephone"]`  |
+| `MainDeliveryAddress_Address1`         | `record["DefaultShipping"]["street"][0]`  |
+| `MainDeliveryAddress_Address2`         | `record["DefaultShipping"]["street"][1]`  |
+| `MainDeliveryAddress_Address3`         | `record["DefaultShipping"]["street"][2]`  |
+| `MainDeliveryAddress_Address4`         | `record["DefaultShipping"]["street"][3]`  |
+| `MainDeliveryAddress_ZipCode`          | `record["DefaultShipping"]["postcode"]`   |
+| `MainDeliveryAddress_City`             | `record["DefaultShipping"]["city"]`       |
+| `MainDeliveryAddress_State`            | `record["DefaultShipping"]["region"]`     |
+| `MainDeliveryAddress_CountryIsoCode`   | `record["DefaultShipping"]["country_id"]` |
+| `MainInvoicingAddress_Address1`        | `record["DefaultBilling"]["street"][0]`   |
+| `MainInvoicingAddress_Address2`        | `record["DefaultBilling"]["street"][1]`   |
+| `MainInvoicingAddress_Address3`        | `record["DefaultBilling"]["street"][2]`   |
+| `MainInvoicingAddress_Address4`        | `record["DefaultBilling"]["street"][3]`   |
+| `MainInvoicingAddress_ZipCode`         | `record["DefaultBilling"]["postcode"]`    |
+| `MainInvoicingAddress_City`            | `record["DefaultBilling"]["city"]`        |
+| `MainInvoicingAddress_State`           | `record["DefaultBilling"]["region"]`      |
+| `MainInvoicingAddress_CountryIsoCode`  | `record["DefaultBilling"]["country_id"]`  |
+| `MainInvoicingContact_Civility`        | `record["DefaultBilling"]["prefix"]`      |
+| `MainInvoicingContact_Name`            | `record["DefaultBilling"]["lastname"]`    |
+| `MainInvoicingContact_FirstName`       | `record["DefaultBilling"]["firstname"]`   |
+| `MainInvoicingContact_Email`           | `record["DefaultBilling"]["email"]`       |
+| `MainInvoicingContact_Phone`           | `record["DefaultBilling"]["telephone"]`   |
+| `MainInvoicingContact_CellPhone`       | `record["DefaultBilling"]["telephone"]`   |
 
 ---
 
-### Customer → IsMainDelivery Address
+### 2. **Main Delivery Contact**
 
-| Magento Field               | ERP Field Source              | Notes             |
-|-----------------------------|-------------------------------|-------------------|
-| `isMainDelivery.street[0]`  | `AddressFields_Address1`      | Direct mapping    |
-| `isMainDelivery.street[1]`  | `AddressFields_Address2`      | Direct mapping    |
-| `isMainDelivery.street[2]`  | `AddressFields_Address3`      | Direct mapping    |
-| `isMainDelivery.street[3]`  | `AddressFields_Address4`      | Direct mapping    |
-| `isMainDelivery.postcode`   | `AddressFields_ZipCode`       | Direct mapping    |
-| `isMainDelivery.city`       | `AddressFields_City`          | Direct mapping    |
-| `isMainDelivery.region`     | `AddressFields_State`         | Direct mapping    |
-| `isMainDelivery.country_id` | `AddressFields_CountryIsoCode`| Direct mapping    |
-| *Static Value*              | `IsMainDelivery`              | Set to `true`     |
-
----
-
-### Customer → IsMainInvoicing Address
-
-| Magento Field                   | ERP Field Source              | Notes             |
-|----------------------------------|-------------------------------|-------------------|
-| `isMainInvoicing.street[0]`      | `AddressFields_Address1`      | Direct mapping    |
-| `isMainInvoicing.street[1]`      | `AddressFields_Address2`      | Direct mapping    |
-| `isMainInvoicing.street[2]`      | `AddressFields_Address3`      | Direct mapping    |
-| `isMainInvoicing.street[3]`      | `AddressFields_Address4`      | Direct mapping    |
-| `isMainInvoicing.postcode`       | `AddressFields_ZipCode`       | Direct mapping    |
-| `isMainInvoicing.city`           | `AddressFields_City`          | Direct mapping    |
-| `isMainInvoicing.region`         | `AddressFields_State`         | Direct mapping    |
-| `isMainInvoicing.country_id`     | `AddressFields_CountryIsoCode`| Direct mapping    |
-| *Static Value*                   | `IsMainInvoicing`             | Set to `true`     |
+| ERP Field                  | Source Field                        |
+|----------------------------|-------------------------------------|
+| `Id`                       | `record["id_contact_ebp"]`          |
+| `ContactFields_Civility`   | `record["DefaultShipping"]["prefix"]`     |
+| `ContactFields_Name`       | `record["DefaultShipping"]["lastname"]`   |
+| `ContactFields_FirstName`  | `record["DefaultShipping"]["firstname"]`  |
+| `ContactFields_Fax`        | `record["fax"]`                            |
+| `ContactFields_Email`      | `record["DefaultShipping"]["email"]`      |
+| `ContactFields_Phone`      | `record["DefaultShipping"]["telephone"]`  |
+| `ContactFields_CellPhone`  | `record["DefaultShipping"]["telephone"]`  |
+| `IsMainDelivery`           | `"true"`                             |
 
 ---
 
-## Sync Logic
+### 3. **Main Invoicing Contact**
 
-```python
-customers = MagentoAPIClient.get_all_customers()
+| ERP Field                   | Source Field                       |
+|-----------------------------|------------------------------------|
+| `Id`                        | `record["id_contact_ebp"]`         |
+| `ContactFields_Civility`    | `record["DefaultBilling"]["prefix"]`     |
+| `ContactFields_Name`        | `record["DefaultBilling"]["lastname"]`   |
+| `ContactFields_FirstName`   | `record["DefaultBilling"]["firstname"]`  |
+| `ContactFields_Email`       | `record["DefaultBilling"]["email"]`      |
+| `ContactFields_Phone`       | `record["DefaultBilling"]["telephone"]`  |
+| `ContactFields_CellPhone`   | `record["DefaultBilling"]["telephone"]`  |
+| `IsMainInvoicing`           | `"true"`                            |
 
-for payload in customers:
-    # Customer → Customer
-    customer_entry = generate_customer_entry(payload)
-    SMB.sync_customer(customer_entry)
+---
 
-    # Customer → Contact
-    contact_entry = generate_delivery_contact_entry(payload)
-    SMB.sync_delivery_contact(contact_entry)
+### 4. **Main Delivery Address**
 
-    # Customer → IsMainDelivery Address
-    shipping_address_entry = generate_shipping_address_entry(payload)
-    SMB.sync_delivery_address(shipping_address_entry)
+| ERP Field                     | Source Field                         |
+|-------------------------------|--------------------------------------|
+| `AssociatedCustomerId`        | `ERPDatabaseClient.Contact.get_by_id(record["id_contact_ebp"])["AssociatedCustomerId"]` |
+| `AddressFields_Address1`      | `record["DefaultShipping"]["street"][0]`  |
+| `AddressFields_Address2`      | `record["DefaultShipping"]["street"][1]`  |
+| `AddressFields_Address3`      | `record["DefaultShipping"]["street"][2]`  |
+| `AddressFields_Address4`      | `record["DefaultShipping"]["street"][3]`  |
+| `AddressFields_ZipCode`       | `record["DefaultShipping"]["postcode"]`   |
+| `AddressFields_City`          | `record["DefaultShipping"]["city"]`       |
+| `AddressFields_State`         | `record["DefaultShipping"]["region"]`     |
+| `AddressFields_CountryIsoCode`| `record["DefaultShipping"]["country_id"]` |
+| `IsMainDelivery`              | `"true"`                             |
 
-    # Customer → IsMainInvoicing Address
-    billing_address_entry = generate_billing_address_entry(payload)
-    SMB.sync_invoicing_address(billing_address_entry)
+---
+
+### 5. **Main Invoicing Address**
+
+| ERP Field                      | Source Field                         |
+|--------------------------------|--------------------------------------|
+| `AssociatedCustomerId`         | `ERPDatabaseClient.Contact.get_by_id(record["id_contact_ebp"])["AssociatedCustomerId"]` |
+| `AddressFields_Address1`       | `record["DefaultBilling"]["street"][0]`   |
+| `AddressFields_Address2`       | `record["DefaultBilling"]["street"][1]`   |
+| `AddressFields_Address3`       | `record["DefaultBilling"]["street"][2]`   |
+| `AddressFields_Address4`       | `record["DefaultBilling"]["street"][3]`   |
+| `AddressFields_ZipCode`        | `record["DefaultBilling"]["postcode"]`    |
+| `AddressFields_City`           | `record["DefaultBilling"]["city"]`        |
+| `AddressFields_State`          | `record["DefaultBilling"]["region"]`      |
+| `AddressFields_CountryIsoCode` | `record["DefaultBilling"]["country_id"]`  |
+| `IsMainInvoicing`              | `"true"`                              |
+
+---
+
+## Logic Flow
+
+1. Retrieve the last successful DAG run timestamp via `get_last_dag_run_successful_date(dag_id)`.
+2. Fetch Magento Customers modified since that time using `MagentoAPIClient.Customer.get_all(last_run_date)`.
+3. For each Customer:
+   - Generate:
+     - Customer payload
+     - Main Delivery & Invoicing Contacts
+     - Main Delivery & Invoicing Addresses
+   - Sync them to ERP using `SMB.sync_*` methods.
+
+---
+
+## Function References
+
+- `generate_customer_entry(record)`  
+  → Builds the ERP `Customer` payload from contact + address data.
+
+- `generate_delivery_contact_entry(record)`  
+  → Builds `Contact` from shipping info.
+
+- `generate_invoicing_contact_entry(record)`  
+  → Builds `Contact` from billing info.
+
+- `generate_delivery_address_entry(record)`  
+  → Builds `Address` from shipping info.
+
+- `generate_invoicing_address_entry(record)`  
+  → Builds `Address` from billing info.
+
+- `ERPDatabaseClient.Contact.get_by_id(id_contact_ebp)`  
+  → Resolves `AssociatedCustomerId` for linking.
+
+- `SMB.sync_customer(...)`, `SMB.sync_*_contact(...)`, `SMB.sync_*_address(...)`  
+  → Push each entity to ERP or write to CSV.
+
+
+
+---
