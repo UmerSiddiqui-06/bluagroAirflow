@@ -69,7 +69,13 @@ class CustomerSubFamily(ERPDatabaseBase):
             query += " WHERE sysModifiedDate > ?"
             return cls.execute_query(query, (since_datetime,))
         return cls.execute_query(query)
-
+    @classmethod
+    def get_by_id(cls, id):
+        query = "SELECT * FROM CustomerSubFamily WHERE Id = ?"
+        rows = cls.execute_query(query, (id,))
+        if not rows:
+            raise ValueError(f"CustomerSubFamily not found for ID: {id}")
+        return rows[0]
     @classmethod
     def get_by_caption(cls, caption):
         query = "SELECT * FROM CustomerSubFamily WHERE Caption = ?"
@@ -78,21 +84,6 @@ class CustomerSubFamily(ERPDatabaseBase):
             raise ValueError(f"CustomerSubFamily not found for caption: {caption}")
         return rows[0]
 
-    @classmethod
-    def get_caption_by_id(cls, id):
-        query = "SELECT Caption FROM CustomerSubFamily WHERE Id = ?"
-        rows = cls.execute_query(query, (id,))
-        if not rows:
-            raise ValueError(f"CustomerSubFamily not found for ID: {id}")
-        return rows[0]["Caption"]
-
-    @classmethod
-    def get_id_by_caption(cls, caption):
-        query = "SELECT Id FROM CustomerSubFamily WHERE Caption = ?"
-        rows = cls.execute_query(query, (caption,))
-        if not rows:
-            raise ValueError(f"CustomerSubFamily not found for caption: {caption}")
-        return rows[0]["Id"]
 
 # ---------- Contact ----------
 class Contact(ERPDatabaseBase):
@@ -109,22 +100,17 @@ class Contact(ERPDatabaseBase):
         return rows[0]
 
     @classmethod
-    def get_main_delivery_by_email(cls, email):
-        query = "SELECT * FROM Contact WHERE ContactFields_Email = ? AND IsMainDelivery = 1"
-        rows = cls.execute_query(query, (email,))
+    def get_main_by_customer(cls, customer_id, contact_type):
+        if contact_type == "delivery":
+            query = "SELECT * FROM Contact WHERE AssociatedCustomerId = ? AND IsMainDelivery = 1"
+        elif contact_type == "invoicing":
+            query = "SELECT * FROM Contact WHERE AssociatedCustomerId = ? AND IsMainInvoicing = 1"
+        else:
+            raise ValueError("Invalid contact_type, must be 'delivery' or 'invoicing'")
+        rows = cls.execute_query(query, (customer_id,))
         if not rows:
-            raise ValueError(f"Delivery contact not found for email: {email}")
+            raise ValueError(f"Contact not found for AssociatedCustomerId: {customer_id}")
         return rows[0]
-
-    @classmethod
-    def get_main_invoicing_by_email(cls, email):
-        query = "SELECT * FROM Contact WHERE ContactFields_Email = ? AND IsMainInvoicing = 1"
-        rows = cls.execute_query(query, (email,))
-        if not rows:
-            raise ValueError(f"Invoicing contact not found for email: {email}")
-        return rows[0]
-
-
 # ---------- Address ----------
 class Address(ERPDatabaseBase):
     @classmethod

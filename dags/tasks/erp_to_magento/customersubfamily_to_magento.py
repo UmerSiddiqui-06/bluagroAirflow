@@ -1,33 +1,26 @@
-from collections import namedtuple
-
-
 from core.magento_api_client import MagentoAPIClient
 from core.erp_database_client import ERPDatabaseClient
 from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
 
-CustomerSubFamilyRecord = namedtuple('CustomerSubFamilyRecord', [
-    'Caption'
-])
 def generate_customer_group_payload(record):
     return {
-        "code": record.Caption,
+        "code": record["Caption"],
         "tax_class_id": 3  # Typically 3 for customer groups (verify for your Magento)
     }
 
-def send_customer_group_payload(record):
+def send_customer_group_payload(payload):
     status = MagentoAPIClient.check_payload_status("customer_group", payload)
     if status == -1:
         logger.info("Creating customer group...")
-        MagentoAPIClient.create_customer_group(payload)
+        MagentoAPIClient.CustomerGroup.create(payload)
         logger.info("Customer group created successfully")
     elif status == 1:
         logger.info("Updating customer group...")
-        MagentoAPIClient.update_customer_group(payload)
+        MagentoAPIClient.CustomerGroup.update(payload)
         logger.info("Customer group updated successfully")
 
 def sync_customersubfamily_to_magento(**kwargs):
-    
     try:
         logger.info("DB connected successfully for customer subfamilies sync")
         
@@ -35,27 +28,23 @@ def sync_customersubfamily_to_magento(**kwargs):
         dag_id = kwargs['dag'].dag_id
         last_run_date = get_last_dag_run_successful_date(dag_id)
         logger.info(f"Last successful run date: {last_run_date} in sync_customersubfamily_to_magento")
-        
 
         # Fetch subfamilies
         logger.info("Fetching customer subfamilies...")
-        subfamilies=ERPDatabaseClient.get_customersubfamilies(last_run_date)
+        subfamilies = ERPDatabaseClient.CustomerSubFamily.get_all(last_run_date)
 
         if not subfamilies:
             logger.warning("No customer subfamilies found")
             return
             
         logger.info(f"Found {len(subfamilies)} customer subfamilies to process")
-        for subfamily in subfamilies:
+        for record in subfamilies:
             try:
-                record = CustomerSubFamilyRecord(*subfamily)  # Unpack the tuple
-                # Access by index if rows are tuples/lists
-                
-                logger.info(f"Processing subfamily  ({record.Caption})")
+                logger.info(f"Processing subfamily ({record['Caption']})")
                 send_customer_group_payload(
                     generate_customer_group_payload(record)
                 )
-                logger.info(f"Subfamily ({record.Caption}) processed successfully")
+                logger.info(f"Subfamily ({record['Caption']}) processed successfully")
             except Exception as e:
                 logger.error(f"Failed to process subfamily: {str(e)}", exc_info=True)
                 continue
@@ -64,5 +53,4 @@ def sync_customersubfamily_to_magento(**kwargs):
         logger.error(f"Error in sync_customersubfamily_to_magento: {str(e)}", exc_info=True)
         raise
     finally:
-        ERPDatabaseClient.disconnect()
         logger.info("DB disconnected for customer subfamilies sync")

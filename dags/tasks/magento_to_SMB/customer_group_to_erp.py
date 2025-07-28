@@ -7,19 +7,18 @@ from utils.logger import logger
 
 def generate_customer_subfamily_entry(record):
     return {
-        "Caption": record.get("code"),
+        "Caption": record["code"],
     }
 
 def sync_customer_group_to_erp(**kwargs):
+    
     try:
         logger.info("Starting sync for customer groups to SMB")
         last_run_date = get_last_dag_run_successful_date(dag_id)
         logger.info(f"Last successful run date: {last_run_date} in sync_customer_group_to_erp")
 
-
         logger.info("Fetching customer groups modified since last successful run")
-        customer_groups = MagentoAPIClient.get_customer_groups(last_run_date)
-
+        customer_groups = MagentoAPIClient.CustomerGroup.get_all(last_run_date)
 
         if not customer_groups:
             logger.warning("No customer groups found")
@@ -38,5 +37,3 @@ def sync_customer_group_to_erp(**kwargs):
         raise
     finally:
         logger.info("Completed sync for customer groups to SMB")
-
-

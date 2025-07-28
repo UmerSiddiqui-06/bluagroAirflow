@@ -590,7 +590,7 @@ class CustomReference(MagentoAPIBase):
         elif response.status_code == 404:
             return {"error": "Reference not found", "status_code": 404}
         else:
-            raise Exception(f"Failed to fetch customer reference: {response.status_code} - {response.text}")
+            raise Exception(f"Failed to fetch custom reference: {response.status_code} - {response.text}")
 
     @classmethod
     def get_all(cls, updated_after=None):
