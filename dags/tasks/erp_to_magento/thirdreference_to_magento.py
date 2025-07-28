@@ -15,9 +15,7 @@ ThirdReferenceRecord = namedtuple('ThirdReferenceRecord', [
 
 def generate_third_reference_payload(record):
     return {
-        "id_client": MagentoAPIClient.get_customer_id_by_email(
-            MagentoAPIClient.get_customer_email(record.ThirdId)
-        ),
+        "id_client": MagentoAPIClient.get_customer_id_by_contact_id(record.ThirdId),
         "sku_produit": record.ItemId,
         "Reference": record.Reference,
     }

@@ -43,7 +43,7 @@ def generate_customer_payload(record):
 
 def generate_shipping_address_payload(record):  
     return {
-        "customer_id": MagentoAPIClient.get_customer_id_by_email(record.MainDeliveryContact_Email),
+        "customer_id": MagentoAPIClient.get_customer_id_by_contact_id(ERPDatabaseClient.get_main_delivery_contact_id_by_email(record.MainDeliveryContact_Email)),
         "firstname": record.MainDeliveryContact_FirstName,
         "lastname": record.MainDeliveryContact_Name,
         "prefix": record.MainDeliveryContact_Civility,
@@ -73,7 +73,7 @@ def generate_shipping_address_payload(record):
 
 def generate_billing_address_payload(record):
     return {
-        "customer_id": MagentoAPIClient.get_customer_id_by_email(record.MainDeliveryContact_Email),
+        "customer_id": MagentoAPIClient.get_customer_id_by_contact_id(ERPDatabaseClient.get_main_delivery_contact_id_by_email(record.MainDeliveryContact_Email)),
         "firstname": record.MainInvoicingContact_FirstName,
         "lastname": record.MainInvoicingContact_Name,
         "prefix": record.MainInvoicingContact_Civility,
