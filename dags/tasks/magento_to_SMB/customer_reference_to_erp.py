@@ -3,10 +3,14 @@ from core.smb import SMB
 from utils.dag_run_time import get_last_dag_run_successful_date, store_successful_run_time
 from utils.logger import logger
 from datetime import datetime
+from core.utils.custom_attributes import get_custom_attribute_value
 
 def generate_third_reference_entry(record):
+    
     return {
-        "ThirdId": MagentoAPIClient.Customer.get_by_id(record["id_client"])['id_contact_edp'],
+        "ThirdId": get_custom_attribute_value(
+                MagentoAPIClient.Customer.get_by_id(record["id_client"])['custome_attributes'], 'id_customer_edp'
+            ),
         "ItemId": record["sku_produit"],
         "Reference": record["value"]
     }

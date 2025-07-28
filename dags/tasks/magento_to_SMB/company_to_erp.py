@@ -4,11 +4,14 @@ from core.smb import SMB
 from utils.dag_run_time import get_last_dag_run_successful_date
 
 from utils.logger import logger
+from core.utils.custom_attributes import get_custom_attribute_value
 
 def generate_customer_entry(record):
     customer_group_name = MagentoAPIClient.Customer.get_by_id(record["customer_group_id"])['code']
     return {
-        "Id": record['id_customer_edp']
+        "Id": get_custom_attribute_value(
+                record['custome_attributes'], 'id_customer_edp'
+            ),
         "Name": record["legal_name"],
         "SubFamilyId": ERPDatabaseClient.CustomerSubFamily.get_by_name(customer_group_name)['Id'],
         "IntracommunityVATNumber": record["vat_id"],

@@ -3,13 +3,16 @@ from core.erp_database_client import ERPDatabaseClient
 from core.smb import SMB
 from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
-
+from 
 def generate_customer_entry(record):
     default_shipping = record["DefaultShipping"]
     default_billing = record["DefaultBilling"]
     
     return {
-        "Id": ERPDatabaseClient.Contact.get_by_id(record["id_contact_ebp"])["AssociatedCustomerId"],
+        "Id": 
+        "Id": ERPDatabaseClient.Contact.get_by_id(
+                get_custom_attribute_value(record['custome_attributes'], 'id_customer_edp')
+            )["AssociatedCustomerId"],
         "SettlementModeId": record["modalite_paiement"],
         "xx_Seuil_frais_de_port_gratuit_web": record["franco_port"],
 
