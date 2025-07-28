@@ -6,15 +6,12 @@ from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
 
 def generate_customer_entry(record):
-
-    customer_group_name = MagentoAPIClient.get_customer_group_name(record.get("customer_group_id"))
+    customer_group_name = MagentoAPIClient.Customer.get_by_id(record["customer_group_id"])['code']
     return {
-        "Name": record.get("legal_name"),
-        "SubFamilyId": ERPDatabaseClient.get_customersubfamily_id_by_name(
-            customer_group_name
-        ),
-        "IntracommunityVATNumber": record.get("vat_id"),
-        "SIREN": record.get("siren")
+        "Name": record["legal_name"],
+        "SubFamilyId": ERPDatabaseClient.CustomerSubFamily.get_by_name(customer_group_name)['Id'],
+        "IntracommunityVATNumber": record["vat_id"],
+        "SIREN": record["siren"]
     }
 
 def sync_company_to_erp(**kwargs):
@@ -24,7 +21,7 @@ def sync_company_to_erp(**kwargs):
         logger.info(f"Last successful run date: {last_run_date} in sync_company_to_erp")
 
         logger.info(f"Fetching companies modified since last successful run: {last_run_date}")
-        companies = MagentoAPIClient.get_customers(last_run_date)
+        companies = MagentoAPIClient.Company.get_all(last_run_date)
 
         if not companies:
             logger.warning("No companies found")
