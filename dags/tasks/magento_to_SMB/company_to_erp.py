@@ -8,6 +8,7 @@ from utils.logger import logger
 def generate_customer_entry(record):
     customer_group_name = MagentoAPIClient.Customer.get_by_id(record["customer_group_id"])['code']
     return {
+        "Id": record['id_customer_edp']
         "Name": record["legal_name"],
         "SubFamilyId": ERPDatabaseClient.CustomerSubFamily.get_by_name(customer_group_name)['Id'],
         "IntracommunityVATNumber": record["vat_id"],
@@ -31,7 +32,7 @@ def sync_company_to_erp(**kwargs):
         for company in companies:
             try:
                 logger.info(f"Processing company: {company.Name}")
-                SMB.sync_company(generate_customer_entry(company))
+                SMB.sync_customer(generate_customer_entry(company))
                 logger.info(f"Company {company.Name} synced to SMB successfully")
             except Exception as e:
                 logger.error(f"Error processing company {company.Name}: {e}")
