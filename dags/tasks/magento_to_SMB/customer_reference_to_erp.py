@@ -9,7 +9,7 @@ def generate_third_reference_entry(record):
     
     return {
         "ThirdId": get_custom_attribute_value(
-                MagentoAPIClient.Customer.get_by_id(record["id_client"])['custome_attributes'], 'id_customer_edp'
+                MagentoAPIClient.Customer.get_by_id(record["id_client"])['custom_attributes'], 'id_customer_edp'
             ),
         "ItemId": record["sku_produit"],
         "Reference": record["value"]

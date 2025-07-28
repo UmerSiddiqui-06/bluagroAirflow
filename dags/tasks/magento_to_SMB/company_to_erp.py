@@ -10,7 +10,7 @@ def generate_customer_entry(record):
     customer_group_name = MagentoAPIClient.Customer.get_by_id(record["customer_group_id"])['code']
     return {
         "Id": get_custom_attribute_value(
-                record['custome_attributes'], 'id_customer_edp'
+                record['custom_attributes'], 'id_customer_edp'
             ),
         "Name": record["legal_name"],
         "SubFamilyId": ERPDatabaseClient.CustomerSubFamily.get_by_name(customer_group_name)['Id'],

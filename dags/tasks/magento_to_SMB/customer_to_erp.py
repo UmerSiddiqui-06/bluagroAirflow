@@ -11,7 +11,7 @@ def generate_customer_entry(record):
     return {
         "Id": 
         "Id": ERPDatabaseClient.Contact.get_by_id(
-                get_custom_attribute_value(record['custome_attributes'], 'id_customer_edp')
+                get_custom_attribute_value(record['custom_attributes'], 'id_customer_edp')
             )["AssociatedCustomerId"],
         "SettlementModeId": record["modalite_paiement"],
         "xx_Seuil_frais_de_port_gratuit_web": record["franco_port"],
