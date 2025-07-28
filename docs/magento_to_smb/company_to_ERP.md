@@ -1,49 +1,52 @@
 # Task: Company_to_ERP_Sync
 
-## Objective
-Synchronize all Magento Companies into ERP as Customer records via CSV output.
+## Objective  
+Synchronize **Magento Companies** into the ERP system as **Customer** records via CSV output.
 
-## Source
-**Magento Entity**: Company  
-**API Call**: `MagentoAPIClient.get_all_companies()`
+---
 
-## Target
-**ERP Entity**: Customer  
-**CSV Output File**: `Customer.csv`
+## Source  
+- **Magento Entity**: `Company`  
+- **API Call**: `MagentoAPIClient.Company.get_all(since_date)`
+
+---
+
+## Target  
+- **ERP Entity**: `Customer`  
+- **Output File**: `Customer.csv`
+
+---
 
 ## Cross-Platform Identifier
-| Magento Field                                               | ERP Field                 | Matching Strategy |
-|-------------------------------------------------------------|---------------------------|-------------------|
-| `extension_attributes.amcompany_custom_attributes._1747233074347_347` | `SIREN`                   | Direct match      |
+
+| Magento Field            | ERP Field | Matching Strategy |
+|--------------------------|-----------|-------------------|
+| `id_customer_ebp`        | `Id`      | Direct match      |
+
+---
 
 ## Field Mapping
 
-| Magento Payload Field                                             | ERP Field                          | Notes                                                                 |
-|-------------------------------------------------------------------|------------------------------------|-----------------------------------------------------------------------|
-| `super_user_id`                                                   | `MainDeliveryContact_Email`        | Use `ApiClientHelper.get_customer_email(id)`                          |
-| `company_name`                                                    | `Name`                             | Direct mapping                                                        |
-| `legal_name`                                                      | `Name`                             | Direct mapping (fallback)                                             |
-| `street[0]`                                                       | `MainInvoicingAddress_Address1`    | Direct mapping                                                        |
-| `street[1]`                                                       | `MainInvoicingAddress_Address2`    | Direct mapping                                                        |
-| `street[2]`                                                       | `MainInvoicingAddress_Address3`    | Direct mapping                                                        |
-| `street[3]`                                                       | `MainInvoicingAddress_Address4`    | Direct mapping                                                        |
-| `postcode`                                                        | `MainInvoicingAddress_ZipCode`     | Direct mapping                                                        |
-| `city`                                                            | `MainInvoicingAddress_City`        | Direct mapping                                                        |
-| `country_id`                                                      | `MainInvoicingAddress_CountryIsoCode` | Direct mapping                                                  |
-| `telephone`                                                       | `MainInvoicingContact_Phone`       | Direct mapping                                                        |
-| `telephone`                                                       | `MainInvoicingContact_CellPhone`   | Direct mapping (fallback)                                             |
-| `company_email`                                                   | `MainInvoicingContact_Email`       | Direct mapping                                                        |
-| `customer_group_id`                                               | `SubFamilyId`                      | Use: `SMB.get_CustomerSubFamily_id_by_caption(ApiClientHelper.get_CustomerGroup_name(customer_group_id))` |
-| `vat_id`                                                          | `IntracommunityVATNumber`          | Direct mapping                                                        |
-| `extension_attributes.amcompany_custom_attributes._1747233074347_347` | `SIREN`                      | Direct mapping                                                        |
+| Magento Field            | ERP Field                        | Notes                                         |
+|--------------------------|----------------------------------|-----------------------------------------------|
+| `legal_name`             | `Name`                           | Direct mapping                                |
+| `customer_group_id`      | `SubFamilyId`                    | Mapped using the customer group name caption  |
+| `vat_id`                 | `IntracommunityVATNumber`        | Direct mapping                                |
+| `siren`                  | `SIREN`                          | Direct mapping                                |
+
+---
 
 ## Logic Flow
 
-```python
-# Step 1: Fetch all Magento Companies
-companies = MagentoAPIClient.get_all_companies()
+1. Get the timestamp of the last successful DAG run.  
+2. Fetch Magento Companies modified since that timestamp.  
+3. For each Company:
+   - Convert the payload into ERP-compatible format.  
+   - Sync to ERP as a Customer record.
 
-# Step 2: Transform and sync each company to ERP
-for payload in companies:
-    company_entry = generate_customer_entry(payload)
-    SMB.sync_customer(company_entry)
+---
+
+## Function References
+
+- Transforms Magento Company data to ERP Customer format using relevant mappings.  
+- Uses `id_customer_ebp` to identify whether to create or update the Customer in ERP.

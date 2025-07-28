@@ -1,34 +1,49 @@
 # Task: Customer_Group_to_ERP_Sync
 
-## Objective
-Synchronize all Magento Customer Groups to ERP as CustomerSubFamily records via CSV output.
+## Objective  
+Synchronize **Magento Customer Groups** into the ERP system as **CustomerSubFamily** records via CSV output.
 
-## Source
-**Magento Entity**: Customer Group  
-**API Call**: `MagentoAPIClient.get_all_customer_groups()`
+---
 
-## Target
-**ERP Entity**: CustomerSubFamily  
-**CSV Output File**: `CustomerSubFamily.csv`
+## Source  
+- **Magento Entity**: `Customer Group`  
+- **API Call**: `MagentoAPIClient.CustomerGroup.get_all(since_date)`
+
+---
+
+## Target  
+- **ERP Entity**: `CustomerSubFamily`  
+- **Output File**: `CustomerSubFamily.csv`
+
+---
 
 ## Cross-Platform Identifier
+
 | Magento Field | ERP Field | Matching Strategy |
 |---------------|-----------|-------------------|
-| `group.code`  | `caption` | Direct match      |
+| `code`        | `Caption` | Direct match      |
+
+---
 
 ## Field Mapping
 
-| Magento Payload Field | ERP Field  | Notes          |
-|------------------------|------------|----------------|
-| `group.code`           | `caption`  | Direct mapping |
+| Magento Field | ERP Field | Notes         |
+|----------------|-----------|---------------|
+| `code`         | `Caption` | Direct mapping |
+
+---
 
 ## Logic Flow
 
-```python
-# Step 1: Fetch all Magento Customer Groups
-groups = MagentoAPIClient.get_all_customer_groups()
+1. Get the timestamp of the last successful DAG run.  
+2. Fetch Magento Customer Groups modified since that timestamp.  
+3. For each Customer Group:
+   - Convert the payload into ERP-compatible format.  
+   - Sync to ERP as a CustomerSubFamily record.
 
-# Step 2: Transform and Sync each group to ERP
-for payload in groups:
-    customer_subfamily_entry = generate_customersubfamily_entry(payload)
-    SMB.sync_customersubfamily(customer_subfamily_entry)
+---
+
+## Function References
+
+- Transforms Magento Customer Group data to ERP CustomerSubFamily format using the `code` field.  
+- Uses `code` as the unique identifier to determine existence in ERP.

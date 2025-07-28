@@ -84,9 +84,9 @@ def generate_delivery_address_entry(record):
     return {
         "AssociatedCustomerId": ERPDatabaseClient.Contact.get_by_id(record["id_contact_ebp"])["AssociatedCustomerId"],
         "AddressFields_Address1": shipping["street"][0],
-        "AddressFields_Address2": shipping["street"][1] if len(shipping["street"]) > 1 else "",
-        "AddressFields_Address3": shipping["street"][2] if len(shipping["street"]) > 2 else "",
-        "AddressFields_Address4": shipping["street"][3] if len(shipping["street"]) > 3 else "",
+        "AddressFields_Address2": shipping["street"][1],
+        "AddressFields_Address3": shipping["street"][2],
+        "AddressFields_Address4": shipping["street"][3],
         "AddressFields_ZipCode": shipping["postcode"],
         "AddressFields_City": shipping["city"],
         "AddressFields_State": shipping["region"],
@@ -99,9 +99,9 @@ def generate_invoicing_address_entry(record):
     return {
         "AssociatedCustomerId": ERPDatabaseClient.Contact.get_by_id(record["id_contact_ebp"])["AssociatedCustomerId"],
         "AddressFields_Address1": billing["street"][0],
-        "AddressFields_Address2": billing["street"][1] if len(billing["street"]) > 1 else "",
-        "AddressFields_Address3": billing["street"][2] if len(billing["street"]) > 2 else "",
-        "AddressFields_Address4": billing["street"][3] if len(billing["street"]) > 3 else "",
+        "AddressFields_Address2": billing["street"][1],
+        "AddressFields_Address3": billing["street"][2],
+        "AddressFields_Address4": billing["street"][3],
         "AddressFields_ZipCode": billing["postcode"],
         "AddressFields_City": billing["city"],
         "AddressFields_State": billing["region"],
@@ -140,10 +140,10 @@ def sync_customer_to_erp(**kwargs):
 
                 # Sync all components
                 SMB.sync_customer(customer_payload)
-                SMB.sync_contact(delivery_contact)
-                SMB.sync_contact(invoicing_contact)
-                SMB.sync_address(delivery_address)
-                SMB.sync_address(invoicing_address)
+                SMB.sync_delivery_address(delivery_address)
+                SMB.sync_invoicing_address(invoicing_address)
+                SMB.sync_delivery_contact(delivery_contact)
+                SMB.sync_invoicing_contact(invoicing_contact)
 
                 logger.success(f"Successfully synced customer {customer_id}")
 
