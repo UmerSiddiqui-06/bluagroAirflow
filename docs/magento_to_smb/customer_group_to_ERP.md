@@ -1,49 +1,29 @@
-# Task: Customer_Group_to_ERP_Sync
+### Magento to ERP: Customer Group → CustomerSubFamily (DAG2 Step)
 
-## Objective  
-Synchronize **Magento Customer Groups** into the ERP system as **CustomerSubFamily** records via CSV output.
+#### Source Magento Entity
+- Customer Group
 
----
+#### Target ERP Entity
+- CustomerSubFamily
 
-## Source  
-- **Magento Entity**: `Customer Group`  
-- **API Call**: `MagentoAPIClient.CustomerGroup.get_all(since_date)`
+#### Source Data
+- Fetched via `MagentoAPIClient.CustomerGroup.get_all(last_run_date)`
+- Each record is a Magento **Customer Group**
 
----
+#### Mapping Logic
 
-## Target  
-- **ERP Entity**: `CustomerSubFamily`  
-- **Output File**: `CustomerSubFamily.csv`
+| ERP Field     | Source (Magento Customer Group) |
+|---------------|----------------------------------|
+| `Caption`     | `code`                           |
 
----
+#### Sync Flow
 
-## Cross-Platform Identifier
-
-| Magento Field | ERP Field | Matching Strategy |
-|---------------|-----------|-------------------|
-| `code`        | `Caption` | Direct match      |
-
----
-
-## Field Mapping
-
-| Magento Field | ERP Field | Notes         |
-|----------------|-----------|---------------|
-| `code`         | `Caption` | Direct mapping |
-
----
-
-## Logic Flow
-
-1. Get the timestamp of the last successful DAG run.  
-2. Fetch Magento Customer Groups modified since that timestamp.  
+1. Fetch last DAG run timestamp via `get_last_dag_run_successful_date(dag_id)`
+2. Fetch all Magento Customer Groups updated since the last run.
 3. For each Customer Group:
-   - Convert the payload into ERP-compatible format.  
-   - Sync to ERP as a CustomerSubFamily record.
+   - Transform the record using `generate_customer_subfamily_entry(record)`
+   - Call `SMB.sync_customer_group()` with the transformed payload.
 
----
-
-## Function References
-
-- Transforms Magento Customer Group data to ERP CustomerSubFamily format using the `code` field.  
-- Uses `code` as the unique identifier to determine existence in ERP.
+#### Important Notes
+- Only the `code` field of Magento Customer Group is mapped.
+- The result is used to populate the `Caption` field of ERP CustomerSubFamily.

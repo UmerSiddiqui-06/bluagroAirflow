@@ -1,52 +1,34 @@
-# Task: Company_to_ERP_Sync
+### Magento to ERP: Company → Customer (DAG2 Step)
 
-## Objective  
-Synchronize **Magento Companies** into the ERP system as **Customer** records via CSV output.
+#### Source Magento Entity
+- Company (Magento B2B)
 
----
+#### Target ERP Entity
+- Customer (SMB)
 
-## Source  
-- **Magento Entity**: `Company`  
-- **API Call**: `MagentoAPIClient.Company.get_all(since_date)`
+#### Source Data
+- Fetched via `MagentoAPIClient.Company.get_all(last_run_date)`
+- Each record is a Magento **Company**
 
----
+#### Mapping Logic
 
-## Target  
-- **ERP Entity**: `Customer`  
-- **Output File**: `Customer.csv`
+| ERP Field                  | Source (Magento Company)                          |
+|---------------------------|---------------------------------------------------|
+| `Id`                      | Custom attribute: `id_customer_edp`               |
+| `Name`                    | `legal_name`                                      |
+| `SubFamilyId`             | Lookup via `customer_group_id` → `code` → `CustomerSubFamily.Id` |
+| `IntracommunityVATNumber`| `vat_id`                                           |
+| `SIREN`                   | `siren`                                           |
 
----
+#### Sync Flow
 
-## Cross-Platform Identifier
-
-| Magento Field            | ERP Field | Matching Strategy |
-|--------------------------|-----------|-------------------|
-| `id_customer_ebp`        | `Id`      | Direct match      |
-
----
-
-## Field Mapping
-
-| Magento Field            | ERP Field                        | Notes                                         |
-|--------------------------|----------------------------------|-----------------------------------------------|
-| `legal_name`             | `Name`                           | Direct mapping                                |
-| `customer_group_id`      | `SubFamilyId`                    | Mapped using the customer group name caption  |
-| `vat_id`                 | `IntracommunityVATNumber`        | Direct mapping                                |
-| `siren`                  | `SIREN`                          | Direct mapping                                |
-
----
-
-## Logic Flow
-
-1. Get the timestamp of the last successful DAG run.  
-2. Fetch Magento Companies modified since that timestamp.  
+1. Fetch last DAG run timestamp via `get_last_dag_run_successful_date(dag_id)`
+2. Fetch all Magento Companies updated since the last run.
 3. For each Company:
-   - Convert the payload into ERP-compatible format.  
-   - Sync to ERP as a Customer record.
+   - Transform the company record to ERP-compatible structure via `generate_customer_entry(record)`
+   - Call `SMB.sync_customer()` with the transformed payload.
 
----
-
-## Function References
-
-- Transforms Magento Company data to ERP Customer format using relevant mappings.  
-- Uses `id_customer_ebp` to identify whether to create or update the Customer in ERP.
+#### Important Notes
+- Only fields present in Magento `Company` and mapped explicitly in code are synced.
+- No ERP Contact or Address data is involved in this step.
+- All fields used are directly from the `Company` table or derived via lookups.
