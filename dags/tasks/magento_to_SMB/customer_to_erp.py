@@ -7,7 +7,7 @@ from utils.logger import logger
 
 def generate_customer_entry(record):
     return {
-        "SIREN": # it will be set later
+        "Id": # it will be set later
         # Payment / Logistics
         "SettlementModeId": record.get("modalite_paiement"),
         "xx_Seuil_frais_de_port_gratuit_web": record.get("franco_port"),
@@ -54,6 +54,7 @@ def generate_customer_entry(record):
 
 def generate_delivery_contact_entry(record):
     return {
+        "Id": record.get("id_contact_ebp"),
         "ContactFields_Civility": record.get('DefaultShipping').get('prefix'),
         "ContactFields_Name": record.get('DefaultShipping').get('lastname'),
         "ContactFields_FirstName": record.get('DefaultShipping').get('firstname'),
@@ -66,6 +67,7 @@ def generate_delivery_contact_entry(record):
 
 def generate_invoicing_contact_entry(record):
     return {
+        "Id": record.get("id_contact_ebp"),
         "ContactFields_Civility": record.get('DefaultBilling').get('prefix'),
         "ContactFields_Name": record.get('DefaultBilling').get('lastname'),
         "ContactFields_FirstName": record.get('DefaultBilling').get('firstname'),
@@ -75,9 +77,11 @@ def generate_invoicing_contact_entry(record):
         "IsMainInvoicing": "true"
     }
 
-def generate_shipping_address_entry(record):
+def generate_delivery_address_entry(record):
     return {
-        "AssociatedCustomerId": # it will be set later
+        "AssociatedCustomerId": ERPDatabaseClient.get_contact_field_value(
+            "AssociatedCustomerId", record.get("id_contact_ebp")
+        ),
         "AddressFields_Address1": record.get('DefaultShipping').get('street')[0],
         "AddressFields_Address2": record.get('DefaultShipping').get('street')[1],
         "AddressFields_Address3": record.get('DefaultShipping').get('street')[2],
@@ -89,9 +93,11 @@ def generate_shipping_address_entry(record):
         "IsMainDelivery": "true"
     }
 
-def generate_billing_address_entry(record):
+def generate_invoicing_address_entry(record):
     return {
-        "AssociatedCustomerId":         # it will be set later
+        "AssociatedCustomerId": ERPDatabaseClient.get_contact_field_value(
+            "AssociatedCustomerId", record.get("id_contact_ebp")
+        ),
         "AddressFields_Address1": record.get('DefaultBilling').get('street')[0],
         "AddressFields_Address2": record.get('DefaultBilling').get('street')[1],
         "AddressFields_Address3": record.get('DefaultBilling').get('street')[2],

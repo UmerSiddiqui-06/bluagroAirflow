@@ -9,6 +9,7 @@ class SMB:
         'caption'
     ]
     CUSTOMER_KEYS = [
+        "Id",
         # ................................
         "MainInvoicingAddress_Address1",
         "MainInvoicingAddress_Address2",
@@ -45,12 +46,13 @@ class SMB:
         #................................
         "SubFamilyId",
         "IntracommunityVATNumber",
-        "SIREN",
         "SettlementModeId",
         "xx_Seuil_frais_de_port_gratuit_web",
+        "SIREN",
         "Name",
     ]
     CONTACT_KEYS = [
+        "Id",
         "ContactFields_Civility",
         "ContactFields_Name",
         "ContactFields_FirstName",
