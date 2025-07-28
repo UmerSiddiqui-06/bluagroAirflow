@@ -2,158 +2,158 @@ from core.magento_api_client import MagentoAPIClient
 from core.erp_database_client import ERPDatabaseClient
 from core.smb import SMB
 from utils.dag_run_time import get_last_dag_run_successful_date
-
 from utils.logger import logger
 
 def generate_customer_entry(record):
+    default_shipping = record["DefaultShipping"]
+    default_billing = record["DefaultBilling"]
+    
     return {
-        "Id": # it will be set later
-        # Payment / Logistics
-        "SettlementModeId": record.get("modalite_paiement"),
-        "xx_Seuil_frais_de_port_gratuit_web": record.get("franco_port"),
+        "Id": None,  # Will be set later
+        # Payment/Logistics
+        "SettlementModeId": record["modalite_paiement"],
+        "xx_Seuil_frais_de_port_gratuit_web": record["franco_port"],
 
         # Contact Info (MainDeliveryContact_*)
-        "MainDeliveryContact_Civility": record.get('DefaultShipping').get('prefix'),
-        "MainDeliveryContact_Name": record.get('DefaultShipping').get('lastname'),
-        "MainDeliveryContact_FirstName": record.get('DefaultShipping').get('firstname'),
-        "MainDeliveryContact_Fax": record.get("fax"),
-        "MainDeliveryContact_Email": record.get('DefaultShipping').get('email'),       
-        "MainDeliveryContact_Phone": record.get('DefaultShipping').get('telephone'),     
-        "MainDeliveryContact_CellPhone": record.get('DefaultShipping').get('telephone'),
+        "MainDeliveryContact_Civility": default_shipping["prefix"],
+        "MainDeliveryContact_Name": default_shipping["lastname"],
+        "MainDeliveryContact_FirstName": default_shipping["firstname"],
+        "MainDeliveryContact_Fax": record["fax"],
+        "MainDeliveryContact_Email": default_shipping["email"],       
+        "MainDeliveryContact_Phone": default_shipping["telephone"],     
+        "MainDeliveryContact_CellPhone": default_shipping["telephone"],
 
-        
         # Main Delivery Address
-        "MainDeliveryAddress_Address1": record.get('DefaultShipping').get('street')[0],
-        "MainDeliveryAddress_Address2": record.get('DefaultShipping').get('street')[1],
-        "MainDeliveryAddress_Address3": record.get('DefaultShipping').get('street')[2],
-        "MainDeliveryAddress_Address4": record.get('DefaultShipping').get('street')[3],
-        "MainDeliveryAddress_ZipCode": record.get('DefaultShipping').get('postcode'),
-        "MainDeliveryAddress_City": record.get('DefaultShipping').get('city'),
-        "MainDeliveryAddress_State": record.get('DefaultShipping').get('region'),
-        "MainDeliveryAddress_CountryIsoCode": record.get('DefaultShipping').get('country_id'),
+        "MainDeliveryAddress_Address1": default_shipping["street"][0],
+        "MainDeliveryAddress_Address2": default_shipping["street"][1],
+        "MainDeliveryAddress_Address3": default_shipping["street"][2],
+        "MainDeliveryAddress_Address4": default_shipping["street"][3],
+        "MainDeliveryAddress_ZipCode": default_shipping["postcode"],
+        "MainDeliveryAddress_City": default_shipping["city"],
+        "MainDeliveryAddress_State": default_shipping["region"],
+        "MainDeliveryAddress_CountryIsoCode": default_shipping["country_id"],
 
         # Main Invoicing Address
-        "MainInvoicingAddress_Address1": record.get("DefaultBilling").get('street')[0],
-        "MainInvoicingAddress_Address2": record.get("DefaultBilling").get('street')[1],
-        "MainInvoicingAddress_Address3": record.get("DefaultBilling").get('street')[2],
-        "MainInvoicingAddress_Address4": record.get("DefaultBilling").get('street')[3],
-        "MainInvoicingAddress_ZipCode": record.get("DefaultBilling").get('postcode'),
-        "MainInvoicingAddress_City": record.get("DefaultBilling").get('city'),
-        "MainInvoicingAddress_State": record.get("DefaultBilling").get('region'),
-        "MainInvoicingAddress_CountryIsoCode": record.get("DefaultBilling").get('country_id'),
+        "MainInvoicingAddress_Address1": default_billing["street"][0],
+        "MainInvoicingAddress_Address2": default_billing["street"][1],
+        "MainInvoicingAddress_Address3": default_billing["street"][2],
+        "MainInvoicingAddress_Address4": default_billing["street"][3],
+        "MainInvoicingAddress_ZipCode": default_billing["postcode"],
+        "MainInvoicingAddress_City": default_billing["city"],
+        "MainInvoicingAddress_State": default_billing["region"],
+        "MainInvoicingAddress_CountryIsoCode": default_billing["country_id"],
 
         # Invoicing Contact
-        "MainInvoicingContact_Civility": record.get('DefaultBilling').get('prefix'),
-        "MainInvoicingContact_Name": record.get('DefaultBilling').get('lastname'),
-        "MainInvoicingContact_FirstName": record.get('DefaultBilling').get('firstname'),
-        "MainInvoicingContact_Email": record.get('DefaultBilling').get('email'),
-        "MainInvoicingContact_Phone": record.get('DefaultBilling').get('telephone'),
-        "MainInvoicingContact_CellPhone": record.get('DefaultBilling').get('telephone'),
+        "MainInvoicingContact_Civility": default_billing["prefix"],
+        "MainInvoicingContact_Name": default_billing["lastname"],
+        "MainInvoicingContact_FirstName": default_billing["firstname"],
+        "MainInvoicingContact_Email": default_billing["email"],
+        "MainInvoicingContact_Phone": default_billing["telephone"],
+        "MainInvoicingContact_CellPhone": default_billing["telephone"],
     }
 
-
 def generate_delivery_contact_entry(record):
+    shipping = record["DefaultShipping"]
     return {
-        "Id": record.get("id_contact_ebp"),
-        "ContactFields_Civility": record.get('DefaultShipping').get('prefix'),
-        "ContactFields_Name": record.get('DefaultShipping').get('lastname'),
-        "ContactFields_FirstName": record.get('DefaultShipping').get('firstname'),
-        "ContactFields_Fax": record.get("fax"),
-        "ContactFields_Email": record.get('DefaultShipping').get('email'),
-        "ContactFields_Phone": record.get('DefaultShipping').get('telephone'),
-        "ContactFields_CellPhone": record.get('DefaultShipping').get('telephone'),
+        "Id": record["id_contact_ebp"],
+        "ContactFields_Civility": shipping["prefix"],
+        "ContactFields_Name": shipping["lastname"],
+        "ContactFields_FirstName": shipping["firstname"],
+        "ContactFields_Fax": record["fax"],
+        "ContactFields_Email": shipping["email"],
+        "ContactFields_Phone": shipping["telephone"],
+        "ContactFields_CellPhone": shipping["telephone"],
         "IsMainDelivery": "true"
     }
 
 def generate_invoicing_contact_entry(record):
+    billing = record["DefaultBilling"]
     return {
-        "Id": record.get("id_contact_ebp"),
-        "ContactFields_Civility": record.get('DefaultBilling').get('prefix'),
-        "ContactFields_Name": record.get('DefaultBilling').get('lastname'),
-        "ContactFields_FirstName": record.get('DefaultBilling').get('firstname'),
-        "ContactFields_Email": record.get('DefaultBilling').get('email'),
-        "ContactFields_Phone": record.get('DefaultBilling').get('telephone'),
-        "ContactFields_CellPhone": record.get('DefaultBilling').get('telephone'),
+        "Id": record["id_contact_ebp"],
+        "ContactFields_Civility": billing["prefix"],
+        "ContactFields_Name": billing["lastname"],
+        "ContactFields_FirstName": billing["firstname"],
+        "ContactFields_Email": billing["email"],
+        "ContactFields_Phone": billing["telephone"],
+        "ContactFields_CellPhone": billing["telephone"],
         "IsMainInvoicing": "true"
     }
 
 def generate_delivery_address_entry(record):
+    shipping = record["DefaultShipping"]
     return {
-        "AssociatedCustomerId": ERPDatabaseClient.get_contact_field_value(
-            "AssociatedCustomerId", record.get("id_contact_ebp")
-        ),
-        "AddressFields_Address1": record.get('DefaultShipping').get('street')[0],
-        "AddressFields_Address2": record.get('DefaultShipping').get('street')[1],
-        "AddressFields_Address3": record.get('DefaultShipping').get('street')[2],
-        "AddressFields_Address4": record.get('DefaultShipping').get('street')[3],
-        "AddressFields_ZipCode": record.get('DefaultShipping').get('postcode'),
-        "AddressFields_City": record.get('DefaultShipping').get('city'),
-        "AddressFields_State": record.get('DefaultShipping').get('region'),
-        "AddressFields_CountryIsoCode": record.get('DefaultShipping').get('country_id'),
+        "AssociatedCustomerId": ERPDatabaseClient.Contact.get_by_id(record["id_contact_ebp"])["AssociatedCustomerId"],
+        "AddressFields_Address1": shipping["street"][0],
+        "AddressFields_Address2": shipping["street"][1] if len(shipping["street"]) > 1 else "",
+        "AddressFields_Address3": shipping["street"][2] if len(shipping["street"]) > 2 else "",
+        "AddressFields_Address4": shipping["street"][3] if len(shipping["street"]) > 3 else "",
+        "AddressFields_ZipCode": shipping["postcode"],
+        "AddressFields_City": shipping["city"],
+        "AddressFields_State": shipping["region"],
+        "AddressFields_CountryIsoCode": shipping["country_id"],
         "IsMainDelivery": "true"
     }
 
 def generate_invoicing_address_entry(record):
+    billing = record["DefaultBilling"]
     return {
-        "AssociatedCustomerId": ERPDatabaseClient.get_contact_field_value(
-            "AssociatedCustomerId", record.get("id_contact_ebp")
-        ),
-        "AddressFields_Address1": record.get('DefaultBilling').get('street')[0],
-        "AddressFields_Address2": record.get('DefaultBilling').get('street')[1],
-        "AddressFields_Address3": record.get('DefaultBilling').get('street')[2],
-        "AddressFields_Address4": record.get('DefaultBilling').get('street')[3],
-        "AddressFields_ZipCode": record.get('DefaultBilling').get('postcode'),
-        "AddressFields_City": record.get('DefaultBilling').get('city'),
-        "AddressFields_State": record.get('DefaultBilling').get('region'),
-        "AddressFields_CountryIsoCode": record.get('DefaultBilling').get('country_id'),
+        "AssociatedCustomerId": ERPDatabaseClient.Contact.get_by_id(record["id_contact_ebp"])["AssociatedCustomerId"],
+        "AddressFields_Address1": billing["street"][0],
+        "AddressFields_Address2": billing["street"][1] if len(billing["street"]) > 1 else "",
+        "AddressFields_Address3": billing["street"][2] if len(billing["street"]) > 2 else "",
+        "AddressFields_Address4": billing["street"][3] if len(billing["street"]) > 3 else "",
+        "AddressFields_ZipCode": billing["postcode"],
+        "AddressFields_City": billing["city"],
+        "AddressFields_State": billing["region"],
+        "AddressFields_CountryIsoCode": billing["country_id"],
         "IsMainInvoicing": "true"
     }
 
 def sync_customer_to_erp(**kwargs):
-    from utils.dag_run_time import store_successful_run_time
     from datetime import datetime
 
     try:
-        logger.info("Starting sync for customers to SMB")
+        dag_id = kwargs.get('dag_id', __name__)
+        logger.info("Starting customer sync to SMB")
         last_run_date = get_last_dag_run_successful_date(dag_id)
-        logger.info(f"Last successful run date: {last_run_date} in sync_customer_to_erp")
+        logger.info(f"Last successful run: {last_run_date}")
 
-        logger.info(f"Fetching modified customers since last successful run: {last_run_date}")
-        customers = MagentoAPIClient.get_customers(last_run_date)
+        logger.info(f"Fetching customers modified since: {last_run_date}")
+        customers = MagentoAPIClient.Customer.get_all(last_run_date)
 
         if not customers:
             logger.warning("No customers found")
             return
 
-        logger.info(f"Found {len(customers)} customers to process")
-
+        logger.info(f"Processing {len(customers)} customers")
         for customer in customers:
             try:
-                logger.info(f"Processing customer with ID: {customer.get('id')}")
+                customer_id = customer["id"]
+                logger.info(f"Processing customer ID: {customer_id}")
 
+                # Generate all payloads
                 customer_payload = generate_customer_entry(customer)
-                contact_payload = generate_contact_entry(customer)
-                shipping_payload = generate_shipping_address_entry(customer)
-                billing_payload = generate_billing_address_entry(customer)
+                delivery_contact = generate_delivery_contact_entry(customer)
+                invoicing_contact = generate_invoicing_contact_entry(customer)
+                delivery_address = generate_delivery_address_entry(customer)
+                invoicing_address = generate_invoicing_address_entry(customer)
 
+                # Sync all components
                 SMB.sync_customer(customer_payload)
-                logger.info(f"Customer {customer.get('id')} synced to SMB successfully")
+                SMB.sync_contact(delivery_contact)
+                SMB.sync_contact(invoicing_contact)
+                SMB.sync_address(delivery_address)
+                SMB.sync_address(invoicing_address)
 
-                SMB.sync_contact(contact_payload)
-                logger.info(f"Contact for customer {customer.get('id')} synced to SMB successfully")
+                logger.success(f"Successfully synced customer {customer_id}")
 
-                SMB.sync_address(shipping_payload)
-                logger.info(f"Shipping address for customer {customer.get('id')} synced to SMB successfully")
-
-                SMB.sync_address(billing_payload)
-                logger.info(f"Billing address for customer {customer.get('id')} synced to SMB successfully")
-
+            except KeyError as e:
+                logger.error(f"Missing required field in customer {customer_id}: {e}")
             except Exception as e:
-                logger.error(f"Error processing customer {customer.get('id')}: {e}")
+                logger.error(f"Error processing customer {customer_id}: {str(e)}")
 
     except Exception as e:
-        logger.error(f"Error in sync_customer_to_erp: {e}", exc_info=True)
+        logger.critical(f"Customer sync failed: {str(e)}", exc_info=True)
         raise
     finally:
-        logger.info("Completed sync for customers to SMB")
-
+        logger.info("Customer sync completed")
