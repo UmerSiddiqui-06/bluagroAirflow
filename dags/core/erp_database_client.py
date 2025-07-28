@@ -124,13 +124,6 @@ class Contact(ERPDatabaseBase):
             raise ValueError(f"Invoicing contact not found for email: {email}")
         return rows[0]
 
-    @classmethod
-    def get_field(cls, field_name, contact_id):
-        query = f"SELECT {field_name} FROM Contact WHERE Id = ?"
-        rows = cls.execute_query(query, (contact_id,))
-        if not rows:
-            raise ValueError(f"Contact not found for ID: {contact_id}")
-        return rows[0][field_name]
 
 # ---------- Address ----------
 class Address(ERPDatabaseBase):
