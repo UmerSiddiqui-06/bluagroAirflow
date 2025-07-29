@@ -15,9 +15,9 @@ from core.database_helper import DatabaseHelper
 from core.magento_api_client import MagentoAPIClient
 
 # --- Task Imports ---
-from tasks.customersubfamily_to_magento import sync_customersubfamily_to_magento
-from tasks.customer_to_magento import sync_customer_to_magento
-from tasks.thirdreference_to_magento import sync_third_reference_to_magento
+from tasks.erp_to_magento.customersubfamily_to_magento import sync_customersubfamily_to_magento
+from tasks.erp_to_magento.customer_to_magento import sync_customer_to_magento
+from tasks.erp_to_magento.thirdreference_to_magento import sync_third_reference_to_magento
 from utils.dag_run_time import store_successful_run_time
 # --- Setup ---
 
