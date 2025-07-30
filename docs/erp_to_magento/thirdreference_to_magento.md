@@ -7,7 +7,7 @@
 - ThirdReference
 
 #### Source Data
-- Fetched via `ERPDatabaseClient.ThirdReference.get_all(last_run_date)`
+- Fetched via `ERPDatabaseClient.ThirdReference.get_all(last_run_date,1)`
 - Each record is an ERP **ThirdReference** object with the following fields:
   - `ThirdId`
   - `ItemId`
