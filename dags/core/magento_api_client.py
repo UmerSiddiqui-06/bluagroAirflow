@@ -792,7 +792,7 @@ class MagentoAPIClient(MagentoAPIBase):
 
             return 0  # No differences found
 
-        elif payload_type == "customreferences":
+        elif payload_type == "custom_references":
             try:
                 existing_data = CustomReference.get(payload)
                 if "error" in existing_data and existing_data["status_code"] == 404:

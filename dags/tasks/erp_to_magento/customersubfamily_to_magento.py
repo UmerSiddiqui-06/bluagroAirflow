@@ -46,7 +46,7 @@ def sync_customersubfamily_to_magento(**kwargs):
                 )
                 logger.info(f"Subfamily ({record['Caption']}) processed successfully")
             except Exception as e:
-                logger.error(f"Failed to process subfamily: {str(e)}", exc_info=True)
+                logger.error(f"Failed to process subfamily {record['Id']}: {str(e)}", exc_info=True)
                 continue
                 
     except Exception as e:

@@ -11,7 +11,7 @@ def generate_third_reference_payload(record):
     }
 
 def send_third_reference_payload(payload):
-    status = MagentoAPIClient.check_payload_status("third_reference", payload)
+    status = MagentoAPIClient.check_payload_status("custom_references", payload)
     
     if status == -1:
         logger.info("Creating third reference...")
@@ -43,17 +43,13 @@ def sync_third_reference_to_magento(**kwargs):
         
         for record in third_references:
             try:
-                if MagentoAPIClient.Customer.get_by_id_contact_edp(record["ThirdId"])['Id'] is None:
-                    logger.info(f"Skipping third reference {record['Reference']} as its customer is not synced")
-                    continue
-                
                 logger.info(f"Processing third reference ({record['Reference']})")
                 send_third_reference_payload(
                     generate_third_reference_payload(record)
                 )
                 logger.info(f"Third reference ({record['Reference']}) processed successfully")
             except Exception as e:
-                logger.error(f"Failed to process third reference: {str(e)}", exc_info=True)
+                logger.error(f"Failed to process third reference {record['Id']}: {str(e)}", exc_info=True)
                 
     except Exception as e:
         logger.error(f"Error during third reference sync: {str(e)}", exc_info=True)
