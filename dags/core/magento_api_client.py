@@ -137,28 +137,40 @@ class Company(MagentoAPIBase):#will update later
         response = requests.get(url, headers=cls._get_headers(), params=params)
         if response.status_code != 200:
             raise Exception(f"❌ Failed to fetch company list: {response.status_code} - {response.text}")
+        
         data = response.json()
-        company_ids = [item.get("company_id") for item in data.get("items", []) if item.get("company_id")]
+        company_ids = [
+            item.get("company_id")
+            for item in data.get("items", [])
+            if item.get("company_id")
+        ]
         companies = []
+
         for company_id in company_ids:
             company_data = cls.get_by_id(company_id)
-            siren_value = ""
+            
+            # Parse extension attributes (JSON string)
             custom_attr_str = company_data.get("extension_attributes", {}).get("amcompany_custom_attributes", "")
+            custom_attrs = {}
             if custom_attr_str:
                 try:
-                    custom_attrs = json.loads(custom_attr_str)
-                    if isinstance(custom_attrs, dict):
-                        siren_value = next(iter(custom_attrs.values()), "")
+                    parsed = json.loads(custom_attr_str)
+                    if isinstance(parsed, dict):
+                        custom_attrs = parsed
                 except json.JSONDecodeError as e:
                     raise Exception(f"❌ Failed to parse amcompany_custom_attributes for company {company_id}: {e}")
+
             company_info = {
                 "customer_group_id": str(company_data.get("customer_group_id", "")),
                 "legal_name": company_data.get("legal_name", ""),
                 "vat_id": company_data.get("vat_tax_id", ""),
-                "siren": siren_value
+                "siren": custom_attrs.get("siren", ""),                  
+                "id_client_ebp": custom_attrs.get("id_client_ebp", "")   
             }
             companies.append(company_info)
+        
         return companies
+
 
 
 # ---------------------------------------------- Customer------------------------------------
