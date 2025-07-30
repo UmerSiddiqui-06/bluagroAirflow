@@ -7,7 +7,6 @@ from utils.logger import logger
 
 def generate_company_payload(record):
     return {
-        "id_customer_edp": record["Id"],
         "company_name": record["Name"],
         "legal_name": record["Name"],
         "super_user_id": MagentoAPIClient.Customer.get_by_id_contact_edp(
@@ -31,6 +30,7 @@ def generate_company_payload(record):
         "extension_attributes": {
             "amcompany_custom_attributes": {
                 "_1747233074347_347": record["SIREN"]
+                "id_customer_edp": record["Id"]
             }
         }
     }
