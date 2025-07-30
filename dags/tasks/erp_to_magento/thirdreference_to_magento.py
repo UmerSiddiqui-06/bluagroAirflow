@@ -33,7 +33,7 @@ def sync_third_reference_to_magento(**kwargs):
         
         # Fetch third references
         logger.info("Fetching third references...")
-        third_references = ERPDatabaseClient.ThirdReference.get_all(last_run_date)
+        third_references = ERPDatabaseClient.ThirdReference.get_all(last_run_date,1)
             
         if not third_references:
             logger.warning("No third references found")
