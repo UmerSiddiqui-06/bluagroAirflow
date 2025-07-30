@@ -88,8 +88,16 @@ class CustomerSubFamily(ERPDatabaseBase):
 # ---------- Contact ----------
 class Contact(ERPDatabaseBase):
     @classmethod
-    def get_all(cls):
-        return cls.execute_query("SELECT * FROM Contact")
+    def get_all(cls, since_datetime=None,is_web_contact=None):
+        query = "SELECT * FROM Contact"
+        params = []
+        if since_datetime:
+            query += " WHERE sysModifiedDate > ?"
+            params.append(since_datetime)
+        if is_web_contact:
+            query += " AND IsWebContact = ?"
+            params.append(is_web_contact)
+        return cls.execute_query(query, params)
 
     @classmethod
     def get_by_id(cls, contact_id):
@@ -137,12 +145,16 @@ class Address(ERPDatabaseBase):
 # ---------- ThirdReference ----------
 class ThirdReference(ERPDatabaseBase):
     @classmethod
-    def get_all(cls, since_datetime=None):
-        query = "SELECT * FROM ThirdReference WHERE ReferenceThirdType = 1"
+    def get_all(cls, since_datetime=None,third_type=None):
+        query = "SELECT * FROM ThirdReference"
+        params = []
+        if third_type:
+            query += " WHERE ReferenceThirdType = ?"
+            params.append(third_type)
         if since_datetime:
             query += " AND sysModifiedDate > ?"
-            return cls.execute_query(query, (since_datetime,))
-        return cls.execute_query(query)
+            params.append(since_datetime)
+        return cls.execute_query(query, params)
 
     @classmethod
     def get_by_id(cls, id):
