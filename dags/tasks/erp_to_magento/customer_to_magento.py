@@ -9,6 +9,7 @@ def generate_company_payload(record):
     return {
         "company_name": record["Name"],
         "legal_name": record["Name"],
+        #TODO: what if contact which should become customer is not made due to its iswebcontact = false;
         "super_user_id": MagentoAPIClient.Customer.get_by_id_contact_edp(
                 ERPDatabaseClient.Contact.get_main_by_customer(record["Id"], "delivery")['Id']
             )['Id'],

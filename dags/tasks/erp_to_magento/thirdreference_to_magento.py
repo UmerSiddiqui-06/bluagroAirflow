@@ -43,6 +43,11 @@ def sync_third_reference_to_magento(**kwargs):
         
         for record in third_references:
             try:
+                if MagentoAPIClient.Customer.get_by_id_contact_edp(record["ThirdId"])['Id'] is None:
+                    logger.info(f"Skipping third reference {record['Reference']} as its customer is not synced")
+                    continue
+                
+                logger.info(f"Processing third reference ({record['Reference']})")
                 send_third_reference_payload(
                     generate_third_reference_payload(record)
                 )
