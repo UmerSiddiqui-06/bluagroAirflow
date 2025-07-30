@@ -48,20 +48,59 @@ class Company(MagentoAPIBase):#will update later
             raise Exception(f"Failed to fetch company: {response.status_code} - {response.text}")
 
     @classmethod
+    def get_by_id_client_ebp(cls, id_client_ebp_value):
+        if not id_client_ebp_value:
+            raise ValueError("id_client_ebp_value cannot be empty.")
+
+        # Step 1: Fetch all companies (basic data)
+        url = f"{cls._get_base_url()}/rest/V1/amcompany/company/all"
+        params = {"searchCriteria[filter_groups]": ""}
+        response = requests.get(url, headers=cls._get_headers(), params=params)
+        if response.status_code != 200:
+            raise Exception(f"Failed to fetch companies: {response.status_code} - {response.text}")
+        
+        all_companies = response.json().get("items", [])
+
+        # Step 2: Loop through each company and fetch full details with extensions
+        for company in all_companies:
+            company_id = company.get("id")
+            if not company_id:
+                continue
+
+            try:
+                full_company = cls.get_by_id(company_id)
+                ext_attrs = full_company.get("extension_attributes", {})
+                custom_attr_str = ext_attrs.get("amcompany_custom_attributes", "")
+
+                if custom_attr_str:
+                    custom_attrs = json.loads(custom_attr_str)
+                    if custom_attrs.get("id_client_ebp") == id_client_ebp_value:
+                        return full_company  # Return the full company object
+            except Exception:
+                continue
+
+        raise Exception(f"No company found with id_client_ebp = {id_client_ebp_value}")
+    
+
+    @classmethod
+    def _extract_id_client_ebp(cls, payload):
+        ext_attrs = payload.get("extension_attributes", {})
+        custom_attrs = ext_attrs.get("amcompany_custom_attributes", {})
+        return custom_attrs.get("id_client_ebp")
+
+
+    @classmethod
     def update(cls, updated_payload):
-        customer_group_id = updated_payload.get("customer_group_id")
-        if not customer_group_id:
-            raise Exception("customer_group_id is required in the payload to locate the company.")
+        id_client_ebp = cls._extract_id_client_ebp(updated_payload)
+        if not id_client_ebp:
+            raise Exception("id_client_ebp is required in extension_attributes to locate the company.")
 
-        company_ids = cls.get_company_id_by_customer_group_id(customer_group_id)
-        if not company_ids:
-            raise Exception(f"No company found for customer_group_id: {customer_group_id}")
-        company_id = company_ids[0]  # assuming one-to-one mapping
+        existing_company = cls.get_by_id_client_ebp(id_client_ebp)
+        company_id = existing_company.get("id")
+        if not company_id:
+            raise Exception("Company ID not found from matching company.")
 
-        existing_company = cls.get_by_id(company_id)
-        if not existing_company:
-            raise Exception(f"Failed to retrieve company with ID {company_id}")
-
+        # Now update the matching fields
         for key, value in updated_payload.items():
             if value is None:
                 continue
@@ -88,27 +127,6 @@ class Company(MagentoAPIBase):#will update later
         else:
             raise Exception(f"Failed to update company: {response.status_code} - {response.text}")
 
-    @classmethod
-    def get_company_id_by_customer_group_id(cls, customer_group_id):##will update later
-        if not customer_group_id:
-            raise ValueError("Customer group ID cannot be empty")
-        url = f"{cls._get_base_url()}/rest/V1/amcompany/company/all"
-        params = {
-            "searchCriteria[filterGroups][0][filters][0][field]": "customer_group_id",
-            "searchCriteria[filterGroups][0][filters][0][value]": str(customer_group_id),
-            "searchCriteria[filterGroups][0][filters][0][conditionType]": "eq",
-            "withExtensions": "true"
-        }
-        response = requests.get(url, headers=cls._get_headers(), params=params)
-        response.raise_for_status()
-        data = response.json()
-        items = data.get("items", [])
-        if not items:
-            raise ValueError(f"No company found for customer group ID: {customer_group_id}")
-        company_ids = [company.get("id") for company in items if company.get("id")]
-        if not company_ids:
-            raise ValueError("Company ID(s) not found in response")
-        return company_ids
 
     @classmethod
     def get_all(cls, time: str = None):
@@ -719,37 +737,48 @@ class MagentoAPIClient(MagentoAPIBase):
             return 0
 
         elif payload_type == "company":
-            customer_group_id = payload.get("customer_group_id")
-            if not customer_group_id:
-                raise ValueError("Company payload missing 'customer_group_id'")
             try:
-                company_ids = Company.get_company_id_by_customer_group_id(customer_group_id)
-                company_id = company_ids[0]  # assuming one-to-one mapping
+                id_client_ebp = Company._extract_id_client_ebp(payload)
+                if not id_client_ebp:
+                    raise ValueError("Missing id_client_ebp in company payload.")
             except Exception:
-                return -1
+                return -1  # Payload is not valid or id_client_ebp is missing
+
             try:
-                existing_data = Company.get_by_id(company_id)
+                existing_data = Company.get_by_id_client_ebp(id_client_ebp)
             except Exception:
-                return -1
+                return -1  # Company not found in Magento
+
             for key, value in payload.items():
                 if value is None:
                     continue
+
                 if key == "extension_attributes":
                     existing_ext = existing_data.get("extension_attributes", {})
                     new_ext = value or {}
+
                     if "amcompany_custom_attributes" in new_ext:
-                        existing_custom_attrs = existing_ext.get("amcompany_custom_attributes", {})
-                        for attr_key, attr_val in new_ext["amcompany_custom_attributes"].items():
+                        existing_str = existing_ext.get("amcompany_custom_attributes", "")
+                        try:
+                            existing_custom_attrs = json.loads(existing_str) if existing_str else {}
+                        except json.JSONDecodeError:
+                            return 1  # Existing data is corrupt or incompatible
+
+                        new_custom_attrs = new_ext.get("amcompany_custom_attributes", {})
+                        for attr_key, attr_val in new_custom_attrs.items():
                             if existing_custom_attrs.get(attr_key) != attr_val:
-                                return 1
+                                return 1  # Mismatch found in custom attributes
+
                 elif key == "street":
                     existing_street = existing_data.get("street", [])
                     if [line for line in value if line] != [line for line in existing_street if line]:
-                        return 1
+                        return 1  # Street mismatch
+
                 else:
                     if existing_data.get(key) != value:
-                        return 1
-            return 0
+                        return 1  # Other field mismatch
+
+            return 0  # No differences found
 
         elif payload_type == "customreferences":
             try:
