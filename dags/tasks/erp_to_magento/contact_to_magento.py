@@ -2,6 +2,7 @@ from core.magento_api_client import MagentoAPIClient
 from core.erp_database_client import ERPDatabaseClient
 from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
+from core.utils.custom_attributes import get_custom_attribute_value
 
 def generate_customer_payload(record):
     return {
@@ -98,7 +99,7 @@ def send_address_payload(payload):
         logger.info(f"Updating {typ}...")
         MagentoAPIClient.Address.update(payload)
         logger.info(f"{typ} updated successfully")
-def sync_contact_to_magento(record):
+def sync_contact_to_magento(**kwargs):
     try:
         logger.info("DB connected successfully")
 
@@ -111,38 +112,82 @@ def sync_contact_to_magento(record):
 
         if not rows:
             logger.info("No new contacts to sync")
-            return
+        else:
+            logger.info(f"Found {len(rows)} contacts to process")
+            for i, record in enumerate(rows, start=1):
+                try:
+                    if record["IsWebContact"] == 0:
+                        logger.info(f"Skipping contact {i} as its syncing is disabled")
+                        continue
+                    
+                    logger.info(f"Processing contact {i}")
+                    send_customer_payload(generate_customer_payload(record))
+                    logger.info(f"Contact {i} processed successfully")
 
-        logger.info(f"Found {len(rows)} contacts to process")
-        for i, record in enumerate(rows, start=1):
-            try:
-                if record["IsWebContact"] == 0:
-                    logger.info(f"Skipping contact {i} as its syncing is disabled")
-                    continue
-                
-                logger.info(f"Processing contact {i}")
-                send_customer_payload(generate_customer_payload(record))
-                logger.info(f"Contact {i} processed successfully")
-
-                logger.info(f"Processing billing address for contact {i}")
-                billing_address_payload = generate_billing_address_payload(record)
-                if ERPDatabaseClient.Customer.get(record["AssociatedCustomerId"])["UseInvoicingAddressAsDeliveryAddress"]:
-                    billing_address_payload['default_shipping'] = True
+                    logger.info(f"Processing billing address for contact {i}")
+                    billing_address_payload = generate_billing_address_payload(record)
+                    if ERPDatabaseClient.Customer.get(record["AssociatedCustomerId"])["UseInvoicingAddressAsDeliveryAddress"]:
+                        billing_address_payload['default_shipping'] = True
+                        send_address_payload(billing_address_payload)
+                        logger.info(f"Billing address for contact {i} processed successfully and shipping address set to billing address")
+                        continue
                     send_address_payload(billing_address_payload)
-                    logger.info(f"Billing address for contact {i} processed successfully and shipping address set to billing address")
-                    continue
-                send_address_payload(billing_address_payload)
-                logger.info(f"Billing address for contact {i} processed successfully")
+                    logger.info(f"Billing address for contact {i} processed successfully")
 
-                logger.info(f"Processing shipping address for contact {i}")
-                send_address_payload(generate_shipping_address_payload(record))
-                logger.info(f"Shipping address for contact {i} processed successfully")
+                    logger.info(f"Processing shipping address for contact {i}")
+                    send_address_payload(generate_shipping_address_payload(record))
+                    logger.info(f"Shipping address for contact {i} processed successfully")
+
+                except Exception as e:
+                    logger.error(f"Failed to process contact {i}: {str(e)}", exc_info=True)
+                    continue
+
+        # --- Cleanup of stale Magento customers ---
+        logger.info("Starting cleanup of stale Magento customers...")
+        try:
+            magento_customers = MagentoAPIClient.Customer.get_all()
+        except Exception as e:
+            logger.error(f"Failed to fetch Magento customers: {str(e)}", exc_info=True)
+            raise
+
+        for customer in magento_customers:
+            try:
+                id_contact_ebp = get_custom_attribute_value(customer.get("custom_attributes", []), "id_contact_ebp")
+
+                if not id_contact_ebp:
+                    logger.warning(f"Skipping Magento customer ID {customer['id']} due to missing id_contact_ebp")
+                    continue
+
+                try:
+                    erp_contact = ERPDatabaseClient.Contact.get_by_id(id_contact_ebp)
+                except Exception as e:
+                    logger.error(f"Failed to fetch ERP contact {id_contact_ebp}: {str(e)}", exc_info=True)
+                    continue
+
+                if not erp_contact:
+                    logger.info(f"Deleting Magento customer ID {customer['id']} — ERP contact {id_contact_ebp} not found")
+                    try:
+                        MagentoAPIClient.Customer.delete(customer["id"])
+                        logger.info(f"Deleted Magento customer ID {customer['id']}")
+                    except Exception as e:
+                        logger.error(f"Failed to delete Magento customer ID {customer['id']}: {str(e)}", exc_info=True)
+                    continue
+
+                if not erp_contact.get("IsWebContact"):
+                    logger.info(f"Deleting Magento customer ID {customer['id']} — ERP contact {id_contact_ebp} has IsWebContact=False")
+                    try:
+                        MagentoAPIClient.Customer.delete(customer["id"])
+                        logger.info(f"Deleted Magento customer ID {customer['id']}")
+                    except Exception as e:
+                        logger.error(f"Failed to delete Magento customer ID {customer['id']}: {str(e)}", exc_info=True)
 
             except Exception as e:
-                logger.error(f"Failed to process contact: {str(e)}", exc_info=True)
-                continue
+                logger.error(f"Error while processing Magento customer ID {customer.get('id', 'UNKNOWN')}: {str(e)}", exc_info=True)
+
+        logger.info("Magento customer cleanup completed")
 
     except Exception as e:
         logger.error(f"Error during contact sync: {str(e)}", exc_info=True)
         raise
+
     logger.info("Contact sync completed successfully")
