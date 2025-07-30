@@ -35,7 +35,8 @@ The DAG is configured with the following default arguments, which apply to all t
 * **`MagentoAPIClient`**: A core client (from `core`) for interacting with the Magento API.
 * **Task-Specific Imports**:
     * `sync_customersubfamily_to_magento`: Handles the synchronization of customer sub-family data.
-    * `sync_customer_to_magento`: Manages the synchronization of customer, contact, address, and company data.
+    * `sync_contact_to_magento`: Handles the synchronization of contact data.
+    * `sync_customer_to_magento`: Manages the synchronization of customer and company data.
     * `sync_third_reference_to_magento`: Syncs third-party reference data.
 * **`store_successful_run_time`**: A utility (from `utils.dag_run_time`) responsible for recording the timestamp of a successful DAG run, which is crucial for incremental data fetching in subsequent runs.
 
@@ -49,31 +50,37 @@ The DAG consists of the following `PythonOperator` tasks, each executing a speci
     * **`python_callable`**: `sync_customersubfamily_to_magento`
     * **Purpose**: This task is responsible for synchronizing customer subfamily data from the ERP system to Magento. This typically involves mapping ERP customer sub-families to Magento customer groups.
 
-2.  **`sync_customer_to_magento`**
+2.  **`sync_contact_to_magento`**
+    * **`task_id`**: `sync_contact_to_magento`
+    * **`python_callable`**: `sync_contact_to_magento`
+    * **Purpose**: This task handles the synchronization of contact information from the ERP system to Magento.
+
+3.  **`sync_customer_to_magento`**
     * **`task_id`**: `sync_customer_to_magento`
     * **`python_callable`**: `sync_customer_to_magento`
-    * **Purpose**: This is a comprehensive task that synchronizes core customer data, including customer profiles, associated shipping and billing addresses, and B2B company information, from the ERP system to Magento.
+    * **Purpose**: This is a comprehensive task that synchronizes core customer data, including customer profiles and B2B company information, from the ERP system to Magento.
 
-3.  **`sync_third_reference_to_magento`**
+4.  **`sync_third_reference_to_magento`**
     * **`task_id`**: `sync_third_reference_to_magento`
     * **`python_callable`**: `sync_third_reference_to_magento`
     * **Purpose**: This task handles the synchronization of thirdreferences data from the ERP system to Magento.
 
-4.  **`store_successful_run_time`**
+5.  **`store_successful_run_time`**
     * **`task_id`**: `store_successful_run_time`
     * **`python_callable`**: `store_successful_run_time`
     * **`trigger_rule`**: `all_success`
-    * **Purpose**: This crucial task records the timestamp of the current DAG run's success. It only executes if all upstream tasks (`sync_subfamilies_task`, `sync_customers_task`, `sync_third_reference_task`) have completed successfully. This timestamp is then used by subsequent DAG runs to fetch only incremental data.
+    * **Purpose**: This crucial task records the timestamp of the current DAG run's success. It only executes if all upstream tasks (`sync_subfamilies_task`, `sync_contact_tast`, `sync_customers_task`, `sync_third_reference_task`) have completed successfully. This timestamp is then used by subsequent DAG runs to fetch only incremental data.
 
 ---
 ## Task Dependencies
 
 The tasks in this DAG are executed in a sequential order, ensuring that data dependencies are met:
 
-`sync_subfamilies_task` >> `sync_customers_task` >> `sync_third_reference_task` >> `store_success_time_task`
+`sync_subfamilies_task` >> `sync_contact_tast` >> `sync_customers_task` >> `sync_third_reference_task` >> `store_success_time_task`
 
 This means:
 1.  Customer sub-families are synced first.
-2.  Once sub-families are synced, customer, address, and company data are synced.
-3.  After customer data, thirdreferences are synced.
-4.  Finally, if all previous synchronization tasks are successful, the DAG's successful run time is recorded.
+2.  Once sub-families are synced, contact data is synced.
+3.  After contact data, customer and company data are synced.
+4.  Then, thirdreferences are synced.
+5.  Finally, if all previous synchronization tasks are successful, the DAG's successful run time is recorded.
