@@ -1,5 +1,6 @@
 import pandas as pd
 import os
+import smbclient
 from dotenv import load_dotenv
 from core.erp_database_client import ERPDatabaseClient
 load_dotenv()
@@ -83,69 +84,98 @@ class SMB:
     ]
 
     # -------- Utility Methods --------
-    @staticmethod
-    def create_csv(typeofcsv=None):
-        smb_path = os.getenv("SMB_PATH", "./")
-
-        if typeofcsv == "customer":
-            smb_name = os.getenv("SMB_CUSTOMER_CSV", "customer.csv")
-        elif typeofcsv == "contact":
-            smb_name = os.getenv("SMB_CONTACT_CSV", "contact.csv")
-        elif typeofcsv == "address":  
-            smb_name = os.getenv("SMB_ADDRESS_CSV", "address.csv")
-        elif typeofcsv == "thirdreference":
-            smb_name = os.getenv("SMB_THIRDREFERENCE_CSV", "thirdreference.csv")
-        elif typeofcsv == "customersubfamily":
-            smb_name = os.getenv("SMB_CUSTOMER_SUBFAMILY_CSV", "customer_subfamily.csv")
-        else:
-            raise ValueError("Invalid type of CSV specified")
-
-        file_path = os.path.join(smb_path, smb_name)
-        os.makedirs(smb_path, exist_ok=True)
-
-        # Touch (create) empty file
-        with open(file_path, 'w', encoding='utf-8') as f:
-            pass
+    def _get_smb_config():
+        """Get SMB configuration from environment variables"""
+        return {
+            'server': os.getenv('SMB_SERVER'),
+            'share': os.getenv('SMB_SHARE'),
+            'username': os.getenv('SMB_USERNAME'),
+            'password': os.getenv('SMB_PASSWORD'),
+            'path': os.getenv('SMB_PATH', '')
+        }
 
     @staticmethod
-    def read_csv(typeofcsv=None):
-        smb_path = os.getenv("SMB_PATH", "./")
+    def _get_smb_filepath(typeofcsv = None):
+        """Get the appropriate filename based on CSV type"""
+        file_mapping = {
+            'customer': os.getenv('SMB_CUSTOMER_CSV', 'customer.csv'),
+            'contact': os.getenv('SMB_CONTACT_CSV', 'contact.csv'),
+            'address': os.getenv('SMB_ADDRESS_CSV', 'address.csv'),
+            'thirdreference': os.getenv('SMB_THIRDREFERENCE_CSV', 'thirdreference.csv'),
+            'customersubfamily': os.getenv('SMB_CUSTOMER_SUBFAMILY_CSV', 'customer_subfamily.csv')
+        }
 
-        if typeofcsv == "customer":
-            smb_name = os.getenv("SMB_CUSTOMER_CSV", "customer.csv")
-        elif typeofcsv == "contact":
-            smb_name = os.getenv("SMB_CONTACT_CSV", "contact.csv")
-        elif typeofcsv == "address":  
-            smb_name = os.getenv("SMB_ADDRESS_CSV", "address.csv")
-        elif typeofcsv == "thirdreference":
-            smb_name = os.getenv("SMB_THIRDREFERENCE_CSV", "thirdreference.csv")
-        elif typeofcsv == "customersubfamily":
-            smb_name = os.getenv("SMB_CUSTOMER_SUBFAMILY_CSV", "customer_subfamily.csv")
-        else:
-            raise ValueError("Invalid type of CSV specified")
+        if typeofcsv not in file_mapping:
+            raise ValueError(f"Invalid type of CSV specified. Valid types are: {', '.join(file_mapping.keys())}")
 
-        file_path = os.path.join(smb_path, smb_name)
-        return pd.read_csv(file_path, encoding='utf-8')
+        return file_mapping[typeofcsv]
 
     @staticmethod
-    def store_csv(df, typeofcsv=None):
-        smb_path = os.getenv("SMB_PATH", "./")
+    def _get_full_smb_path(filename):
+        """Construct full SMB path"""
+        config = SMB._get_smb_config()
+        if not all([config['server'], config['share'], config['username'], config['password']]):
+            raise ValueError("Missing required SMB configuration (server, share, username, password)")
 
-        if typeofcsv == "customer":
-            smb_name = os.getenv("SMB_CUSTOMER_CSV", "customer.csv")
-        elif typeofcsv == "contact":
-            smb_name = os.getenv("SMB_CONTACT_CSV", "contact.csv")
-        elif typeofcsv == "address":  
-            smb_name = os.getenv("SMB_ADDRESS_CSV", "address.csv")
-        elif typeofcsv == "thirdreference":
-            smb_name = os.getenv("SMB_THIRDREFERENCE_CSV", "thirdreference.csv")
-        elif typeofcsv == "customersubfamily":
-            smb_name = os.getenv("SMB_CUSTOMER_SUBFAMILY_CSV", "customer_subfamily.csv")
-        else:
-            raise ValueError("Invalid type of CSV specified")
+        path = config['path'].strip('/\\')  # Clean path
+        return f"\\\\{config['server']}\\{config['share']}\\{path}\\{filename}" if path else f"\\\\{config['server']}\\{config['share']}\\{filename}"
 
-        file_path = os.path.join(smb_path, smb_name)
-        df.to_csv(file_path, index=False, encoding='utf-8')
+    @staticmethod
+    def create_csv(typeofcsv = None):
+        """Create an empty CSV file on SMB share"""
+        try:
+            smbclient.ClientConfig(
+                username=SMB._get_smb_config()['username'],
+                password=SMB._get_smb_config()['password']
+            )
+
+            filename = SMB._get_smb_filepath(typeofcsv)
+            remote_path = SMB._get_full_smb_path(filename)
+
+            # Create empty file
+            with smbclient.open_file(remote_path, mode='w', encoding='utf-8') as f:
+                pass
+
+        except Exception as e:
+            raise RuntimeError(f"Failed to create CSV on SMB: {str(e)}")
+
+    @staticmethod
+    def read_csv(typeofcsv = None):
+        """Read CSV file from SMB share into DataFrame"""
+        try:
+            smbclient.ClientConfig(
+                username=SMB._get_smb_config()['username'],
+                password=SMB._get_smb_config()['password']
+            )
+
+            filename = SMB._get_smb_filepath(typeofcsv)
+            remote_path = SMB._get_full_smb_path(filename)
+
+            # Read CSV into DataFrame
+            with smbclient.open_file(remote_path, mode='r', encoding='utf-8') as f:
+                return pd.read_csv(f)
+
+        except Exception as e:
+            raise RuntimeError(f"Failed to read CSV from SMB: {str(e)}")
+
+    @staticmethod
+    def store_csv(df, typeofcsv = None):
+        """Store DataFrame to CSV file on SMB share"""
+        try:
+            smbclient.ClientConfig(
+                username=SMB._get_smb_config()['username'],
+                password=SMB._get_smb_config()['password']
+            )
+
+            filename = SMB._get_smb_filepath(typeofcsv)
+            remote_path = SMB._get_full_smb_path(filename)
+
+            # Write DataFrame to CSV
+            with smbclient.open_file(remote_path, mode='w', encoding='utf-8') as f:
+                df.to_csv(f, index=False)
+
+        except Exception as e:
+            raise RuntimeError(f"Failed to store CSV to SMB: {str(e)}")
 
     # -------- CustomerSubFamily Methods --------
     @staticmethod
