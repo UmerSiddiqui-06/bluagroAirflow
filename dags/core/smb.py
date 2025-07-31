@@ -1,8 +1,9 @@
 import pandas as pd
 import os
-import smbclient
-from dotenv import load_dotenv
+from io import BytesIO
+from smb.SMBConnection import SMBConnection
 from core.erp_database_client import ERPDatabaseClient
+from dotenv import load_dotenv
 load_dotenv()
 
 class SMB:     
@@ -84,6 +85,7 @@ class SMB:
     ]
 
     # -------- Utility Methods --------
+    @staticmethod
     def _get_smb_config():
         """Get SMB configuration from environment variables"""
         return {
@@ -91,11 +93,13 @@ class SMB:
             'share': os.getenv('SMB_SHARE'),
             'username': os.getenv('SMB_USERNAME'),
             'password': os.getenv('SMB_PASSWORD'),
+            'client_name': os.getenv('SMB_CLIENT_NAME', 'client'),
+            'server_name': os.getenv('SMB_SERVER_NAME', 'smbserver'),
             'path': os.getenv('SMB_PATH', '')
         }
 
     @staticmethod
-    def _get_smb_filepath(typeofcsv = None):
+    def _get_smb_filepath(typeofcsv=None):
         """Get the appropriate filename based on CSV type"""
         file_mapping = {
             'customer': os.getenv('SMB_CUSTOMER_CSV', 'customer.csv'),
@@ -111,68 +115,72 @@ class SMB:
         return file_mapping[typeofcsv]
 
     @staticmethod
-    def _get_full_smb_path(filename):
-        """Construct full SMB path"""
+    def _connect():
+        """Establish SMB connection"""
         config = SMB._get_smb_config()
-        if not all([config['server'], config['share'], config['username'], config['password']]):
-            raise ValueError("Missing required SMB configuration (server, share, username, password)")
-
-        path = config['path'].strip('/\\')  # Clean path
-        return f"\\\\{config['server']}\\{config['share']}\\{path}\\{filename}" if path else f"\\\\{config['server']}\\{config['share']}\\{filename}"
+        conn = SMBConnection(
+            username=config['username'],
+            password=config['password'],
+            my_name=config['client_name'],
+            remote_name=config['server_name'],
+            use_ntlm_v2=True
+        )
+        connected = conn.connect(config['server'], 445)
+        if not connected:
+            raise ConnectionError("Could not connect to SMB server")
+        return conn
 
     @staticmethod
-    def create_csv(typeofcsv = None):
+    def _get_remote_path(filename):
+        """Build remote file path relative to share root"""
+        config = SMB._get_smb_config()
+        path = config['path'].strip('/\\')
+        return f"{path}/{filename}" if path else filename
+
+    @staticmethod
+    def create_csv(typeofcsv=None):
         """Create an empty CSV file on SMB share"""
         try:
-            smbclient.ClientConfig(
-                username=SMB._get_smb_config()['username'],
-                password=SMB._get_smb_config()['password']
-            )
-
+            conn = SMB._connect()
             filename = SMB._get_smb_filepath(typeofcsv)
-            remote_path = SMB._get_full_smb_path(filename)
+            remote_path = SMB._get_remote_path(filename)
 
-            # Create empty file
-            with smbclient.open_file(remote_path, mode='w', encoding='utf-8') as f:
-                pass
+            empty_file = BytesIO(b'')  # Empty CSV
+            conn.storeFile(SMB._get_smb_config()['share'], remote_path, empty_file)
 
         except Exception as e:
             raise RuntimeError(f"Failed to create CSV on SMB: {str(e)}")
 
     @staticmethod
-    def read_csv(typeofcsv = None):
+    def read_csv(typeofcsv=None):
         """Read CSV file from SMB share into DataFrame"""
         try:
-            smbclient.ClientConfig(
-                username=SMB._get_smb_config()['username'],
-                password=SMB._get_smb_config()['password']
-            )
-
+            conn = SMB._connect()
             filename = SMB._get_smb_filepath(typeofcsv)
-            remote_path = SMB._get_full_smb_path(filename)
+            remote_path = SMB._get_remote_path(filename)
 
-            # Read CSV into DataFrame
-            with smbclient.open_file(remote_path, mode='r', encoding='utf-8') as f:
-                return pd.read_csv(f)
+            buffer = BytesIO()
+            conn.retrieveFile(SMB._get_smb_config()['share'], remote_path, buffer)
+            buffer.seek(0)
+
+            return pd.read_csv(buffer)
 
         except Exception as e:
             raise RuntimeError(f"Failed to read CSV from SMB: {str(e)}")
 
     @staticmethod
-    def store_csv(df, typeofcsv = None):
+    def store_csv(df, typeofcsv=None):
         """Store DataFrame to CSV file on SMB share"""
         try:
-            smbclient.ClientConfig(
-                username=SMB._get_smb_config()['username'],
-                password=SMB._get_smb_config()['password']
-            )
-
+            conn = SMB._connect()
             filename = SMB._get_smb_filepath(typeofcsv)
-            remote_path = SMB._get_full_smb_path(filename)
+            remote_path = SMB._get_remote_path(filename)
 
-            # Write DataFrame to CSV
-            with smbclient.open_file(remote_path, mode='w', encoding='utf-8') as f:
-                df.to_csv(f, index=False)
+            buffer = BytesIO()
+            df.to_csv(buffer, index=False)
+            buffer.seek(0)
+
+            conn.storeFile(SMB._get_smb_config()['share'], remote_path, buffer)
 
         except Exception as e:
             raise RuntimeError(f"Failed to store CSV to SMB: {str(e)}")
