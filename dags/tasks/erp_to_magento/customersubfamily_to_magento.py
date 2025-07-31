@@ -43,9 +43,9 @@ def sync_customersubfamily_to_magento(**kwargs):
         logger.info(f"Found {len(subfamilies)} customer subfamilies to process")
         for record in subfamilies:
             try:
-                logger.info(f"Processing subfamily ({record['Caption']})")
+                logger.info(f"Processing subfamily ({record['Id']})")
                 send_customer_group_payload(generate_customer_group_payload(record))
-                logger.info(f"Subfamily ({record['Caption']}) processed successfully")
+                logger.info(f"Subfamily ({record['Id']}) processed successfully")
                 success_count += 1
             except Exception as e:
                 failure_count += 1

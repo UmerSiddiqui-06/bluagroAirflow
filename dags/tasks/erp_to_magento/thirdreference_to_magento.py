@@ -46,9 +46,9 @@ def sync_third_reference_to_magento(**kwargs):
         
         for record in third_references:
             try:
-                logger.info(f"Processing third reference ({record['Reference']})")
+                logger.info(f"Processing third reference ({record['Id']})")
                 send_third_reference_payload(generate_third_reference_payload(record))
-                logger.info(f"Third reference ({record['Reference']}) processed successfully")
+                logger.info(f"Third reference ({record['Id']}) processed successfully")
                 success_count += 1
             except Exception as e:
                 failure_count += 1

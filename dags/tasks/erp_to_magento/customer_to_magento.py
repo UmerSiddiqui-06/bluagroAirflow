@@ -71,20 +71,20 @@ def sync_customer_to_magento(**kwargs):
             return
 
         logger.info(f"Found {len(rows)} customers to process")
-        for i, record in enumerate(rows, start=1):
+        for record in rows:
             try:
                 if record["IsCustomerAccount"] == 0:
-                    logger.info(f"Skipping customer {i} as its syncing is disabled")
+                    logger.info(f"Skipping customer {record['Id']} as its syncing is disabled")
                     continue
 
-                logger.info(f"Processing customer {i}")
+                logger.info(f"Processing customer {record['Id']}")
                 send_company_payload(generate_company_payload(record))
-                logger.info(f"Company for customer {i} processed successfully")
+                logger.info(f"Company for customer {record['Id']} processed successfully")
                 success_count += 1
 
             except Exception as e:
                 failure_count += 1
-                logger.error(f"Failed to process customer {i}: {str(e)}", exc_info=True)
+                logger.error(f"Failed to process customer {record['Id']}: {str(e)}", exc_info=True)
                 continue
 
         logger.info(f"✅ sync_customer_to_magento finished: {success_count} success, {failure_count} failed")

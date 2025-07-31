@@ -117,45 +117,45 @@ def sync_contact_to_magento(**kwargs):
             logger.info("No new contacts to sync")
         else:
             logger.info(f"Found {len(rows)} contacts to process")
-            for i, record in enumerate(rows, start=1):
+            for record in rows:
                 try:
                     if record["IsWebContact"] == 0 and record["IsDeliveryContact"] == 0:
-                        logger.info(f"Skipping contact {i} as its syncing is disabled")
+                        logger.info(f"Skipping contact {record['Id']} as its syncing is disabled")
                         continue
                     
-                    logger.info(f"Processing contact {i}")
+                    logger.info(f"Processing contact {record['Id']}")
                     send_customer_payload(
                         generate_customer_payload(record)
                         )
-                    logger.info(f"Contact {i} processed successfully")
+                    logger.info(f"Contact {record['Id']} processed successfully")
 
-                    logger.info(f"Processing billing address for contact {i}")
+                    logger.info(f"Processing billing address for contact {record['Id']}")
                     billing_address_payload = generate_billing_address_payload(record)
                     if ERPDatabaseClient.Customer.get(record["AssociatedCustomerId"])["UseInvoicingAddressAsDeliveryAddress"]:
                         billing_address_payload['default_shipping'] = True
                         send_address_payload(
                             billing_address_payload
                             )
-                        logger.info(f"Billing address for contact {i} processed successfully and shipping address set to billing address")
+                        logger.info(f"Billing address for contact {record['Id']} processed successfully and shipping address set to billing address")
                         success_count += 1
                         continue
 
                     send_address_payload(
                         billing_address_payload
                         )
-                    logger.info(f"Billing address for contact {i} processed successfully")
+                    logger.info(f"Billing address for contact {record['Id']} processed successfully")
 
-                    logger.info(f"Processing shipping address for contact {i}")
+                    logger.info(f"Processing shipping address for contact {record['Id']}")
                     send_address_payload(
                         generate_shipping_address_payload(record)
                         )
-                    logger.info(f"Shipping address for contact {i} processed successfully")
+                    logger.info(f"Shipping address for contact {record['Id']} processed successfully")
 
                     success_count += 1
 
                 except Exception as e:
                     failure_count += 1
-                    logger.error(f"Failed to process contact {i}: {str(e)}", exc_info=True)
+                    logger.error(f"Failed to process contact {record['Id']}: {str(e)}", exc_info=True)
                     continue
 
         logger.info(f"✅ Sync completed: {success_count} successful, {failure_count} failed")
