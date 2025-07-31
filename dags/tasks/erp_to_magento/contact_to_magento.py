@@ -51,30 +51,30 @@ def generate_shipping_address_payload(record):
 def generate_billing_address_payload(record):
     return {
         "customer_id": ERPDatabaseClient.Customer.get_by_id_contact_edp(record["Id"])['Id'],
-        "firstname": ERPDatabaseBase.get(record["AssociatedCustomerId"])["MainInvoicingContact_FirstName"],
-        "lastname": ERPDatabaseBase.get(record["AssociatedCustomerId"])["MainInvoicingContact_Name"],
-        "prefix": ERPDatabaseBase.get(record["AssociatedCustomerId"])["MainInvoicingContact_Civility"],
-        "telephone": ERPDatabaseBase.get(record["AssociatedCustomerId"])["MainInvoicingContact_Phone"] or ERPDatabaseBase.get(record["AssociatedCustomerId"])["MainInvoicingContact_CellPhone"],
+        "firstname": ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingContact_FirstName"],
+        "lastname": ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingContact_Name"],
+        "prefix": ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingContact_Civility"],
+        "telephone": ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingContact_Phone"] or ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingContact_CellPhone"],
         "street": [
-            ERPDatabaseBase.get(record["AssociatedCustomerId"])["MainInvoicingAddress_Address1"],
-            ERPDatabaseBase.get(record["AssociatedCustomerId"])["MainInvoicingAddress_Address2"],
-            ERPDatabaseBase.get(record["AssociatedCustomerId"])["MainInvoicingAddress_Address3"],
-            ERPDatabaseBase.get(record["AssociatedCustomerId"])["MainInvoicingAddress_Address4"],
+            ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingAddress_Address1"],
+            ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingAddress_Address2"],
+            ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingAddress_Address3"],
+            ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingAddress_Address4"],
         ],
-        "postcode": ERPDatabaseBase.get(record["AssociatedCustomerId"])["MainInvoicingAddress_ZipCode"],
-        "city": ERPDatabaseBase.get(record["AssociatedCustomerId"])["MainInvoicingAddress_City"],
+        "postcode": ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingAddress_ZipCode"],
+        "city": ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingAddress_City"],
         "region": {
-            "region": ERPDatabaseBase.get(record["AssociatedCustomerId"])["MainInvoicingAddress_State"]
+            "region": ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingAddress_State"]
         },
-        "country_id": ERPDatabaseBase.get(record["AssociatedCustomerId"])["MainInvoicingAddress_CountryIsoCode"],
+        "country_id": ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingAddress_CountryIsoCode"],
         "custom_attributes": [
             {
                 "attribute_code": "email_contact",
-                "value": ERPDatabaseBase.get(record["AssociatedCustomerId"])["MainInvoicingContact_Email"]
+                "value": ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingContact_Email"]
             }
         ],
-        "company": ERPDatabaseBase.get(record["AssociatedCustomerId"])["Name"],
-        "vat_id": ERPDatabaseBase.get(record["AssociatedCustomerId"])["IntracommunityVATNumber"],
+        "company": ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["Name"],
+        "vat_id": ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["IntracommunityVATNumber"],
         "default_billing": True
     }
 def send_customer_payload(payload):
@@ -89,7 +89,7 @@ def send_customer_payload(payload):
         logger.info("Customer updated successfully")
 
 def send_address_payload(payload):
-    typ = 'shipping_address' if payload.get('default_shipping') else 'billing_address'
+    typ = 'shipping_address' if payload['default_shipping'] else 'billing_address'
     status = MagentoAPIClient.check_payload_status(typ, payload)
     if status == -1:
         logger.info(f"Creating {typ}...")
