@@ -33,6 +33,9 @@ def sync_customersubfamily_to_magento(**kwargs):
         logger.info("Fetching customer subfamilies...")
         subfamilies = ERPDatabaseClient.CustomerSubFamily.get_all(last_run_date)
 
+        success_count = 0
+        failure_count = 0
+
         if not subfamilies:
             logger.warning("No customer subfamilies found")
             return
@@ -41,14 +44,16 @@ def sync_customersubfamily_to_magento(**kwargs):
         for record in subfamilies:
             try:
                 logger.info(f"Processing subfamily ({record['Caption']})")
-                send_customer_group_payload(
-                    generate_customer_group_payload(record)
-                )
+                send_customer_group_payload(generate_customer_group_payload(record))
                 logger.info(f"Subfamily ({record['Caption']}) processed successfully")
+                success_count += 1
             except Exception as e:
+                failure_count += 1
                 logger.error(f"Failed to process subfamily {record['Id']}: {str(e)}", exc_info=True)
                 continue
-                
+
+        logger.info(f"✅ sync_customersubfamily_to_magento completed: {success_count} success, {failure_count} failed")
+
     except Exception as e:
         logger.error(f"Error in sync_customersubfamily_to_magento: {str(e)}", exc_info=True)
         raise

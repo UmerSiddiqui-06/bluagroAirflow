@@ -110,6 +110,9 @@ def sync_contact_to_magento(**kwargs):
         logger.info("Fetching contacts...")
         rows = ERPDatabaseClient.Contact.get_all(last_run_date, 1)
 
+        success_count = 0
+        failure_count = 0
+
         if not rows:
             logger.info("No new contacts to sync")
         else:
@@ -130,7 +133,9 @@ def sync_contact_to_magento(**kwargs):
                         billing_address_payload['default_shipping'] = True
                         send_address_payload(billing_address_payload)
                         logger.info(f"Billing address for contact {i} processed successfully and shipping address set to billing address")
+                        success_count += 1
                         continue
+
                     send_address_payload(billing_address_payload)
                     logger.info(f"Billing address for contact {i} processed successfully")
 
@@ -138,9 +143,14 @@ def sync_contact_to_magento(**kwargs):
                     send_address_payload(generate_shipping_address_payload(record))
                     logger.info(f"Shipping address for contact {i} processed successfully")
 
+                    success_count += 1
+
                 except Exception as e:
+                    failure_count += 1
                     logger.error(f"Failed to process contact {i}: {str(e)}", exc_info=True)
                     continue
+
+        logger.info(f"✅ Sync completed: {success_count} successful, {failure_count} failed")
 
         # --- Cleanup of stale Magento customers ---
         logger.info("Starting cleanup of stale Magento customers...")
@@ -190,4 +200,4 @@ def sync_contact_to_magento(**kwargs):
         logger.error(f"Error during contact sync: {str(e)}", exc_info=True)
         raise
 
-    logger.info("Contact sync completed successfully")
+    logger.info("Contact sync task fully completed")

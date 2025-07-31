@@ -60,6 +60,9 @@ def sync_customer_to_magento(**kwargs):
         logger.info("Fetching customers...")
         rows = ERPDatabaseClient.Customer.get_all(last_run_date)
 
+        success_count = 0
+        failure_count = 0
+
         if not rows:
             logger.warning("No customers found")
             return
@@ -70,16 +73,21 @@ def sync_customer_to_magento(**kwargs):
                 if record["IsCustomerAccount"] == 0:
                     logger.info(f"Skipping customer {i} as its syncing is disabled")
                     continue
-                
+
                 logger.info(f"Processing customer {i}")
-                send_company_payload(generate_company_payload(record))
+                send_company_payload(paylgenerate_company_payload(record)oad)
                 logger.info(f"Company for customer {i} processed successfully")
+                success_count += 1
 
             except Exception as e:
-                logger.error(f"Failed to process customer row: {str(e)}", exc_info=True)
+                failure_count += 1
+                logger.error(f"Failed to process customer {i}: {str(e)}", exc_info=True)
                 continue
+
+        logger.info(f"✅ sync_customer_to_magento finished: {success_count} success, {failure_count} failed")
 
     except Exception as e:
         logger.error(f"Error in sync_customer_to_magento: {str(e)}", exc_info=True)
         raise
-    logger.info("sync_customer_to_magento completed successfully")
+
+    logger.info("sync_customer_to_magento task completed successfully")

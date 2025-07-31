@@ -3,7 +3,6 @@ from core.erp_database_client import ERPDatabaseClient
 from core.smb import SMB
 from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
-from 
 def generate_customer_entry(record):
     default_shipping = record["DefaultShipping"]
     default_billing = record["DefaultBilling"]
@@ -112,15 +111,15 @@ def generate_invoicing_address_entry(record):
     }
 
 def sync_customer_to_erp(**kwargs):
-    from datetime import datetime
+    success_count = 0
+    failure_count = 0
 
     try:
-        dag_id = kwargs.get('dag_id', __name__)
+        dag_id = kwargs.get('dag').dag_id
         logger.info("Starting customer sync to SMB")
         last_run_date = get_last_dag_run_successful_date(dag_id)
         logger.info(f"Last successful run: {last_run_date}")
 
-        logger.info(f"Fetching customers modified since: {last_run_date}")
         customers = MagentoAPIClient.Customer.get_all(last_run_date)
 
         if not customers:
@@ -128,34 +127,32 @@ def sync_customer_to_erp(**kwargs):
             return
 
         logger.info(f"Processing {len(customers)} customers")
+
         for customer in customers:
             try:
                 customer_id = customer["id"]
                 logger.info(f"Processing customer ID: {customer_id}")
 
-                # Generate all payloads
-                customer_payload = generate_customer_entry(customer)
-                delivery_contact = generate_delivery_contact_entry(customer)
-                invoicing_contact = generate_invoicing_contact_entry(customer)
-                delivery_address = generate_delivery_address_entry(customer)
-                invoicing_address = generate_invoicing_address_entry(customer)
+                SMB.sync_customer(generate_customer_entry(customer))
+                SMB.sync_delivery_address(generate_delivery_address_entry(customer))
+                SMB.sync_invoicing_address(generate_invoicing_address_entry(customer))
+                SMB.sync_delivery_contact(generate_delivery_contact_entry(customer))
+                SMB.sync_invoicing_contact(generate_invoicing_contact_entry(customer))
 
-                # Sync all components
-                SMB.sync_customer(customer_payload)
-                SMB.sync_delivery_address(delivery_address)
-                SMB.sync_invoicing_address(invoicing_address)
-                SMB.sync_delivery_contact(delivery_contact)
-                SMB.sync_invoicing_contact(invoicing_contact)
-
-                logger.success(f"Successfully synced customer {customer_id}")
+                logger.info(f"Successfully synced customer {customer_id}")
+                success_count += 1
 
             except KeyError as e:
-                logger.error(f"Missing required field in customer {customer_id}: {e}")
+                logger.error(f"Missing required field in customer {customer.get('id', 'UNKNOWN')}: {e}")
+                failure_count += 1
             except Exception as e:
-                logger.error(f"Error processing customer {customer_id}: {str(e)}")
+                logger.error(f"Error processing customer {customer.get('id', 'UNKNOWN')}: {str(e)}", exc_info=True)
+                failure_count += 1
 
     except Exception as e:
-        logger.critical(f"Customer sync failed: {str(e)}", exc_info=True)
+        logger.error(f"Customer sync failed: {str(e)}", exc_info=True)
         raise
+
     finally:
+        logger.info(f"Customer Sync Summary: Success = {success_count}, Failures = {failure_count}")
         logger.info("Customer sync completed")

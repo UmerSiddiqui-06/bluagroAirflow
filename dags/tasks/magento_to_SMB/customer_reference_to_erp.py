@@ -16,16 +16,22 @@ def generate_third_reference_entry(record):
     }
 
 def sync_custom_reference_to_erp(**kwargs):
+    success_count = 0
+    failure_count = 0
+
+    dag_id = kwargs['dag'].dag_id
+
     try:
         logger.info("Starting sync for custom references to SMB")
         last_run_date = get_last_dag_run_successful_date(dag_id)
         logger.info(f"Last successful run date: {last_run_date} in sync_custom_reference_to_erp")
-        
+
         logger.info(f"Fetching custom references modified since last successful run: {last_run_date}")
         custom_references = MagentoAPIClient.CustomReference.get_all(last_run_date)
 
         if not custom_references:
             logger.warning("No custom references found")
+            logger.info(f"Custom Reference Sync Summary: Success = 0, Failures = 0")
             return
 
         logger.info(f"Found {len(custom_references)} custom references to process")
@@ -34,13 +40,17 @@ def sync_custom_reference_to_erp(**kwargs):
                 ref_id = reference["id"]
                 logger.info(f"Processing custom reference with ID: {ref_id}")
                 SMB.sync_third_reference(generate_third_reference_entry(reference))
-                logger.info(f"custom reference {ref_id} synced to SMB successfully")
+                logger.info(f"Custom reference {ref_id} synced to SMB successfully")
+                success_count += 1
             except KeyError as e:
                 logger.error(f"Missing expected field in reference data: {e}")
+                failure_count += 1
             except Exception as e:
                 logger.error(f"Error processing custom reference {reference.get('id', 'UNKNOWN')}: {e}")
+                failure_count += 1
     except Exception as e:
         logger.error(f"Error in sync_custom_reference_to_erp: {e}", exc_info=True)
         raise
     finally:
+        logger.info(f"Custom Reference Sync Summary: Success = {success_count}, Failures = {failure_count}")
         logger.info("Completed sync for custom references to SMB")

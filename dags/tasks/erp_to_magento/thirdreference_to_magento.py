@@ -33,8 +33,11 @@ def sync_third_reference_to_magento(**kwargs):
         
         # Fetch third references
         logger.info("Fetching third references...")
-        third_references = ERPDatabaseClient.ThirdReference.get_all(last_run_date,1)
-            
+        third_references = ERPDatabaseClient.ThirdReference.get_all(last_run_date, 1)
+        
+        success_count = 0
+        failure_count = 0
+
         if not third_references:
             logger.warning("No third references found")
             return
@@ -44,12 +47,14 @@ def sync_third_reference_to_magento(**kwargs):
         for record in third_references:
             try:
                 logger.info(f"Processing third reference ({record['Reference']})")
-                send_third_reference_payload(
-                    generate_third_reference_payload(record)
-                )
+                send_third_reference_payload(generate_third_reference_payload(record))
                 logger.info(f"Third reference ({record['Reference']}) processed successfully")
+                success_count += 1
             except Exception as e:
+                failure_count += 1
                 logger.error(f"Failed to process third reference {record['Id']}: {str(e)}", exc_info=True)
-                
+
+        logger.info(f"✅ sync_third_reference_to_magento completed: {success_count} success, {failure_count} failed")
+
     except Exception as e:
         logger.error(f"Error during third reference sync: {str(e)}", exc_info=True)
