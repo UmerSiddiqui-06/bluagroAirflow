@@ -9,9 +9,6 @@ def generate_company_payload(record):
     return {
         "company_name": record["Name"],
         "legal_name": record["Name"],
-        "super_user_id": MagentoAPIClient.Customer.get_by_id_contact_edp(
-                ERPDatabaseClient.Contact.get_main_by_customer(record["Id"], "delivery")['Id']
-            )['Id'],
         "company_email": record["MainInvoicingContact_Email"],
         "telephone": record["MainInvoicingContact_Phone"] or record["MainInvoicingContact_CellPhone"],
         "vat_id": record["IntracommunityVATNumber"],
@@ -32,7 +29,14 @@ def generate_company_payload(record):
                 "_1747233074347_347": record["SIREN"]
                 "id_customer_edp": record["Id"]
             }
-        }
+        },
+        "super_user_id": MagentoAPIClient.Customer.get_by_id_contact_edp(
+            ERPDatabaseClient.Contact.get_main_by_customer(record["Id"], "delivery")['Id']
+            )['Id'],
+        "customer_ids" = [
+            MagentoAPIClient.Customer.get_by_id_contact_edp(contact["Id"])["Id"]
+            for contact in ERPDatabaseClient.Contact.get_by_customer(record["Id"])
+        ],
     }
 
 # --- Send Functions ---
