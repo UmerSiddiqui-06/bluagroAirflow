@@ -2,7 +2,7 @@ from core.magento_api_client import MagentoAPIClient
 from core.erp_database_client import ERPDatabaseClient
 from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
-from core.utils.custom_attributes import get_custom_attribute_value
+from core.utils.custom_attributes import extract_custom_attribute_value
 
 def generate_customer_payload(record):
     return {
@@ -12,8 +12,8 @@ def generate_customer_payload(record):
         "prefix": record["ContactFields_Civility"],
         "gender": infer_gender(record["ContactFields_Civility"]),
         "custom_attributes": [
-            {"attribute_code": "modalite_paiement", "value": str(ERPDatabaseClient.Customer.get(record["AssociatedCustomerId"])["modalite_paiement"])},
-            {"attribute_code": "franco_port", "value": str(ERPDatabaseClient.Customer.get(record["AssociatedCustomerId"])["xx_Seuil_frais_de_port_gratuit_web"])},
+            {"attribute_code": "modalite_paiement", "value": str(ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])["modalite_paiement"])},
+            {"attribute_code": "franco_port", "value": str(ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])["xx_Seuil_frais_de_port_gratuit_web"])},
             {"attribute_code": "id_contact_ebp", "value": str(record["Id"])},
         ]
     }
@@ -43,8 +43,8 @@ def generate_shipping_address_payload(record):
                 "value": record["ContactFields_Email"]
             }
         ],
-        "company": ERPDatabaseClient.Customer.get(record["AssociatedCustomerId"])["Name"],  
-        "vat_id": ERPDatabaseClient.Customer.get(record["AssociatedCustomerId"])["IntracommunityVATNumber"],
+        "company": ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])["Name"],  
+        "vat_id": ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])["IntracommunityVATNumber"],
         "default_shipping": True
     }
 
@@ -124,23 +124,31 @@ def sync_contact_to_magento(**kwargs):
                         continue
                     
                     logger.info(f"Processing contact {i}")
-                    send_customer_payload(generate_customer_payload(record))
+                    send_customer_payload(
+                        generate_customer_payload(record)
+                        )
                     logger.info(f"Contact {i} processed successfully")
 
                     logger.info(f"Processing billing address for contact {i}")
                     billing_address_payload = generate_billing_address_payload(record)
                     if ERPDatabaseClient.Customer.get(record["AssociatedCustomerId"])["UseInvoicingAddressAsDeliveryAddress"]:
                         billing_address_payload['default_shipping'] = True
-                        send_address_payload(billing_address_payload)
+                        send_address_payload(
+                            billing_address_payload
+                            )
                         logger.info(f"Billing address for contact {i} processed successfully and shipping address set to billing address")
                         success_count += 1
                         continue
 
-                    send_address_payload(billing_address_payload)
+                    send_address_payload(
+                        billing_address_payload
+                        )
                     logger.info(f"Billing address for contact {i} processed successfully")
 
                     logger.info(f"Processing shipping address for contact {i}")
-                    send_address_payload(generate_shipping_address_payload(record))
+                    send_address_payload(
+                        generate_shipping_address_payload(record)
+                        )
                     logger.info(f"Shipping address for contact {i} processed successfully")
 
                     success_count += 1
@@ -162,34 +170,27 @@ def sync_contact_to_magento(**kwargs):
 
         for customer in magento_customers:
             try:
-                id_contact_ebp = get_custom_attribute_value(customer.get("custom_attributes", []), "id_contact_ebp")
+                id_contact_ebp = extract_custom_attribute_value(customer.get("custom_attributes", []), "id_contact_ebp")
 
                 if not id_contact_ebp:
                     logger.warning(f"Skipping Magento customer ID {customer['id']} due to missing id_contact_ebp")
                     continue
 
+                erp_contact = None
                 try:
                     erp_contact = ERPDatabaseClient.Contact.get_by_id(id_contact_ebp)
                 except Exception as e:
                     logger.error(f"Failed to fetch ERP contact {id_contact_ebp}: {str(e)}", exc_info=True)
                     continue
 
-                if not erp_contact:
-                    logger.info(f"Deleting Magento customer ID {customer['id']} — ERP contact {id_contact_ebp} not found")
+                if not erp_contact or not erp_contact["IsWebContact"]:
+                    logger.info(f"Deleting Magento customer ID {customer['id']} — ERP contact {id_contact_ebp} not found or has IsWebContact=False")
                     try:
                         MagentoAPIClient.Customer.delete(customer["id"])
                         logger.info(f"Deleted Magento customer ID {customer['id']}")
                     except Exception as e:
                         logger.error(f"Failed to delete Magento customer ID {customer['id']}: {str(e)}", exc_info=True)
                     continue
-
-                if not erp_contact.get("IsWebContact"):
-                    logger.info(f"Deleting Magento customer ID {customer['id']} — ERP contact {id_contact_ebp} has IsWebContact=False")
-                    try:
-                        MagentoAPIClient.Customer.delete(customer["id"])
-                        logger.info(f"Deleted Magento customer ID {customer['id']}")
-                    except Exception as e:
-                        logger.error(f"Failed to delete Magento customer ID {customer['id']}: {str(e)}", exc_info=True)
 
             except Exception as e:
                 logger.error(f"Error while processing Magento customer ID {customer.get('id', 'UNKNOWN')}: {str(e)}", exc_info=True)

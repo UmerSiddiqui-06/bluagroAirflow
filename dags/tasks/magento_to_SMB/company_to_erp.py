@@ -4,7 +4,7 @@ from core.smb import SMB
 from utils.dag_run_time import get_last_dag_run_successful_date
 
 from utils.logger import logger
-from core.utils.custom_attributes import get_custom_attribute_value
+from core.utils.custom_attributes import extract_custom_attribute_value
 
 def generate_customer_entry(record):
     super_user_customer = MagentoAPIClient.Customer.get_by_id(record["super_user_id"])
@@ -19,10 +19,10 @@ def generate_customer_entry(record):
         "SIREN": record["siren"]
 
         # Special fields
-        "SettlementModeId": get_custom_attribute_value(
+        "SettlementModeId": extract_custom_attribute_value(
             super_user_customer['custom_attributes'], 'modalite_paiement'
         ),
-        "xx_Seuil_frais_de_port_gratuit_web": get_custom_attribute_value(
+        "xx_Seuil_frais_de_port_gratuit_web": extract_custom_attribute_value(
             super_user_customer['custom_attributes'], 'franco_port'
         )
 

@@ -2,7 +2,7 @@
 
 from typing import List, Dict, Optional
 
-def get_custom_attribute_value(custom_attributes: List[Dict], field_name: str) -> Optional[str]:
+def extract_custom_attribute_value(custom_attributes: List[Dict], field_name: str) -> Optional[str]:
     """
     Return the value of the attribute with the given field_name (attribute_code)
     from a list of custom_attributes.
