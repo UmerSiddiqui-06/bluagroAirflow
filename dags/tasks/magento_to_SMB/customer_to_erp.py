@@ -3,7 +3,6 @@ from core.erp_database_client import ERPDatabaseClient
 from core.smb import SMB
 from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
-#TODO: now many customer are on magento side so ne need to reflect all of them to customer table of erp
 
 def generate_contact_entry(record):
     shipping = record["DefaultShipping"]
