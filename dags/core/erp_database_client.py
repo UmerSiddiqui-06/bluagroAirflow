@@ -106,7 +106,13 @@ class Contact(ERPDatabaseBase):
         if not rows:
             raise ValueError(f"Contact not found for ID: {contact_id}")
         return rows[0]
-
+    @classmethod
+    def get_by_customer(cls, customer_id):
+        query = "SELECT * FROM Contact WHERE AssociatedCustomerId = ?"
+        rows = cls.execute_query(query, (customer_id,))
+        if not rows:
+            raise ValueError(f"Contact not found for AssociatedCustomerId: {customer_id}")
+        return rows
     @classmethod
     def get_main_by_customer(cls, customer_id, contact_type):
         if contact_type == "delivery":
