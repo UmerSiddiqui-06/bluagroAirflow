@@ -14,6 +14,8 @@ def get_custom_attribute_value(custom_attributes: List[Dict], field_name: str) -
     Returns:
         The value if found, otherwise None.
     """
+    if not custom_attributes:
+        return None
     for attr in custom_attributes:
         if attr.get("attribute_code") == field_name:
             return attr.get("value")
