@@ -349,7 +349,7 @@ class Customer(MagentoAPIBase):
         return customers
 
     @classmethod
-    def delete_customer(cls, customer_id):
+    def delete(cls, customer_id):
         if not customer_id:
             raise ValueError("Customer ID cannot be empty.")
         url = f"{cls._get_base_url()}/rest/V1/customers/{customer_id}"
