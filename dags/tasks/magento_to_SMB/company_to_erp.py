@@ -7,15 +7,43 @@ from utils.logger import logger
 from core.utils.custom_attributes import get_custom_attribute_value
 
 def generate_customer_entry(record):
+    super_user_customer = MagentoAPIClient.Customer.get_by_id(record["super_user_id"])
+    super_user_customer_default_billing = super_user_customer["DefaultBilling"]
     customer_group_name = MagentoAPIClient.Customer.get_by_id(record["customer_group_id"])['code']
     return {
-        "Id": get_custom_attribute_value(
-                record['custom_attributes'], 'id_customer_edp'
-            ),
+        
+        "Id": #TODO:  omer will tell how to fetch after client add id_customer_edp field in company.
         "Name": record["legal_name"],
         "SubFamilyId": ERPDatabaseClient.CustomerSubFamily.get_by_name(customer_group_name)['Id'],
         "IntracommunityVATNumber": record["vat_id"],
         "SIREN": record["siren"]
+
+        # Special fields
+        "SettlementModeId": get_custom_attribute_value(
+            super_user_customer['custom_attributes'], 'modalite_paiement'
+        ),
+        "xx_Seuil_frais_de_port_gratuit_web": get_custom_attribute_value(
+            super_user_customer['custom_attributes'], 'franco_port'
+        )
+
+        # Main Invoicing Address
+        "MainInvoicingAddress_Address1": super_user_customer_default_billing["street"][0],
+        "MainInvoicingAddress_Address2": super_user_customer_default_billing["street"][1],
+        "MainInvoicingAddress_Address3": super_user_customer_default_billing["street"][2],
+        "MainInvoicingAddress_Address4": super_user_customer_default_billing["street"][3],
+        "MainInvoicingAddress_ZipCode": super_user_customer_default_billing["postcode"],
+        "MainInvoicingAddress_City": super_user_customer_default_billing["city"],
+        "MainInvoicingAddress_State": super_user_customer_default_billing["region"],
+        "MainInvoicingAddress_CountryIsoCode": super_user_customer_default_billing["country_id"],
+
+        # Main Invoicing Contact
+        "MainInvoicingContact_Civility": super_user_customer_default_billing["prefix"],
+        "MainInvoicingContact_Name": super_user_customer_default_billing["lastname"],
+        "MainInvoicingContact_FirstName": super_user_customer_default_billing["firstname"],
+        "MainInvoicingContact_Email": super_user_customer_default_billing["email"],
+        "MainInvoicingContact_Phone": super_user_customer_default_billing["telephone"],
+        "MainInvoicingContact_CellPhone": super_user_customer_default_billing["telephone"],
+        
     }
 
 def sync_company_to_erp(**kwargs):

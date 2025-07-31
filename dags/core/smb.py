@@ -21,23 +21,6 @@ class SMB:
         "MainInvoicingAddress_City",
         "MainInvoicingAddress_State",
         "MainInvoicingAddress_CountryIsoCode",
-        # ...............................
-        "MainDeliveryAddress_Address1",
-        "MainDeliveryAddress_Address2",
-        "MainDeliveryAddress_Address3",
-        "MainDeliveryAddress_Address4",
-        "MainDeliveryAddress_ZipCode",
-        "MainDeliveryAddress_City",
-        "MainDeliveryAddress_State",
-        "MainDeliveryAddress_CountryIsoCode",
-        #..............................
-        "MainDeliveryContact_Civility",
-        "MainDeliveryContact_FirstName",
-        "MainDeliveryContact_Name",
-        "MainDeliveryContact_Phone",
-        "MainDeliveryContact_CellPhone",
-        "MainDeliveryContact_Fax",
-        "MainDeliveryContact_Email",
         #--------------------------------
         "MainInvoicingContact_Civility",
         "MainInvoicingContact_FirstName",
