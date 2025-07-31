@@ -13,8 +13,8 @@ def generate_company_payload(record):
         "telephone": record["MainInvoicingContact_Phone"] or record["MainInvoicingContact_CellPhone"],
         "vat_id": record["IntracommunityVATNumber"],
         "customer_group_id": MagentoAPIClient.CustomerGroup.get_by_name(
-            ERPDatabaseClient.CustomerSubFamily.get_caption_by_id(record["SubFamilyId"])
-        )
+            ERPDatabaseClient.CustomerSubFamily.get_by_id(record["SubFamilyId"])["Caption"]
+        )["Id"],
         "street": [
             record["MainInvoicingAddress_Address1"],
             record["MainInvoicingAddress_Address2"],
