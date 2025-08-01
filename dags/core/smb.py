@@ -66,7 +66,7 @@ class SMB:
     # -------- Utility Methods --------
     @staticmethod
     def _get_smb_config():
-        """Get SMB configuration from environment variables"""
+        """Get SMB configuration from environment variables for CSV"""
         return {
             'server': os.getenv('SMB_SERVER'),
             'share': os.getenv('SMB_SHARE'),
@@ -420,3 +420,95 @@ class SMB:
         SMB.store_csv(updated_df, "thirdreference")
 
 
+    #---------- PDF Methods ----------
+    #---------- Utility Methods ----------
+    @staticmethod
+    def _get_pdf_config(doc_type: str) -> dict:
+        """Return PDF SMB config based on document type."""
+        doc_shares = {
+            "quote": ("SMB_QUOTE_SHARE", "SMB_QUOTE_IP"),
+            "invoice": ("SMB_INVOICE_SHARE", "SMB_INVOICE_IP"),
+            "delivery": ("SMB_DELIVERY_SHARE", "SMB_DELIVERY_IP"),
+        }
+        if doc_type not in doc_shares:
+            raise ValueError(f"Invalid doc_type '{doc_type}'. Must be one of: {', '.join(doc_shares.keys())}")
+
+        share_env, ip_env = doc_shares[doc_type]
+        return {
+            "share": os.getenv(share_env),
+            "server": os.getenv(ip_env),
+            "username": os.getenv("SMB_PDF_USERNAME"),
+            "password": os.getenv("SMB_PDF_PASSWORD"),
+            "client_name": os.getenv("SMB_CLIENT_NAME", "client"),
+            "server_name": os.getenv("SMB_SERVER_NAME", "smbserver"),
+            "port": int(os.getenv("SMB_PDF_PORT", 445)),
+            "path": os.getenv("SMB_PDF_PATH", "")
+        }
+
+    @staticmethod
+    def _build_pdf_filename(doc_type: str, order_id=None, customer_id=None, doc_number=None) -> str:
+        """Builds the PDF filename based on document type and identifiers."""
+
+        if doc_type == "quote":
+            if not customer_id or not doc_number:
+                raise ValueError("Missing customer_id or doc_number for quote.")
+            return f"{customer_id}-{doc_number}.pdf"
+        
+        elif doc_type in {"invoice", "delivery"}:
+            if not order_id or not doc_number:
+                raise ValueError(f"Missing order_id or doc_number for {doc_type}.")
+            return f"{order_id}-{doc_number}.pdf"
+        
+        else:
+            raise ValueError("Invalid doc_type.")
+        
+    @staticmethod
+    def _get_pdf_remote_path(config: dict, filename: str) -> str:
+        """Constructs the full remote path to the PDF file using optional SMB_PDF_PATH."""
+        path = config.get("path", "").strip("/\\")
+        return f"{path}/{filename}" if path else filename
+
+   
+    @staticmethod
+    def _read_pdf(config: dict, remote_path: str) -> bytes:
+        """Internal helper to connect and read PDF file from SMB."""
+        conn = SMBConnection(
+            username=config['username'],
+            password=config['password'],
+            my_name=config['client_name'],
+            remote_name=config['server_name'],
+            use_ntlm_v2=True
+        )
+        connected = conn.connect(config['server'], config['port'])
+        if not connected:
+            raise ConnectionError("Could not connect to SMB server for PDF.")
+
+        buffer = BytesIO()
+        conn.retrieveFile(config['share'], remote_path, buffer)
+        conn.close()
+        buffer.seek(0)
+        return buffer.read()
+    
+    @staticmethod
+    def read_quote_pdf(customer_id: str, doc_number: str) -> bytes:
+        """Read a quote PDF by customer_id and doc_number."""
+        config = SMB._get_pdf_config("quote")
+        filename = f"{customer_id}-{doc_number}.pdf"
+        remote_path = SMB._get_pdf_remote_path(config, filename)
+        return SMB._read_pdf(config, remote_path)
+
+    @staticmethod
+    def read_invoice_pdf(order_id: str, doc_number: str) -> bytes:
+        """Read an invoice PDF by order_id and doc_number."""
+        config = SMB._get_pdf_config("invoice")
+        filename = f"{order_id}-{doc_number}.pdf"
+        remote_path = SMB._get_pdf_remote_path(config, filename)
+        return SMB._read_pdf(config, remote_path)
+
+    @staticmethod
+    def read_delivery_pdf(order_id: str, doc_number: str) -> bytes:
+        """Read a delivery PDF by order_id and doc_number."""
+        config = SMB._get_pdf_config("delivery")
+        filename = f"{order_id}-{doc_number}.pdf"
+        remote_path = SMB._get_pdf_remote_path(config, filename)
+        return SMB._read_pdf(config, remote_path)
