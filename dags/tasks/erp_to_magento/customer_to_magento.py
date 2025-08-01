@@ -24,7 +24,7 @@ def generate_company_payload(record):
         "postcode": record["MainInvoicingAddress_ZipCode"],
         "city": record["MainInvoicingAddress_City"],
         "region":{
-            "region": record["MainInvoicingAddress_State"]
+            "region": record["MainInvoicingAddress_State"]  #TODO: test wheather this works or not
         }
         "country_id": record["MainInvoicingAddress_CountryIsoCode"],
         "extension_attributes": {
