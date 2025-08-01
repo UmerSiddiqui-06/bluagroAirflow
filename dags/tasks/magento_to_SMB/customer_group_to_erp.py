@@ -7,7 +7,7 @@ from utils.logger import logger
 
 def generate_customer_subfamily_entry(record):
     return {
-        "Caption": record["code"],
+        "Caption": record["code"], #TODO: Ask customer if this is correct
     }
 
 
