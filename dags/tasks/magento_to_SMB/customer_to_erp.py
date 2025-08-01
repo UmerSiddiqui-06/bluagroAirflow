@@ -27,7 +27,7 @@ def generate_contact_entry(record):
         "AddressFields_Address4": shipping["street"][3],
         "AddressFields_ZipCode": shipping["postcode"],
         "AddressFields_City": shipping["city"],
-        "AddressFields_State": #TODO: will have to check region id or region
+        "AddressFields_State": shipping["region"]["region"],
         "AddressFields_CountryIsoCode": shipping["country_id"],
         "IsMainDelivery": company_id_of_customer == super_user_of_company
     }
