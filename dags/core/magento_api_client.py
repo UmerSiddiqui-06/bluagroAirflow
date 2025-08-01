@@ -609,12 +609,268 @@ class CustomReference(MagentoAPIBase):
 
         return references
 
+# ------------------------------------------------------ Delivery ----------------------------------------
+
+class Delivery(MagentoAPIBase):
+    @classmethod
+    def upload_pdf(cls, order_id, delivery_url):
+        return cls._send_request("POST", order_id, delivery_url)
+
+    @classmethod
+    def update_pdf(cls, order_id, delivery_url):
+        return cls._send_request("PUT", order_id, delivery_url)
+
+    @classmethod
+    def delete_pdf(cls, order_id):
+        return cls._send_request("DELETE", order_id)
+
+    @classmethod
+    def _send_request(cls, method, order_id, delivery_url=None):
+        if not order_id:
+            raise ValueError("order_id is required.")
+        if method != "DELETE" and not delivery_url:
+            raise ValueError("delivery_url is required for POST/PUT.")
+
+        url = f"{cls._get_base_url()}/rest/V1/orders/{order_id}/delivery-url"
+        headers = cls._get_headers()
+
+        if method == "POST":
+            response = requests.post(url, headers=headers, json={"url": delivery_url})
+        elif method == "PUT":
+            response = requests.put(url, headers=headers, json={"url": delivery_url})
+        elif method == "DELETE":
+            response = requests.delete(url, headers=headers)
+        else:
+            raise ValueError(f"Unsupported HTTP method: {method}")
+
+        if response.status_code in [200, 201]:
+            return response.json()
+        else:
+            raise Exception(f"❌ Failed to {method} delivery PDF: {response.status_code} - {response.text}")
+        
+        
+# ------------------------------------------------------ Invoice ----------------------------------------
+
+class Invoice(MagentoAPIBase):
+    @classmethod
+    def upload_pdf(cls, order_id, invoice_url):
+        return cls._send_request("POST", order_id, invoice_url)
+
+    @classmethod
+    def update_pdf(cls, order_id, invoice_url):
+        return cls._send_request("PUT", order_id, invoice_url)
+
+    @classmethod
+    def delete_pdf(cls, order_id):
+        return cls._send_request("DELETE", order_id)
+
+    @classmethod
+    def _send_request(cls, method, order_id, invoice_url=None):
+        if not order_id:
+            raise ValueError("order_id is required.")
+        if method != "DELETE" and not invoice_url:
+            raise ValueError("invoice_url is required for POST/PUT.")
+
+        url = f"{cls._get_base_url()}/rest/V1/orders/{order_id}/invoice-url"
+        headers = cls._get_headers()
+
+        if method == "POST":
+            response = requests.post(url, headers=headers, json={"url": invoice_url})
+        elif method == "PUT":
+            response = requests.put(url, headers=headers, json={"url": invoice_url})
+        elif method == "DELETE":
+            response = requests.delete(url, headers=headers)
+        else:
+            raise ValueError(f"Unsupported HTTP method: {method}")
+
+        if response.status_code in [200, 201]:
+            return response.json()
+        else:
+            raise Exception(f"❌ Failed to {method} invoice PDF: {response.status_code} - {response.text}")
+
+# ------------------------------------------------------ Order ----------------------------------------
+
+class Order(MagentoAPIBase):
+
+    @classmethod
+    def create(cls, customer_id, product_sku, quantity=1):
+        try:
+            print(f"Getting customer {customer_id} information")
+            customer_data = Customer.get_by_id(customer_id)
+
+            shipping_address = cls._find_default_address(customer_data, 'default_shipping')
+            billing_address = cls._find_default_address(customer_data, 'default_billing')
+
+            if not shipping_address or not billing_address:
+                raise Exception("Missing default shipping or billing address")
+
+            print("Creating cart...")
+            cart_id = cls._create_cart(customer_id)
+
+            print("Checking product visibility...")
+            if not cls._is_web_enabled(product_sku):
+                raise Exception(f"Product {product_sku} is not web-enabled")
+
+            print("Adding product to cart...")
+            cls._add_product_to_cart(cart_id, product_sku, quantity)
+
+            print("Setting shipping information...")
+            cls._set_shipping_information(cart_id, shipping_address, billing_address)
+
+            print("Placing order...")
+            order_id = cls._place_order(cart_id)
+
+            return {
+                'success': True,
+                'cart_id': cart_id,
+                'order_id': order_id
+            }
+
+        except Exception as e:
+            return {
+                'success': False,
+                'error': str(e)
+            }
+
+    @classmethod
+    def _find_default_address(cls, customer_data, address_type):
+        address_id = customer_data.get(address_type)
+        return next((addr for addr in customer_data.get("addresses", []) if str(addr.get("id")) == str(address_id)), None)
+
+    @classmethod
+    def _create_cart(cls, customer_id):
+        url = f"{cls._get_base_url()}/rest/V1/customers/{customer_id}/carts"
+        response = requests.post(url, headers=cls._get_headers())
+        if response.status_code == 200:
+            return response.json()
+        raise Exception(f"Failed to create cart: {response.status_code} - {response.text}")
+
+    @classmethod
+    def _is_web_enabled(cls, sku):
+        url = f"{cls._get_base_url()}/rest/V1/products/{sku}"
+        response = requests.get(url, headers=cls._get_headers())
+        if response.status_code != 200:
+            return False
+        product = response.json()
+        return product.get("status") == 1 and product.get("visibility") != 1
+
+    @classmethod
+    def _add_product_to_cart(cls, cart_id, sku, qty):
+        url = f"{cls._get_base_url()}/rest/V1/carts/{cart_id}/items"
+        payload = {
+            "cartItem": {
+                "sku": sku,
+                "qty": qty,
+                "quote_id": cart_id
+            }
+        }
+        response = requests.post(url, headers=cls._get_headers(), json=payload)
+        if response.status_code != 200:
+            raise Exception(f"Failed to add product: {response.status_code} - {response.text}")
+
+    @classmethod
+    def _format_address(cls, address):
+        return {
+            "region": address.get('region', {}).get('region'),
+            "region_id": address.get("region_id", 0),
+            "country_id": address.get("country_id"),
+            "street": address.get("street", [""]),
+            "postcode": address.get("postcode"),
+            "city": address.get("city"),
+            "firstname": address.get("firstname"),
+            "lastname": address.get("lastname"),
+            "email": address.get("email"),
+            "telephone": address.get("telephone"),
+            "customAttributes": [
+                {
+                    "attribute_code": attr.get("attribute_code"),
+                    "value": attr.get("value")
+                } for attr in address.get("custom_attributes", [])
+            ]
+        }
+
+    @classmethod
+    def _set_shipping_information(cls, cart_id, shipping_address, billing_address):
+        url = f"{cls._get_base_url()}/rest/V1/carts/{cart_id}/shipping-information"
+        payload = {
+            "addressInformation": {
+                "shipping_address": cls._format_address(shipping_address),
+                "billing_address": cls._format_address(billing_address),
+                "shipping_method_code": "classic",
+                "shipping_carrier_code": "dpd"
+            }
+        }
+        response = requests.post(url, headers=cls._get_headers(), json=payload)
+        if response.status_code != 200:
+            raise Exception(f"Failed to set shipping info: {response.status_code} - {response.text}")
+
+    @classmethod
+    def _place_order(cls, cart_id, payment_method="checkmo"):
+        url = f"{cls._get_base_url()}/rest/V1/carts/{cart_id}/order"
+        payload = {
+            "paymentMethod": {
+                "method": payment_method
+            }
+        }
+        response = requests.put(url, headers=cls._get_headers(), json=payload)
+        if response.status_code == 200:
+            return response.json()
+        raise Exception(f"Failed to place order: {response.status_code} - {response.text}")
+
+    @classmethod
+    def get_order_by_id(cls, order_id):
+        url = f"{cls._get_base_url()}/rest/V1/orders/{order_id}"
+        response = requests.get(url, headers=cls._get_headers())
+        if response.status_code == 200:
+            return response.json()
+        raise Exception(f"Failed to fetch order: {response.status_code} - {response.text}")
+
+    @classmethod
+    def cancel_order_by_id(cls, order_id):
+        url = f"{cls._get_base_url()}/rest/V1/orders/{order_id}/cancel"
+        response = requests.post(url, headers=cls._get_headers())
+        if response.status_code == 200:
+            return response.json()
+        elif response.status_code == 400 and "cannot cancel" in response.text.lower():
+            return {
+                "success": False,
+                "message": f"Order {order_id} cannot be canceled. Possibly not in a cancelable state."
+            }
+        else:
+            raise Exception(f"Failed to cancel order: {response.status_code} - {response.text}")
+
+    @classmethod
+    def update_order(cls, order_id, customer_id, product_sku, quantity=1):
+        try:
+            order_data = cls.get_order_by_id(order_id)
+            state = order_data.get("state")
+            status = order_data.get("status")
+
+            if state != "new" or status != "pending":
+                raise Exception(f"Order {order_id} is not in a cancelable state: {state}/{status}")
+
+            cancel_result = cls.cancel_order_by_id(order_id)
+            if not cancel_result.get("success", True):
+                raise Exception(f"Failed to cancel order: {cancel_result.get('message')}")
+
+            return cls.create(customer_id, product_sku, quantity)
+
+        except Exception as e:
+            return {
+                "success": False,
+                "error": str(e)
+            }
+
+
 class MagentoAPIClient(MagentoAPIBase):
     Company = Company
     Customer = Customer
     Address = Address
     CustomerGroup = CustomerGroup
     CustomReference = CustomReference
+    Delivery = Delivery
+    Invoice = Invoice
+    Order = Order
 
     @classmethod
     def check_payload_status(cls, payload_type, payload):
@@ -761,3 +1017,6 @@ class MagentoAPIClient(MagentoAPIBase):
 
         else:
             raise ValueError(f"Unknown payload type: {payload_type}")
+        
+
+    
