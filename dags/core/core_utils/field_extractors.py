@@ -42,3 +42,8 @@ def extract_amcompany_custom_attribute_value(extension_attributes, field_name):
     return None
 
 
+def extract_default_billing_address(addresses):
+    for address in addresses:
+        if address.get("default_billing", False):
+            return address
+    return None  # No default billing address found

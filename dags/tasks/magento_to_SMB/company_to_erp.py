@@ -4,19 +4,19 @@ from core.smb import SMB
 from utils.dag_run_time import get_last_dag_run_successful_date
 
 from utils.logger import logger
-from core.utils.custom_attributes import extract_custom_attribute_value,extract_amcompany_custom_attribute_value
+from core.utils.field_extractors import extract_custom_attribute_value,extract_amcompany_custom_attribute_value,extract_default_billing_address
 
 def generate_customer_entry(record):
     super_user_customer = MagentoAPIClient.Customer.get_by_id(record["super_user_id"])
-    super_user_customer_default_billing = super_user_customer["DefaultBilling"]
+    super_user_customer_default_billing = extract_default_billing_address(super_user_customer['addresses'])
     customer_group_name = MagentoAPIClient.Customer.get_by_id(record["customer_group_id"])['code']
     return {
         
         "Id": extract_amcompany_custom_attribute_value(record['extension_attributes'], 'id_customer_edp'),
         "Name": record["legal_name"],
         "SubFamilyId": ERPDatabaseClient.CustomerSubFamily.get_by_name(customer_group_name)['Id'],
-        "IntracommunityVATNumber": record["vat_id"],
-        "SIREN": record["siren"]
+        "IntracommunityVATNumber": record["vat_tax_id"],
+        "SIREN": extract_amcompany_custom_attribute_value(record['extension_attributes'], '_1747233074347_347'),
 
         # Special fields
         "SettlementModeId": extract_custom_attribute_value(
@@ -27,22 +27,22 @@ def generate_customer_entry(record):
         )
 
         # Main Invoicing Address
-        "MainInvoicingAddress_Address1": super_user_customer_default_billing["street"][0],
-        "MainInvoicingAddress_Address2": super_user_customer_default_billing["street"][1],
-        "MainInvoicingAddress_Address3": super_user_customer_default_billing["street"][2],
-        "MainInvoicingAddress_Address4": super_user_customer_default_billing["street"][3],
-        "MainInvoicingAddress_ZipCode": super_user_customer_default_billing["postcode"],
-        "MainInvoicingAddress_City": super_user_customer_default_billing["city"],
-        "MainInvoicingAddress_State": super_user_customer_default_billing["region"],
-        "MainInvoicingAddress_CountryIsoCode": super_user_customer_default_billing["country_id"],
+        "MainInvoicingAddress_Address1": record["street"][0],
+        "MainInvoicingAddress_Address2": record["street"][1],
+        "MainInvoicingAddress_Address3": record["street"][2],
+        "MainInvoicingAddress_Address4": record["street"][3],
+        "MainInvoicingAddress_ZipCode": record["postcode"],
+        "MainInvoicingAddress_City": record["city"],
+        "MainInvoicingAddress_State": #TODO: ask wheather payload have state or not
+        "MainInvoicingAddress_CountryIsoCode": record["country_id"],
 
         # Main Invoicing Contact
         "MainInvoicingContact_Civility": super_user_customer_default_billing["prefix"],
         "MainInvoicingContact_Name": super_user_customer_default_billing["lastname"],
         "MainInvoicingContact_FirstName": super_user_customer_default_billing["firstname"],
-        "MainInvoicingContact_Email": super_user_customer_default_billing["email"],
-        "MainInvoicingContact_Phone": super_user_customer_default_billing["telephone"],
-        "MainInvoicingContact_CellPhone": super_user_customer_default_billing["telephone"],
+        "MainInvoicingContact_Email": record["company_email"],
+        "MainInvoicingContact_Phone": record["telephone"],
+        "MainInvoicingContact_CellPhone": record["telephone"],
         
     }
 
@@ -66,13 +66,13 @@ def sync_company_to_erp(**kwargs):
         logger.info(f"Found {len(companies)} companies to process")
         for company in companies:
             try:
-                logger.info(f"Processing company: {company['Name']}")
+                logger.info(f"Processing company: {company['Id']}")
                 SMB.sync_customer(generate_customer_entry(company))
                 success_count += 1
-                logger.info(f"Company {company['Name']} synced to SMB successfully")
+                logger.info(f"Company {company['Id']} synced to SMB successfully")
             except Exception as e:
                 failure_count += 1
-                logger.error(f"Error processing company {company['Name']}: {e}")
+                logger.error(f"Error processing company {company['If']}: {e}")
 
     except Exception as e:
         logger.error(f"Error in sync_company_to_erp: {e}", exc_info=True)
