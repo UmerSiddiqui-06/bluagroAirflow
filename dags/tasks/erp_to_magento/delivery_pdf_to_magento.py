@@ -41,7 +41,7 @@ def sync_delivery_pdf_to_magento(**kwargs):
                 if not document_id:
                     raise ValueError(f"Invalid filename format, can't extract document ID from: {name}")
 
-                order_id = MagentoAPIClient.Order.get_by_id_document_edp(document_id)
+                order_id = MagentoAPIClient.Order.get_by_id_document_edp(document_id)["Id"]
                 if not order_id:
                     raise ValueError(f"Magento order not found for document_id: {document_id}")
 
