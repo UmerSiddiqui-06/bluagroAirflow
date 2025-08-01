@@ -33,7 +33,7 @@ def generate_customer_entry(record):
         "MainInvoicingAddress_Address4": record["street"][3],
         "MainInvoicingAddress_ZipCode": record["postcode"],
         "MainInvoicingAddress_City": record["city"],
-        "MainInvoicingAddress_State": #TODO: ask wheather payload have state or not
+        "MainInvoicingAddress_State": record["region"]["region"],
         "MainInvoicingAddress_CountryIsoCode": record["country_id"],
 
         # Main Invoicing Contact

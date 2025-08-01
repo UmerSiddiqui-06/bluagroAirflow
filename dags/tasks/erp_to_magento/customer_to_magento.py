@@ -23,7 +23,9 @@ def generate_company_payload(record):
         ],
         "postcode": record["MainInvoicingAddress_ZipCode"],
         "city": record["MainInvoicingAddress_City"],
-        #TODO: ask wheather payload have state or not
+        "region":{
+            "region": record["MainInvoicingAddress_State"]
+        }
         "country_id": record["MainInvoicingAddress_CountryIsoCode"],
         "extension_attributes": {
             "amcompany_custom_attributes": {
