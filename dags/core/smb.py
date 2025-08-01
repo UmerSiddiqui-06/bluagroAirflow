@@ -1,6 +1,7 @@
 import pandas as pd
 import os
 from io import BytesIO
+import ntpath
 from smb.SMBConnection import SMBConnection
 from core.erp_database_client import ERPDatabaseClient
 from dotenv import load_dotenv
@@ -66,7 +67,7 @@ class SMB:
     # -------- Utility Methods --------
     @staticmethod
     def _get_smb_config():
-        """Get SMB configuration from environment variables"""
+        """Get SMB configuration from environment variables for CSV"""
         return {
             'server': os.getenv('SMB_SERVER'),
             'share': os.getenv('SMB_SHARE'),
@@ -420,3 +421,118 @@ class SMB:
         SMB.store_csv(updated_df, "thirdreference")
 
 
+    Invoice = Invoice
+    Delivery = Delivery
+    Quote = Quote
+
+
+
+class PdfReader:
+    @staticmethod
+    def _get_pdf_config(doc_type):
+        doc_shares = {
+            "quote": ("SMB_QUOTE_SHARE", "SMB_QUOTE_IP"),
+            "invoice": ("SMB_INVOICE_SHARE", "SMB_INVOICE_IP"),
+            "delivery": ("SMB_DELIVERY_SHARE", "SMB_DELIVERY_IP"),
+        }
+        if doc_type not in doc_shares:
+            raise ValueError(f"Invalid doc_type '{doc_type}'. Must be one of: {', '.join(doc_shares.keys())}")
+        share_env, ip_env = doc_shares[doc_type]
+        return {
+            "share": os.getenv(share_env),
+            "server": os.getenv(ip_env),
+            "username": os.getenv("SMB_PDF_USERNAME"),
+            "password": os.getenv("SMB_PDF_PASSWORD"),
+            "client_name": os.getenv("SMB_CLIENT_NAME", "client"),
+            "server_name": os.getenv("SMB_SERVER_NAME", "smbserver"),
+            "port": int(os.getenv("SMB_PDF_PORT", 445)),
+            "path": os.getenv("SMB_PDF_PATH", "")
+        }
+
+    @staticmethod
+    def _get_pdf_remote_path(config, filename):
+        path = config.get("path", "").strip("/\\")
+        return f"{path}/{filename}" if path else filename
+
+    @staticmethod
+    def _list_pdf_files(config):
+        conn = SMBConnection(
+            username=config['username'],
+            password=config['password'],
+            my_name=config['client_name'],
+            remote_name=config['server_name'],
+            use_ntlm_v2=True
+        )
+        connected = conn.connect(config['server'], config['port'])
+        if not connected:
+            raise ConnectionError("Could not connect to SMB server.")
+
+        folder = config["path"].strip("/\\")
+        folder = folder if folder else ""
+
+        pdfs = []
+        try:
+            files = conn.listPath(config["share"], f"/{folder}")
+            for f in files:
+                if not f.isDirectory and f.filename.lower().endswith(".pdf"):
+                    pdfs.append(f.filename)
+        finally:
+            conn.close()
+
+        return pdfs
+
+    @staticmethod
+    def _read_pdf(config, filename):
+        remote_path = SMB._get_pdf_remote_path(config, filename)
+
+        conn = SMBConnection(
+            username=config['username'],
+            password=config['password'],
+            my_name=config['client_name'],
+            remote_name=config['server_name'],
+            use_ntlm_v2=True
+        )
+        connected = conn.connect(config['server'], config['port'])
+        if not connected:
+            raise ConnectionError("Could not connect to SMB server.")
+
+        buffer = BytesIO()
+        conn.retrieveFile(config['share'], remote_path, buffer)
+        conn.close()
+        buffer.seek(0)
+        return buffer.read()
+    
+
+class Invoice(PdfReader):
+    @staticmethod
+    def get_all():
+        config = PdfReader._get_config("invoice")
+        return PdfReader._list_files(config)
+
+    @staticmethod
+    def get_by_name(name):
+        config = PdfReader._get_config("invoice")
+        return PdfReader._read_file(config, name)
+
+class Quote(PdfReader):
+    @staticmethod
+    def get_all():
+        config = PdfReader._get_config("quote")
+        return PdfReader._list_files(config)
+
+    @staticmethod
+    def get_by_name(name):
+        config = PdfReader._get_config("quote")
+        return PdfReader._read_file(config, name)
+
+class Delivery(PdfReader):
+    @staticmethod
+    def get_all():
+        config = PdfReader._get_config("delivery")
+        return PdfReader._list_files(config)
+
+    @staticmethod
+    def get_by_name(name):
+        config = PdfReader._get_config("delivery")
+        return PdfReader._read_file(config, name)
+    
