@@ -37,10 +37,9 @@ def sync_custom_reference_to_erp(**kwargs):
         logger.info(f"Found {len(custom_references)} custom references to process")
         for reference in custom_references:
             try:
-                ref_id = reference["id"]
-                logger.info(f"Processing custom reference with ID: {ref_id}")
+                logger.info(f"Processing custom reference with ID: {reference["id"]}")
                 SMB.sync_third_reference(generate_third_reference_entry(reference))
-                logger.info(f"Custom reference {ref_id} synced to SMB successfully")
+                logger.info(f"Custom reference {reference["id"]} synced to SMB successfully")
                 success_count += 1
             except KeyError as e:
                 logger.error(f"Missing expected field in reference data: {e}")
