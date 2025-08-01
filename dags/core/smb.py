@@ -421,10 +421,15 @@ class SMB:
         SMB.store_csv(updated_df, "thirdreference")
 
 
-    # ---------- Shared PDF Utilities ----------
-    
+    Invoice = Invoice
+    Delivery = Delivery
+    Quote = Quote
+
+
+
+class PdfReader:
     @staticmethod
-    def _get_pdf_config(doc_type: str) -> dict:
+    def _get_pdf_config(doc_type):
         doc_shares = {
             "quote": ("SMB_QUOTE_SHARE", "SMB_QUOTE_IP"),
             "invoice": ("SMB_INVOICE_SHARE", "SMB_INVOICE_IP"),
@@ -445,12 +450,12 @@ class SMB:
         }
 
     @staticmethod
-    def _get_pdf_remote_path(config: dict, filename: str) -> str:
+    def _get_pdf_remote_path(config, filename):
         path = config.get("path", "").strip("/\\")
         return f"{path}/{filename}" if path else filename
 
     @staticmethod
-    def _list_pdf_files(config: dict) -> list:
+    def _list_pdf_files(config):
         conn = SMBConnection(
             username=config['username'],
             password=config['password'],
@@ -477,7 +482,7 @@ class SMB:
         return pdfs
 
     @staticmethod
-    def _read_pdf(config: dict, filename: str) -> bytes:
+    def _read_pdf(config, filename):
         remote_path = SMB._get_pdf_remote_path(config, filename)
 
         conn = SMBConnection(
@@ -496,38 +501,38 @@ class SMB:
         conn.close()
         buffer.seek(0)
         return buffer.read()
+    
 
-    # ---------- Organized Access by Document Type ----------
+class Invoice(PdfReader):
+    @staticmethod
+    def get_all():
+        config = PdfReader._get_config("invoice")
+        return PdfReader._list_files(config)
 
-    class Invoice:
-        @staticmethod
-        def get_all() -> list:
-            config = SMB._get_pdf_config("invoice")
-            return SMB._list_pdf_files(config)
+    @staticmethod
+    def get_by_name(name):
+        config = PdfReader._get_config("invoice")
+        return PdfReader._read_file(config, name)
 
-        @staticmethod
-        def get_by_name(name: str) -> bytes:
-            config = SMB._get_pdf_config("invoice")
-            return SMB._read_pdf(config, name)
+class Quote(PdfReader):
+    @staticmethod
+    def get_all():
+        config = PdfReader._get_config("quote")
+        return PdfReader._list_files(config)
 
-    class Delivery:
-        @staticmethod
-        def get_all() -> list:
-            config = SMB._get_pdf_config("delivery")
-            return SMB._list_pdf_files(config)
+    @staticmethod
+    def get_by_name(name):
+        config = PdfReader._get_config("quote")
+        return PdfReader._read_file(config, name)
 
-        @staticmethod
-        def get_by_name(name: str) -> bytes:
-            config = SMB._get_pdf_config("delivery")
-            return SMB._read_pdf(config, name)
+class Delivery(PdfReader):
+    @staticmethod
+    def get_all():
+        config = PdfReader._get_config("delivery")
+        return PdfReader._list_files(config)
 
-    class Quote:
-        @staticmethod
-        def get_all() -> list:
-            config = SMB._get_pdf_config("quote")
-            return SMB._list_pdf_files(config)
-
-        @staticmethod
-        def get_by_name(name: str) -> bytes:
-            config = SMB._get_pdf_config("quote")
-            return SMB._read_pdf(config, name)
+    @staticmethod
+    def get_by_name(name):
+        config = PdfReader._get_config("delivery")
+        return PdfReader._read_file(config, name)
+    
