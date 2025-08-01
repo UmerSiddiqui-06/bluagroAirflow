@@ -47,3 +47,9 @@ def extract_default_billing_address(addresses):
         if address.get("default_billing", False):
             return address
     return None  # No default billing address found
+
+def extract_default_shipping_address(addresses):
+    for address in addresses:
+        if address.get("default_shipping", False):
+            return address
+    return None  # No default shipping address found

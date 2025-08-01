@@ -3,9 +3,9 @@ from core.erp_database_client import ERPDatabaseClient
 from core.smb import SMB
 from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
-
+from core.utils.field_extractors import extract_default_shipping_address
 def generate_contact_entry(record):
-    shipping = record["DefaultShipping"]
+    shipping = extract_default_shipping_address(record["addresses"])
     return {
         "Id": record["id_contact_ebp"],
         "ContactFields_Civility": shipping["prefix"],
@@ -23,7 +23,7 @@ def generate_contact_entry(record):
         "AddressFields_Address4": shipping["street"][3],
         "AddressFields_ZipCode": shipping["postcode"],
         "AddressFields_City": shipping["city"],
-        "AddressFields_State": shipping["region"],
+        "AddressFields_State": #TODO: will have to check region id or region
         "AddressFields_CountryIsoCode": shipping["country_id"],
         "IsMainDelivery": #TODO: will have to check if it is main delivery address
     }
