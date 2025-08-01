@@ -129,11 +129,13 @@ class Company(MagentoAPIBase):#will update later
 
 
     @classmethod
-    def get_all(cls, time: str = None):
+    def get_all(cls, time: str = None):#needs update 
         if time:
             return None
+
         url = f"{cls._get_base_url()}/rest/V1/amcompany/company/all"
         params = {"searchCriteria[filter_groups]": ""}
+
         response = requests.get(url, headers=cls._get_headers(), params=params)
         if response.status_code != 200:
             raise Exception(f"❌ Failed to fetch company list: {response.status_code} - {response.text}")
@@ -144,32 +146,14 @@ class Company(MagentoAPIBase):#will update later
             for item in data.get("items", [])
             if item.get("company_id")
         ]
+        
         companies = []
-
         for company_id in company_ids:
             company_data = cls.get_by_id(company_id)
-            
-            # Parse extension attributes (JSON string)
-            custom_attr_str = company_data.get("extension_attributes", {}).get("amcompany_custom_attributes", "")
-            custom_attrs = {}
-            if custom_attr_str:
-                try:
-                    parsed = json.loads(custom_attr_str)
-                    if isinstance(parsed, dict):
-                        custom_attrs = parsed
-                except json.JSONDecodeError as e:
-                    raise Exception(f"❌ Failed to parse amcompany_custom_attributes for company {company_id}: {e}")
-
-            company_info = {
-                "customer_group_id": str(company_data.get("customer_group_id", "")),
-                "legal_name": company_data.get("legal_name", ""),
-                "vat_id": company_data.get("vat_tax_id", ""),
-                "siren": custom_attrs.get("siren", ""),                  
-                "id_client_ebp": custom_attrs.get("id_client_ebp", "")   
-            }
-            companies.append(company_info)
+            companies.append(company_data)
         
         return companies
+
 
 
 
@@ -281,48 +265,11 @@ class Customer(MagentoAPIBase):
 
     @classmethod
     def get_all(cls, updated_after: str = None):
-        def extract_address(address):
-            return {
-                "street[0]": address.get("street", [""])[0] if len(address.get("street", [])) > 0 else "",
-                "street[1]": address.get("street", ["", ""])[1] if len(address.get("street", [])) > 1 else "",
-                "street[2]": address.get("street", ["", "", ""])[2] if len(address.get("street", [])) > 2 else "",
-                "street[3]": address.get("street", ["", "", "", ""])[3] if len(address.get("street", [])) > 3 else "",
-                "postcode": address.get("postcode", ""),
-                "city": address.get("city", ""),
-                "region": address.get("region", {}).get("region", ""),
-                "country_id": address.get("country_id", ""),
-                "telephone": address.get("telephone", "")
-            }
-
-        def extract_customer_fields(customer):
-            shipping_address = {}
-            billing_address = {}
-            for addr in customer.get("addresses", []):
-                extracted = extract_address(addr)
-                if addr.get("default_shipping"):
-                    shipping_address = extracted
-                if addr.get("default_billing"):
-                    billing_address = extracted
-            custom_attrs = {
-                attr["attribute_code"]: attr["value"]
-                for attr in customer.get("custom_attributes", [])
-            }
-            return {
-                "prefix": customer.get("prefix", ""),
-                "firstname": customer.get("firstname", ""),
-                "lastname": customer.get("lastname", ""),
-                "fax": customer.get("fax", ""),
-                "email": customer.get("email", ""),
-                "modalite_paiement": custom_attrs.get("modalite_paiement", ""),
-                "franco_port": custom_attrs.get("franco_port", ""),
-                "isMainDelivery": shipping_address,
-                "isMainInvoice": billing_address
-            }
-
         url = f"{cls._get_base_url()}/rest/V1/customers/search"
         customers = []
         page = 1
         page_size = 100
+
         while True:
             params = [
                 ("searchCriteria[pageSize]", page_size),
@@ -334,19 +281,24 @@ class Customer(MagentoAPIBase):
                     ("searchCriteria[filter_groups][0][filters][0][value]", updated_after),
                     ("searchCriteria[filter_groups][0][filters][0][condition_type]", "gt")
                 ])
+
             response = requests.get(url, headers=cls._get_headers(), params=params)
             if response.status_code != 200:
                 raise Exception(f"❌ Failed to fetch customers on page {page}: {response.status_code} - {response.text}")
+
             data = response.json()
             items = data.get("items", [])
             if not items:
                 break
-            for customer in items:
-                customers.append(extract_customer_fields(customer))
+
+            customers.extend(items)
+
             if len(items) < page_size:
                 break
             page += 1
+
         return customers
+
 
     @classmethod
     def delete(cls, customer_id):
@@ -549,9 +501,10 @@ class CustomerGroup(MagentoAPIBase):
         response = requests.get(url, headers=cls._get_headers(), params=params)
         if response.status_code != 200:
             raise Exception(f"❌ Failed to fetch customer groups: {response.status_code} - {response.text}")
+        
         data = response.json()
-        groups = data.get("items", [])
-        return [{"Caption": group["code"]} for group in groups if "code" in group]
+        return data.get("items", [])
+
 
 
  # ----------------------------------------- reference------------------------------------------
@@ -642,19 +595,18 @@ class CustomReference(MagentoAPIBase):
             response = requests.get(url, headers=cls._get_headers(), params=params)
             if response.status_code != 200:
                 raise Exception(f"❌ Failed to fetch references on page {page}: {response.status_code} - {response.text}")
+            
             data = response.json()
             items = data.get("items", [])
             if not items:
                 break
-            for item in items:
-                references.append({
-                    "id_client": item.get("id_client"),
-                    "sku_produit": item.get("sku_produit"),
-                    "value": item.get("value")
-                })
+            
+            references.extend(items)  # ⬅️ Append full item dictionaries
+            
             if len(items) < page_size:
                 break
             page += 1
+
         return references
 
 class MagentoAPIClient(MagentoAPIBase):
