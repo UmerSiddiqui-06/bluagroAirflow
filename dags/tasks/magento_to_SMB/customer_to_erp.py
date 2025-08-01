@@ -3,8 +3,12 @@ from core.erp_database_client import ERPDatabaseClient
 from core.smb import SMB
 from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
-from core.utils.field_extractors import extract_default_shipping_address
+from core.utils.field_extractors import extract_default_shipping_address, extract_amcompany_custom_attribute_value
 def generate_contact_entry(record):
+
+    company_id_of_customer = extract_amcompany_custom_attribute_value(record["extension_attributes"], "company_id")
+    super_user_of_company = MagentoAPIClient.Company.get_by_id(company_id_of_customer)["super_user_id"]
+
     shipping = extract_default_shipping_address(record["addresses"])
     return {
         "Id": record["id_contact_ebp"],
@@ -25,7 +29,7 @@ def generate_contact_entry(record):
         "AddressFields_City": shipping["city"],
         "AddressFields_State": #TODO: will have to check region id or region
         "AddressFields_CountryIsoCode": shipping["country_id"],
-        "IsMainDelivery": #TODO: will have to check if it is main delivery address
+        "IsMainDelivery": company_id_of_customer == super_user_of_company
     }
 
 def sync_customer_to_erp(**kwargs):
