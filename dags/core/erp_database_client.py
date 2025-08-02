@@ -181,6 +181,37 @@ class ThirdReference(ERPDatabaseBase):
             raise ValueError(f"ThirdReference not found for Reference: {reference} and ThirdId: {third_id}")
         return rows[0]
 
+# ---------- SaleDocument ----------
+class SaleDocument(ERPDatabaseBase):
+    @classmethod
+    def get_by_id(cls, id):
+        query = "SELECT * FROM SaleDocument WHERE Id = ?"
+        rows = cls.execute_query(query, (id,))
+        if not rows:
+            raise ValueError(f"SaleDocument not found for ID: {id}")
+        return rows[0]
+    def get_all(cls, since_datetime=None):
+        query = "SELECT * FROM SaleDocument"
+        if since_datetime:
+            query += " WHERE sysModifiedDate > ?"
+            return cls.execute_query(query, (since_datetime,))
+        return cls.execute_query(query)
+# ---------- SaleDocumentLine ----------
+class SaleDocumentLine(ERPDatabaseBase):
+    @classmethod
+    def get_by_id(cls, id):
+        query = "SELECT * FROM SaleDocumentLine WHERE Id = ?"
+        rows = cls.execute_query(query, (id,))
+        if not rows:
+            raise ValueError(f"SaleDocumentLine not found for ID: {id}")
+        return rows[0]
+    
+    def get_all(cls, since_datetime=None):
+        query = "SELECT * FROM SaleDocumentLine"
+        if since_datetime:
+            query += " WHERE sysModifiedDate > ?"
+            return cls.execute_query(query, (since_datetime,))
+        return cls.execute_query(query)
 # ---------- Central Client Wrapper ----------
 class ERPDatabaseClient:
     Customer = Customer
