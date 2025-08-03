@@ -32,8 +32,8 @@ class S3Client:
     def upload_pdf(file_bytes, filename = None):
         """Upload a PDF file to S3 and return its public URL."""
         config = S3Client._get_s3_config()
-        s3 = S3Client._connect()
-        s3_key = f"uploads/{filename or uuid.uuid4()}.pdf"
+        S3Client._connect()
+        s3_key = f"{filename or uuid.uuid4()}.pdf"
 
         try:
             S3Client.put_object(
@@ -46,3 +46,18 @@ class S3Client:
             raise RuntimeError(f"S3 upload failed: {e}")
 
         return f"https://{config['bucket']}.S3Client.{config['region']}.amazonaws.com/{s3_key}"
+    
+    @staticmethod
+    def is_uploaded(name):
+        """Check if a file with the given name exists in S3."""
+        config = S3Client._get_s3_config()
+        s3 = S3Client._connect()
+        s3_key = f"{name}.pdf"
+
+        try:
+            s3.head_object(Bucket=config["bucket"], Key=s3_key)
+            return True
+        except ClientError as e:
+            if e.response["Error"]["Code"] == "404":
+                return False
+            raise RuntimeError(f"Error checking S3 object: {e}")
