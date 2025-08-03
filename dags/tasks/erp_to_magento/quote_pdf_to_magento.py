@@ -56,7 +56,6 @@ def sync_quote_pdf_to_magento(**kwargs):
                 continue
 
         logger.info(f"📝 Quote Upload Summary → Uploaded: {uploaded_count}, Skipped: {skipped_count}, Failed: {failed_count}")
-        return {"uploaded": uploaded_count, "skipped": skipped_count, "failed": failed_count}
 
     except Exception as e:
         logger.error(f"🚨 Critical error in upload_missing_quotes_to_s3: {str(e)}", exc_info=True)
