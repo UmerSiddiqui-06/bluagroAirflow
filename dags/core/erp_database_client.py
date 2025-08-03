@@ -212,6 +212,12 @@ class SaleDocumentLine(ERPDatabaseBase):
             query += " WHERE sysModifiedDate > ?"
             return cls.execute_query(query, (since_datetime,))
         return cls.execute_query(query)
+    def get_by_document(cls, document_id):
+        query = "SELECT * FROM SaleDocumentLine WHERE DocumentId = ?"
+        rows = cls.execute_query(query, (document_id,))
+        if not rows:
+            raise ValueError(f"SaleDocumentLine not found for SaleDocumentId: {document_id}")
+        return rows
 # ---------- Central Client Wrapper ----------
 class ERPDatabaseClient:
     Customer = Customer
