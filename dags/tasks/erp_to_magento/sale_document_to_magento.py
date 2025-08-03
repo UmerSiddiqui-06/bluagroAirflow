@@ -53,7 +53,7 @@ def sync_sales_documents_to_magento(**kwargs):
                         continue
 
                     # Call Magento Order API
-                    MagentoAPIClient.Order.create(document_id, product_ids, quantities)
+                    MagentoAPIClient.Order.create(MagentoAPIClient.Customer.get_by_id(document["CustomerId"]), product_ids, quantities)
                     logger.info(f"✅ Successfully synced order for Document ID {document_id}")
                     success_count += 1
 
