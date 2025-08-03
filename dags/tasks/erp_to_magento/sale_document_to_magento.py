@@ -86,7 +86,6 @@ def sync_sales_documents_to_magento(**kwargs):
         logger.info(
             f"📦 Sales Document Sync Summary → Success: {success_count}, Skipped: {skipped_count}, Failed: {failure_count}"
         )
-        return {"success": success_count, "skipped": skipped_count, "failed": failure_count}
 
     except Exception as e:
         logger.error(f"🚨 Critical error in sync_sales_documents_to_magento: {str(e)}", exc_info=True)
