@@ -514,6 +514,21 @@ class Invoice(PdfReader):
         config = PdfReader._get_config("invoice")
         return PdfReader._read_file(config, name)
 
+    @staticmethod
+    def extract_name_components(name):
+        base = os.path.basename(name)
+        name_no_ext, ext = os.path.splitext(base)
+        try:
+            order_id, document_number = name_no_ext.split("-", 1)
+        except ValueError:
+            raise ValueError(f"Invalid invoice filename format: '{name}'")
+        return {
+            "SaleDocumentNumberForOrder": order_id,
+            "SaleDocumentNumberForInvoice": document_number,
+            "fileformat": ext.lstrip(".")
+        }
+
+
 class Quote(PdfReader):
     @staticmethod
     def get_all():
@@ -525,6 +540,21 @@ class Quote(PdfReader):
         config = PdfReader._get_config("quote")
         return PdfReader._read_file(config, name)
 
+    @staticmethod
+    def extract_name_components(name):
+        base = os.path.basename(name)
+        name_no_ext, ext = os.path.splitext(base)
+        try:
+            customer_id, document_number = name_no_ext.split("-", 1)
+        except ValueError:
+            raise ValueError(f"Invalid quote filename format: '{name}'")
+        return {
+            "CustomerId": customer_id,
+            "DocumentNumber": document_number,
+            "fileformat": ext.lstrip(".")
+        }
+
+
 class Delivery(PdfReader):
     @staticmethod
     def get_all():
@@ -535,4 +565,17 @@ class Delivery(PdfReader):
     def get_by_name(name):
         config = PdfReader._get_config("delivery")
         return PdfReader._read_file(config, name)
-    
+
+    @staticmethod
+    def extract_name_components(name):
+        base = os.path.basename(name)
+        name_no_ext, ext = os.path.splitext(base)
+        try:
+            order_id, document_number = name_no_ext.split("-", 1)
+        except ValueError:
+            raise ValueError(f"Invalid delivery filename format: '{name}'")
+        return {
+            "SaleDocumentNumberForOrder": order_id,
+            "SaleDocumentNumberForDelivery": document_number,
+            "fileformat": ext.lstrip(".")
+        }
