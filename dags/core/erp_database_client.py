@@ -181,43 +181,39 @@ class ThirdReference(ERPDatabaseBase):
             raise ValueError(f"ThirdReference not found for Reference: {reference} and ThirdId: {third_id}")
         return rows[0]
 
-# ---------- SaleDocument ----------
-class SaleDocument(ERPDatabaseBase):
+# ---------- SaleDocumentLine ----------
+class Order(ERPDatabaseBase):
     @classmethod
     def get_by_id(cls, id):
-        query = "SELECT * FROM SaleDocument WHERE Id = ?"
+        query = "SELECT * FROM SaleDocumentLine WHERE DocumentType = 8 AND Id = ?"
         rows = cls.execute_query(query, (id,))
         if not rows:
-            raise ValueError(f"SaleDocument not found for ID: {id}")
+            raise ValueError(f"Order not found for ID: {id}")
         return rows[0]
+    @classmethod
+    def get_by_document_number(cls, document_number):
+        query = "SELECT * FROM SaleDocument WHERE DocumentNumber = ?"
+        rows = cls.execute_query(query, (document_number,))
+        if not rows:
+            raise ValueError(f"Order not found for DocumentNumber: {document_number}")
+        return rows[0]
+    @classmethod
     def get_all(cls, since_datetime=None):
-        query = "SELECT * FROM SaleDocument"
+        query = "SELECT * FROM SaleDocument WHERE DocumentType = 8"
         if since_datetime:
-            query += " WHERE sysModifiedDate > ?"
+            query += " AND sysModifiedDate > ?"
             return cls.execute_query(query, (since_datetime,))
         return cls.execute_query(query)
-# ---------- SaleDocumentLine ----------
+
 class SaleDocumentLine(ERPDatabaseBase):
     @classmethod
-    def get_by_id(cls, id):
-        query = "SELECT * FROM SaleDocumentLine WHERE Id = ?"
-        rows = cls.execute_query(query, (id,))
-        if not rows:
-            raise ValueError(f"SaleDocumentLine not found for ID: {id}")
-        return rows[0]
-    
-    def get_all(cls, since_datetime=None):
-        query = "SELECT * FROM SaleDocumentLine"
-        if since_datetime:
-            query += " WHERE sysModifiedDate > ?"
-            return cls.execute_query(query, (since_datetime,))
-        return cls.execute_query(query)
     def get_by_document(cls, document_id):
         query = "SELECT * FROM SaleDocumentLine WHERE DocumentId = ?"
         rows = cls.execute_query(query, (document_id,))
         if not rows:
-            raise ValueError(f"SaleDocumentLine not found for SaleDocumentId: {document_id}")
+            raise ValueError(f"SaleDocumentLine not found for DocumentId: {document_id}")
         return rows
+
 # ---------- Central Client Wrapper ----------
 class ERPDatabaseClient:
     Customer = Customer
@@ -225,3 +221,5 @@ class ERPDatabaseClient:
     Address = Address
     CustomerSubFamily = CustomerSubFamily
     ThirdReference = ThirdReference
+    Order = Order
+    OrderLine = OrderLine

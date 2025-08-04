@@ -6,9 +6,13 @@ from utils.logger import logger
 
 
 def generate_customer_subfamily_entry(record):
+    id_part, caption_part = record["Id"].split("-", 1)  # split only at the first hyphen
     return {
-        "Caption": record["code"], #TODO: Ask customer if this is correct
+        "ID": id_part,
+        "Caption": caption_part,
+        # "Caption": record["code"],  # original line, now replaced
     }
+
 
 
 def sync_customer_group_to_erp(**kwargs):
