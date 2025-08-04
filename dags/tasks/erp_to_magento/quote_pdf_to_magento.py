@@ -25,7 +25,7 @@ def sync_quote_pdf_to_magento(**kwargs):
         for name in quote_names:
             try:
                 logger.info(f"Checking S3 for quote: {name}")
-                if S3Client.is_uploaded(name):
+                if S3Client.Qoute.is_uploaded(name):
                     logger.info(f"{name} already exists on S3Client. Skipping.")
                     skipped_count += 1
                     continue
@@ -34,7 +34,7 @@ def sync_quote_pdf_to_magento(**kwargs):
                 content = SMB.Qoute.get_by_name(name)
 
                 logger.info(f"Uploading {name} to S3Client...")
-                url = S3Client.upload_pdf(name, content)
+                url = S3Client.Qoute.upload_pdf(name, content)
                 logger.info(f"✅ Uploaded to S3: {url}")
 
                 document_id = extract_document_id_from_filename(name)
