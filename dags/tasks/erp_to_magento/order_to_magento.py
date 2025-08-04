@@ -51,7 +51,7 @@ def sync_order_to_magento(**kwargs):
                     skipped_count += 1
                     continue
 
-                customer_id = MagentoAPIClient.Customer.get_id_by_erp_id(order["CustomerId"])  # 🔁 Replace with cross-platform resolution
+                customer_id = MagentoAPIClient.Customer.get_by_id_client_ebp(order["CustomerId"])["super_user_id"]
                 if not customer_id:
                     logger.warning(f"Magento Customer ID not found for ERP CustomerId: {order['CustomerId']}")
                     skipped_count += 1
@@ -60,7 +60,9 @@ def sync_order_to_magento(**kwargs):
                 payload = {
                     "document_number": document_number,
                     "customer_id": customer_id,
-                    "payment_method": "checkmo",  # ✅ Replace with dynamic value if needed
+                    "payment_method": "checkmo",  
+                    "shipping_method_code": "classic",
+                    "shipping_carrier_code": "dpd",
                     "items": items
                 }
 
