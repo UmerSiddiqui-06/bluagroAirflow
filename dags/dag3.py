@@ -9,7 +9,6 @@ load_dotenv()
 # Task imports
 from tasks.erp_to_magento.invoice_pdf_to_magento import sync_invoice_to_magento
 from tasks.erp_to_magento.delivery_pdf_to_magento import sync_delivery_to_magento
-from tasks.erp_to_magento.quote_pdf_to_magento import sync_quote_to_magento
 from utils.logger import send_buffered_errors
 
 default_args = {
