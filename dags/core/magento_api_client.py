@@ -603,6 +603,30 @@ class CustomReference(MagentoAPIBase):
 
 class Delivery(MagentoAPIBase):
     @classmethod
+    def create(cls, order_id):
+        try:
+            if not order_id:
+                raise ValueError("order_id is required to create shipment.")
+
+            url = f"{cls._get_base_url()}/rest/V1/order/{order_id}/ship"
+            response = requests.post(url, headers=cls._get_headers())
+
+            if response.status_code in [200, 201]:
+                return {
+                    "success": True,
+                    "order_id": order_id,
+                    "shipment": response.json()
+                }
+            else:
+                raise Exception(f"Failed to create shipment: {response.status_code} - {response.text}")
+
+        except Exception as e:
+            return {
+                "success": False,
+                "error": str(e)
+            }
+
+    @classmethod
     def upload_pdf(cls, order_id, delivery_url):
         return cls._send_request("POST", order_id, delivery_url)
 
@@ -642,6 +666,38 @@ class Delivery(MagentoAPIBase):
 # ------------------------------------------------------ Invoice ----------------------------------------
 
 class Invoice(MagentoAPIBase):
+
+    @classmethod
+    def create(cls, payload):
+        try:
+            order_id = payload.get("order_id")
+            if not order_id:
+                order_result = Order.create(payload)
+
+                if not order_result.get("success"):
+                    raise Exception(f"Order creation failed: {order_result.get('error')}")
+
+                order_id = order_result.get("order_id")
+                if not order_id:
+                    raise Exception("No order_id returned after order creation.")
+            url = f"{cls._get_base_url()}/rest/V1/order/{order_id}/invoice"
+            response = requests.post(url, headers=cls._get_headers())
+
+            if response.status_code in [200, 201]:
+                return {
+                    "success": True,
+                    "order_id": order_id,
+                    "invoice": response.json()
+                }
+            else:
+                raise Exception(f"Failed to create invoice: {response.status_code} - {response.text}")
+
+        except Exception as e:
+            return {
+                "success": False,
+                "error": str(e)
+            }
+
     @classmethod
     def upload_pdf(cls, order_id, invoice_url):
         return cls._send_request("POST", order_id, invoice_url)
@@ -683,8 +739,15 @@ class Invoice(MagentoAPIBase):
 class Order(MagentoAPIBase):
 
     @classmethod
-    def create(cls, customer_id, product_sku, quantity=1):
+    def create(cls, payload):
         try:
+            customer_id = payload.get("customer_id")
+            payment_method = payload.get("payment_method", "checkmo")
+            items = payload.get("items", [])
+
+            if not customer_id or not items:
+                raise ValueError("Payload must include customer_id and at least one item.")
+
             print(f"Getting customer {customer_id} information")
             customer_data = Customer.get_by_id(customer_id)
 
@@ -697,18 +760,21 @@ class Order(MagentoAPIBase):
             print("Creating cart...")
             cart_id = cls._create_cart(customer_id)
 
-            print("Checking product visibility...")
-            if not cls._is_web_enabled(product_sku):
-                raise Exception(f"Product {product_sku} is not web-enabled")
+            for item in items:
+                sku = item.get("sku")
+                qty = item.get("quantity", 1)
 
-            print("Adding product to cart...")
-            cls._add_product_to_cart(cart_id, product_sku, quantity)
+                if not cls._is_web_enabled(sku):
+                    raise Exception(f"Product {sku} is not web-enabled")
+
+                print(f"Adding product {sku} to cart...")
+                cls._add_product_to_cart(cart_id, sku, qty)
 
             print("Setting shipping information...")
             cls._set_shipping_information(cart_id, shipping_address, billing_address)
 
             print("Placing order...")
-            order_id = cls._place_order(cart_id)
+            order_id = cls._place_order(cart_id, payment_method)
 
             return {
                 'success': True,
@@ -756,7 +822,7 @@ class Order(MagentoAPIBase):
         }
         response = requests.post(url, headers=cls._get_headers(), json=payload)
         if response.status_code != 200:
-            raise Exception(f"Failed to add product: {response.status_code} - {response.text}")
+            raise Exception(f"Failed to add product {sku}: {response.status_code} - {response.text}")
 
     @classmethod
     def _format_address(cls, address):
@@ -830,7 +896,7 @@ class Order(MagentoAPIBase):
             raise Exception(f"Failed to cancel order: {response.status_code} - {response.text}")
 
     @classmethod
-    def update_order(cls, order_id, customer_id, product_sku, quantity=1):
+    def update_order(cls, order_id, payload):
         try:
             order_data = cls.get_order_by_id(order_id)
             state = order_data.get("state")
@@ -843,7 +909,7 @@ class Order(MagentoAPIBase):
             if not cancel_result.get("success", True):
                 raise Exception(f"Failed to cancel order: {cancel_result.get('message')}")
 
-            return cls.create(customer_id, product_sku, quantity)
+            return cls.create(payload)
 
         except Exception as e:
             return {
