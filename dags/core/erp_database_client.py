@@ -246,4 +246,4 @@ class ERPDatabaseClient:
     CustomerSubFamily = CustomerSubFamily
     ThirdReference = ThirdReference
     Order = Order
-    OrderLine = OrderLine
+    SaleDocumentLine = SaleDocumentLine
