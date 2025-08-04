@@ -4,7 +4,10 @@ import boto3
 from dotenv import load_dotenv
 from botocore.exceptions import NoCredentialsError, ClientError
 
-class S3Client:
+
+class _BaseUploader:
+    """Base uploader with common logic for all S3 prefixed clients like Order, Invoice, Quote."""
+    prefix = ""
 
     @staticmethod
     def _get_s3_config():
@@ -17,10 +20,10 @@ class S3Client:
             "region": os.getenv("S3_REGION")
         }
 
-    @staticmethod
-    def _connect():
-        """Create a new boto3 S3 client."""
-        config = S3Client._get_s3_config()
+    @classmethod
+    def _connect(cls):
+        """Create an S3 client using boto3."""
+        config = cls._get_s3_config()
         return boto3.client(
             's3',
             aws_access_key_id=config["access_key"],
@@ -28,15 +31,18 @@ class S3Client:
             region_name=config["region"]
         )
 
-    @staticmethod
-    def upload_pdf(file_bytes, filename = None):
-        """Upload a PDF file to S3 and return its public URL."""
-        config = S3Client._get_s3_config()
-        S3Client._connect()
-        s3_key = f"{filename or uuid.uuid4()}.pdf"
+    @classmethod
+    def upload(cls, file_bytes, filename=None):
+        """
+        Upload a PDF to S3 with prefix-based key (e.g., Order/filename.pdf).
+        Returns the public URL of the uploaded file.
+        """
+        config = cls._get_s3_config()
+        s3 = cls._connect()
+        s3_key = f"{cls.prefix}/{filename or uuid.uuid4()}.pdf"
 
         try:
-            S3Client.put_object(
+            s3.put_object(
                 Bucket=config["bucket"],
                 Key=s3_key,
                 Body=file_bytes,
@@ -45,14 +51,17 @@ class S3Client:
         except (NoCredentialsError, ClientError) as e:
             raise RuntimeError(f"S3 upload failed: {e}")
 
-        return f"https://{config['bucket']}.S3Client.{config['region']}.amazonaws.com/{s3_key}"
-    
-    @staticmethod
-    def is_uploaded(name):
-        """Check if a file with the given name exists in S3."""
-        config = S3Client._get_s3_config()
-        s3 = S3Client._connect()
-        s3_key = f"{name}.pdf"
+        return f"https://{config['bucket']}.s3.{config['region']}.amazonaws.com/{s3_key}"
+
+    @classmethod
+    def is_uploaded(cls, name):
+        """
+        Check if a file with the given name exists in S3 under the appropriate prefix.
+        Returns True if exists, False otherwise.
+        """
+        config = cls._get_s3_config()
+        s3 = cls._connect()
+        s3_key = f"{cls.prefix}/{name}.pdf"
 
         try:
             s3.head_object(Bucket=config["bucket"], Key=s3_key)
@@ -61,3 +70,19 @@ class S3Client:
             if e.response["Error"]["Code"] == "404":
                 return False
             raise RuntimeError(f"Error checking S3 object: {e}")
+
+
+class Order(_BaseUploader):
+    prefix = "Order"
+
+class Invoice(_BaseUploader):
+    prefix = "Invoice"
+
+class Quote(_BaseUploader):
+    prefix = "Quote"
+
+
+class S3Client:
+    Order = Order
+    Invoice = Invoice
+    Quote = Quote
