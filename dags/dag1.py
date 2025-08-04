@@ -36,7 +36,7 @@ default_args = {
 }
 
 with DAG(
-    dag_id='erp_to_magento_sync',
+    dag_id='subfamily_to_magento',
     default_args=default_args,
     description='Sync ERP to Magento',
     schedule='@daily',
@@ -49,18 +49,6 @@ with DAG(
     sync_subfamilies_task = PythonOperator(
         task_id='sync_customersubfamily_to_magento',
         python_callable=sync_customersubfamily_to_magento,
-    )
-    sync_contact_tast = PythonOperator(
-        task_id='sync_contact_to_magento',
-        python_callable=sync_contact_to_magento,
-    )
-    sync_customers_task = PythonOperator(
-        task_id='sync_customer_to_magento',
-        python_callable=sync_customer_to_magento,
-    )
-    sync_third_reference_task = PythonOperator(
-        task_id='sync_third_reference_to_magento',
-        python_callable=sync_third_reference_to_magento,
     )
     store_success_time_task = PythonOperator(
         task_id='store_successful_run_time',
