@@ -4,7 +4,7 @@ from core.smb import SMB
 from utils.dag_run_time import get_last_dag_run_successful_date
 
 from utils.logger import logger
-from core.utils.field_extractors import extract_custom_attribute_value,extract_amcompany_custom_attribute_value,extract_default_billing_address
+from core.core_utils.field_extractors import extract_custom_attribute_value,extract_amcompany_custom_attribute_value,extract_default_billing_address
 
 def generate_customer_entry(record):
     super_user_customer = MagentoAPIClient.Customer.get_by_id(record["super_user_id"])

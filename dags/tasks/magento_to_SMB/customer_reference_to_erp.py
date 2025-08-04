@@ -3,7 +3,7 @@ from core.smb import SMB
 from utils.dag_run_time import get_last_dag_run_successful_date, store_successful_run_time
 from utils.logger import logger
 from datetime import datetime
-from core.utils.field_extractors import extract_custom_attribute_value
+from core.core_utils.field_extractors import extract_custom_attribute_value
 
 def generate_third_reference_entry(record):
     

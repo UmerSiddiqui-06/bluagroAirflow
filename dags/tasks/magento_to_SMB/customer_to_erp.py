@@ -3,7 +3,7 @@ from core.erp_database_client import ERPDatabaseClient
 from core.smb import SMB
 from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
-from core.utils.field_extractors import extract_default_shipping_address, extract_amcompany_custom_attribute_value
+from core.core_utils.field_extractors import extract_default_shipping_address, extract_amcompany_custom_attribute_value
 def generate_contact_entry(record):
 
     company_id_of_customer = extract_amcompany_custom_attribute_value(record["extension_attributes"], "company_id")
