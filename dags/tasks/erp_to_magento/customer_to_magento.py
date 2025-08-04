@@ -36,7 +36,7 @@ def generate_company_payload(record):
         "super_user_id": MagentoAPIClient.Customer.get_by_id_contact_edp(
             ERPDatabaseClient.Contact.get_main_by_customer(record["Id"], "delivery")['Id']
             )['Id'],
-        "customer_ids" = [
+        "customer_ids" : [
             MagentoAPIClient.Customer.get_by_id_contact_edp(contact["Id"])["Id"]
             for contact in ERPDatabaseClient.Contact.get_by_customer(record["Id"])
         ],
