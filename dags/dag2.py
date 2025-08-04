@@ -5,7 +5,8 @@ import os
 from dotenv import load_dotenv
 
 from utils.logger import logger
-from utils.dag_run_time import store_successful_run_time, send_buffered_errors
+from utils.dag_run_time import store_successful_run_time
+from utils.logger import send_buffered_errors
 
 # Load .env variables (for DB, Magento keys, etc.)
 load_dotenv()
