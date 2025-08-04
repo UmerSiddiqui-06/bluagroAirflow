@@ -5,57 +5,47 @@ import os
 from dotenv import load_dotenv
 
 from utils.logger import logger
+from utils.dag_run_time import store_successful_run_time, send_buffered_errors
 
-# Load environment variables
+# Load .env variables (for DB, Magento keys, etc.)
 load_dotenv()
 
-# --- Task Imports ---
-from tasks.magento_to_SMB.customer_group_to_erp import sync_customer_group_to_erp
-from tasks.magento_to_SMB.company_to_erp import sync_company_to_erp
-from tasks.magento_to_SMB.customer_to_erp import sync_customer_to_erp
-from tasks.magento_to_SMB.customer_reference_to_erp import sync_custom_reference_to_erp
-from utils.dag_run_time import store_successful_run_time
-from utils.logger import send_buffered_errors
+# --- Import the actual sync function ---
+from tasks.erp_to_magento.order_to_magento import sync_order_to_magento
+from tasks.erp_to_magento.invoice_to_magento import sync_invoice_to_magento
 
-# --- Airflow DAG Configuration ---
+# --- Airflow Default Arguments ---
 default_args = {
     'owner': 'airflow',
     'depends_on_past': False,
-    'retries': 3,
+    'retries': 2,
     'retry_delay': timedelta(minutes=5),
     'email_on_failure': True,
     'email_on_retry': False,
 }
 
+# --- DAG Definition ---
 with DAG(
-    dag_id='magento_to_erp_sync',
+    dag_id='erp_sales_documents_to_magento',
     default_args=default_args,
-    description='Sync Magento entities to ERP',
+    description='Sync ERP Sales Orders (DocumentType=8) to Magento',
     schedule='@daily',
     start_date=datetime(2025, 7, 18),
     catchup=False,
-    tags=['magento', 'erp'],
     max_active_runs=1,
+    tags=['erp', 'magento', 'sales'],
 ) as dag:
 
-    sync_customer_group_task = PythonOperator(
-        task_id='sync_customer_group_to_erp',
-        python_callable=sync_customer_group_to_erp,
+    sync_order_task = PythonOperator(
+        task_id='sync_order_to_magento',
+        python_callable=sync_order_to_magento,
+        provide_context=True,
     )
 
-    sync_company_task = PythonOperator(
-        task_id='sync_company_to_erp',
-        python_callable=sync_company_to_erp,
-    )
-
-    sync_customer_task = PythonOperator(
-        task_id='sync_customer_to_erp',
-        python_callable=sync_customer_to_erp,
-    )
-
-    sync_custom_reference_task = PythonOperator(
-        task_id='sync_custom_reference_to_erp',
-        python_callable=sync_custom_reference_to_erp,
+    sync_invoice_task = PythonOperator(
+        task_id='sync_invoice_to_magento',
+        python_callable=sync_invoice_to_magento,
+        provide_context=True,
     )
 
     store_success_time_task = PythonOperator(
@@ -71,4 +61,4 @@ with DAG(
     )
 
     # Set task dependencies
-    sync_customer_group_task >> sync_company_task >> sync_customer_task >> sync_custom_reference_task >> store_success_time_task >> send_buffered_errors_task
+    sync_order_task >> sync_invoice_task >> syncstore_success_time_task >> send_buffered_errors_task

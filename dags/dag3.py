@@ -1,57 +1,57 @@
 from airflow import DAG
 from airflow.operators.python import PythonOperator
 from datetime import datetime, timedelta
-import os
 from dotenv import load_dotenv
 
-from utils.logger import logger
-from utils.dag_run_time import store_successful_run_time, send_buffered_errors
-
-# Load .env variables (for DB, Magento keys, etc.)
+# Load environment variables
 load_dotenv()
 
-# --- Import the actual sync function ---
-from tasks.erp_to_magento.sales_document_to_magento import sync_sales_documents_to_magento
+# Task imports
+from tasks.erp_to_magento.invoice_pdf_to_magento import sync_invoice_to_magento
+from tasks.erp_to_magento.delivery_pdf_to_magento import sync_delivery_to_magento
+from tasks.erp_to_magento.quote_pdf_to_magento import sync_quote_to_magento
+from utils.logger import send_buffered_errors
 
-# --- Airflow Default Arguments ---
 default_args = {
     'owner': 'airflow',
     'depends_on_past': False,
     'retries': 2,
-    'retry_delay': timedelta(minutes=5),
+    'retry_delay': timedelta(minutes=3),
     'email_on_failure': True,
     'email_on_retry': False,
 }
 
-# --- DAG Definition ---
 with DAG(
-    dag_id='erp_sales_documents_to_magento',
+    dag_id='erp_to_magento_pdf_sync',
     default_args=default_args,
-    description='Sync ERP Sales Orders (DocumentType=8) to Magento',
+    description='Sync PDF documents (invoice, delivery, quote) from ERP to Magento',
     schedule='@daily',
-    start_date=datetime(2025, 7, 18),
+    start_date=datetime(2025, 7, 31),
     catchup=False,
+    tags=['erp', 'magento', 'pdf'],
     max_active_runs=1,
-    tags=['erp', 'magento', 'sales'],
 ) as dag:
 
-    sync_sales_docs_task = PythonOperator(
-        task_id='sync_sales_documents_to_magento',
-        python_callable=sync_sales_documents_to_magento,
-        provide_context=True,
+    sync_invoice_task = PythonOperator(
+        task_id='sync_invoice_to_magento',
+        python_callable=sync_invoice_to_magento,
     )
 
-    store_success_time_task = PythonOperator(
-        task_id='store_successful_run_time',
-        python_callable=store_successful_run_time,
-        trigger_rule='all_success',
+    sync_delivery_task = PythonOperator(
+        task_id='sync_delivery_to_magento',
+        python_callable=sync_delivery_to_magento,
     )
 
-    send_buffered_errors_task = PythonOperator(
+    sync_quote_task = PythonOperator(
+        task_id='sync_quote_to_magento',
+        python_callable=sync_quote_to_magento,
+    )
+
+    send_errors_task = PythonOperator(
         task_id='send_buffered_errors',
         python_callable=send_buffered_errors,
         trigger_rule='all_success',
     )
 
-    # Set task dependencies
-    sync_sales_docs_task >> store_success_time_task >> send_buffered_errors_task
+    # Set the task sequence
+    sync_invoice_task >> sync_delivery_task >> sync_quote_task >> send_errors_task
