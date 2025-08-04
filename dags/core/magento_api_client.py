@@ -52,35 +52,30 @@ class Company(MagentoAPIBase):#will update later
         if not id_client_ebp_value:
             raise ValueError("id_client_ebp_value cannot be empty.")
 
-        # Step 1: Fetch all companies (basic data)
         url = f"{cls._get_base_url()}/rest/V1/amcompany/company/all"
-        params = {"searchCriteria[filter_groups]": ""}
+        params = {
+            "searchCriteria[filter_groups]": "",
+            "withExtensions": "true"
+        }
         response = requests.get(url, headers=cls._get_headers(), params=params)
         if response.status_code != 200:
             raise Exception(f"Failed to fetch companies: {response.status_code} - {response.text}")
-        
-        all_companies = response.json().get("items", [])
 
-        # Step 2: Loop through each company and fetch full details with extensions
-        for company in all_companies:
-            company_id = company.get("id")
-            if not company_id:
-                continue
+        companies = response.json().get("items", [])
 
+        for company in companies:
+            ext_attrs = company.get("extension_attributes", {})
+            custom_attr_str = ext_attrs.get("amcompany_custom_attributes", "")
             try:
-                full_company = cls.get_by_id(company_id)
-                ext_attrs = full_company.get("extension_attributes", {})
-                custom_attr_str = ext_attrs.get("amcompany_custom_attributes", "")
-
                 if custom_attr_str:
                     custom_attrs = json.loads(custom_attr_str)
                     if custom_attrs.get("id_client_ebp") == id_client_ebp_value:
-                        return full_company  # Return the full company object
-            except Exception:
+                        return company
+            except (json.JSONDecodeError, TypeError):
                 continue
 
         raise Exception(f"No company found with id_client_ebp = {id_client_ebp_value}")
-    
+
 
     @classmethod
     def _extract_id_client_ebp(cls, payload):
@@ -129,30 +124,25 @@ class Company(MagentoAPIBase):#will update later
 
 
     @classmethod
-    def get_all(cls, time: str = None):#needs update 
-        if time:
-            return None
-
+    def get_all(cls, time: str = None):
         url = f"{cls._get_base_url()}/rest/V1/amcompany/company/all"
-        params = {"searchCriteria[filter_groups]": ""}
+        params = [("withExtensions", "true")]
+
+        if time:
+            params.extend([
+                ("searchCriteria[filterGroups][0][filters][0][field]", "updated_at"),
+                ("searchCriteria[filterGroups][0][filters][0][value]", time),
+                ("searchCriteria[filterGroups][0][filters][0][condition_type]", "gt")
+            ])
+        else:
+            params.append(("searchCriteria[filter_groups]", ""))
 
         response = requests.get(url, headers=cls._get_headers(), params=params)
         if response.status_code != 200:
             raise Exception(f"❌ Failed to fetch company list: {response.status_code} - {response.text}")
-        
-        data = response.json()
-        company_ids = [
-            item.get("company_id")
-            for item in data.get("items", [])
-            if item.get("company_id")
-        ]
-        
-        companies = []
-        for company_id in company_ids:
-            company_data = cls.get_by_id(company_id)
-            companies.append(company_data)
-        
-        return companies
+
+        return response.json().get("items", [])
+
 
 
 
