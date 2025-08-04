@@ -11,7 +11,7 @@ load_dotenv()
 
 # --- App Code Imports ---
 from core.core_utils.infer_gender import infer_gender
-from core.database_helper import DatabaseHelper
+from core.erp_database_client import ERPDatabaseClient
 from core.magento_api_client import MagentoAPIClient
 
 # --- Task Imports ---
