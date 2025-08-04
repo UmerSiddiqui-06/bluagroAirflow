@@ -42,10 +42,6 @@ with DAG(
         python_callable=sync_delivery_to_magento,
     )
 
-    sync_quote_task = PythonOperator(
-        task_id='sync_quote_to_magento',
-        python_callable=sync_quote_to_magento,
-    )
 
     send_errors_task = PythonOperator(
         task_id='send_buffered_errors',
@@ -54,4 +50,4 @@ with DAG(
     )
 
     # Set the task sequence
-    sync_invoice_task >> sync_delivery_task >> sync_quote_task >> send_errors_task
+    sync_invoice_task >> sync_delivery_task >> send_errors_task

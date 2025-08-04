@@ -3,10 +3,6 @@ from utils.logger import logger
 from utils.s3_client import S3
 from core.magento_api_client import MagentoAPIClient
 
-def extract_document_id_from_filename(name):
-    # Assumes filename format: CL00730-DV46438.pdf or similar
-    return name.split("-")[1] if "-" in name else None
-
 def sync_invoice_pdf_to_magento(**kwargs):
     try:
         logger.info("Fetching list of invoice PDF names...")
@@ -35,15 +31,16 @@ def sync_invoice_pdf_to_magento(**kwargs):
 
                 logger.info(f"Uploading {name} to S3Client...")
                 url = S3Client.Invoice.upload_pdf(name, content)
-                logger.info(f"✅ Uploaded to S3: {url}")
+                logger.info(f"✅ Uploaded to S3: {url}")            
+                 
 
-                document_id = extract_document_id_from_filename(name)
-                if not document_id:
-                    raise ValueError(f"Invalid filename format, can't extract document_id from: {name}")
+                SaleDocumentNumberForOrder = MagentoAPIClient.Invoice.extract_name_components(name)['SaleDocumentNumberForOrder']
+                if not SaleDocumentNumberForOrder:
+                    raise ValueError(f"Invalid filename format, can't extract SaleDocumentNumberForOrder from: {name}")
 
-                order_id = MagentoAPIClient.Order.get_by_id_document_edp(document_id)['Id']
+                order_id = MagentoAPIClient.Order.get_by_ext_order_id(SaleDocumentNumberForOrder)['Id']
                 if not order_id:
-                    raise ValueError(f"Magento order not found for document_id: {document_id}")
+                    raise ValueError(f"Magento order not found for SaleDocumentNumberForOrder: {SaleDocumentNumberForOrder}")
 
                 MagentoAPIClient.Invoice.upload_pdf(order_id, url)
                 logger.info(f"✅ Invoice uploaded to Magento for order_id {order_id}")
