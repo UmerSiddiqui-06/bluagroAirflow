@@ -1,4 +1,4 @@
-from smb import SMB
+from core.smb import SMB
 from utils.logger import logger
 from utils.s3_client import S3
 from core.magento_api_client import MagentoAPIClient
