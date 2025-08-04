@@ -742,13 +742,14 @@ class Order(MagentoAPIBase):
     def create(cls, payload):
         try:
             customer_id = payload.get("customer_id")
-            payment_method = payload.get("payment_method", "checkmo")
+            payment_method = payload.get("payment_method") or "checkmo"  
+            shipping_method_code = payload.get("shipping_method_code") or "classic"  
+            shipping_carrier_code = payload.get("shipping_carrier_code") or "dpd"     
             items = payload.get("items", [])
 
             if not customer_id or not items:
                 raise ValueError("Payload must include customer_id and at least one item.")
 
-            print(f"Getting customer {customer_id} information")
             customer_data = Customer.get_by_id(customer_id)
 
             shipping_address = cls._find_default_address(customer_data, 'default_shipping')
@@ -757,7 +758,6 @@ class Order(MagentoAPIBase):
             if not shipping_address or not billing_address:
                 raise Exception("Missing default shipping or billing address")
 
-            print("Creating cart...")
             cart_id = cls._create_cart(customer_id)
 
             for item in items:
@@ -767,13 +767,10 @@ class Order(MagentoAPIBase):
                 if not cls._is_web_enabled(sku):
                     raise Exception(f"Product {sku} is not web-enabled")
 
-                print(f"Adding product {sku} to cart...")
                 cls._add_product_to_cart(cart_id, sku, qty)
 
-            print("Setting shipping information...")
-            cls._set_shipping_information(cart_id, shipping_address, billing_address)
+            cls._set_shipping_information(cart_id, shipping_address, billing_address, shipping_method_code, shipping_carrier_code) 
 
-            print("Placing order...")
             order_id = cls._place_order(cart_id, payment_method)
 
             return {
@@ -846,14 +843,14 @@ class Order(MagentoAPIBase):
         }
 
     @classmethod
-    def _set_shipping_information(cls, cart_id, shipping_address, billing_address):
+    def _set_shipping_information(cls, cart_id, shipping_address, billing_address, shipping_method_code="classic", shipping_carrier_code="dpd"):
         url = f"{cls._get_base_url()}/rest/V1/carts/{cart_id}/shipping-information"
         payload = {
             "addressInformation": {
                 "shipping_address": cls._format_address(shipping_address),
                 "billing_address": cls._format_address(billing_address),
-                "shipping_method_code": "classic",
-                "shipping_carrier_code": "dpd"
+                "shipping_method_code": shipping_method_code,
+                "shipping_carrier_code": shipping_carrier_code
             }
         }
         response = requests.post(url, headers=cls._get_headers(), json=payload)
