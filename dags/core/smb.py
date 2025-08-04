@@ -550,7 +550,7 @@ class Quote(PdfReader):
             raise ValueError(f"Invalid quote filename format: '{name}'")
         return {
             "CustomerId": customer_id,
-            "DocumentNumber": document_number,
+            "SaleDocumentNumberForQuote": document_number,
             "fileformat": ext.lstrip(".")
         }
 
