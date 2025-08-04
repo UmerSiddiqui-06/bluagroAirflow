@@ -24,14 +24,14 @@ def generate_company_payload(record):
         "postcode": record["MainInvoicingAddress_ZipCode"],
         "city": record["MainInvoicingAddress_City"],
         "region":{
-            "region": record["MainInvoicingAddress_State"]  #TODO: test wheather this works or not
-        }
+            "region": record["MainInvoicingAddress_State"],  #TODO: test wheather this works or not
+        },
         "country_id": record["MainInvoicingAddress_CountryIsoCode"],
         "extension_attributes": {
             "amcompany_custom_attributes": {
-                "_1747233074347_347": record["SIREN"]
-                "id_customer_edp": record["Id"]
-            }
+                "_1747233074347_347": record["SIREN"],
+                "id_customer_edp": record["Id"],
+            },
         },
         "super_user_id": MagentoAPIClient.Customer.get_by_id_contact_edp(
             ERPDatabaseClient.Contact.get_main_by_customer(record["Id"], "delivery")['Id']
