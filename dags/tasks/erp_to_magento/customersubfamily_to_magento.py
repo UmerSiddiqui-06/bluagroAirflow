@@ -5,7 +5,7 @@ from utils.logger import logger
 
 def generate_customer_group_payload(record):
     return {
-        "code": record["Caption"],
+        "code": str(record['Id'])+'-'+record["Caption"],
         "tax_class_id": 3  # Typically 3 for customer groups (verify for your Magento)
     }
 

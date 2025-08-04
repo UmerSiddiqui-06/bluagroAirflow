@@ -178,14 +178,14 @@ class SMB:
 
         # Try to find existing record in CSV
         existing_erp_record = None
-        matched_rows = csv_df[csv_df["caption"] == entry["caption"]]
+        matched_rows = csv_df[csv_df["Id"] == entry["Id"]]
 
         if not matched_rows.empty:
             # Use the record from CSV if found
             existing_erp_record = matched_rows.iloc[0].to_dict()
         else:
             # If not found in CSV, fall back to ERP ERPDatabaseClient
-            existing_erp_record = ERPDatabaseClient.CustomerSubFamily.get_by_caption(entry["caption"])
+            existing_erp_record = ERPDatabaseClient.CustomerSubFamily.get_by_caption(entry["Id"])
 
         if not existing_erp_record:
             # If entry is new, create a fresh record
@@ -213,7 +213,7 @@ class SMB:
             }
 
         # Remove existing record with same caption
-        csv_df = csv_df[csv_df["caption"] != synced_record["caption"]]
+        csv_df = csv_df[csv_df["Id"] != synced_record["Id"]]
 
         # Append the new/updated record
         csv_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
