@@ -181,18 +181,12 @@ class ThirdReference(ERPDatabaseBase):
             raise ValueError(f"ThirdReference not found for Reference: {reference} and ThirdId: {third_id}")
         return rows[0]
 
-# ---------- SaleDocumentLine ----------
+
+# ---------- Order ----------
 class Order(ERPDatabaseBase):
     @classmethod
-    def get_by_id(cls, id):
-        query = "SELECT * FROM SaleDocumentLine WHERE DocumentType = 8 AND Id = ?"
-        rows = cls.execute_query(query, (id,))
-        if not rows:
-            raise ValueError(f"Order not found for ID: {id}")
-        return rows[0]
-    @classmethod
     def get_by_document_number(cls, document_number):
-        query = "SELECT * FROM SaleDocument WHERE DocumentNumber = ?"
+        query = "SELECT * FROM SaleDocument WHERE DocumentType = 8 AND DocumentNumber = ?"
         rows = cls.execute_query(query, (document_number,))
         if not rows:
             raise ValueError(f"Order not found for DocumentNumber: {document_number}")
@@ -205,6 +199,36 @@ class Order(ERPDatabaseBase):
             return cls.execute_query(query, (since_datetime,))
         return cls.execute_query(query)
 
+# ---------- Invoice ----------
+class Invoice(ERPDatabaseBase):
+    @classmethod
+    def get_all(cls, since_datetime=None):
+        query = "SELECT * FROM SaleDocument WHERE DocumentType = 2"
+        if since_datetime:
+            query += " AND sysModifiedDate > ?"
+            return cls.execute_query(query, (since_datetime,))
+        return cls.execute_query(query)
+
+# ---------- Quote ----------
+class Quote(ERPDatabaseBase):
+    @classmethod
+    def get_all(cls, since_datetime=None):
+        query = "SELECT * FROM SaleDocument WHERE DocumentType = 1"
+        if since_datetime:
+            query += " AND sysModifiedDate > ?"
+            return cls.execute_query(query, (since_datetime,))
+        return cls.execute_query(query)
+
+# ---------- Credit Note ----------
+class CreditNote(ERPDatabaseBase):
+    @classmethod
+    def get_all(cls, since_datetime=None):
+        query = "SELECT * FROM SaleDocument WHERE DocumentType = 3"
+        if since_datetime:
+            query += " AND sysModifiedDate > ?"
+            return cls.execute_query(query, (since_datetime,))
+        return cls.execute_query(query)
+# ---------- SaleDocumentLine ----------
 class SaleDocumentLine(ERPDatabaseBase):
     @classmethod
     def get_by_document(cls, document_id):
