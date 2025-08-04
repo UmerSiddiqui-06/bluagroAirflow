@@ -62,4 +62,4 @@ with DAG(
     )
 
     # Set task dependencies
-    sync_order_task >> sync_invoice_task >> syncstore_success_time_task >> send_buffered_errors_task
+    sync_order_task >> sync_invoice_task >> store_success_time_task >> send_buffered_errors_task
