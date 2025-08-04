@@ -62,6 +62,6 @@ with DAG(
     )
 
     # Set the task dependencies
-    sync_subfamilies_task >> sync_contact_tast >> sync_customers_task >> sync_third_reference_task >> store_success_time_task >> send_buffered_errors_task
+    sync_subfamilies_task >> store_success_time_task >> send_buffered_errors_task
 
 
