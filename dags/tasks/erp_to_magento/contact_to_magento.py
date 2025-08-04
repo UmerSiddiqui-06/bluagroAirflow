@@ -119,7 +119,7 @@ def sync_contact_to_magento(**kwargs):
             logger.info(f"Found {len(rows)} contacts to process")
             for record in rows:
                 try:
-                    if record["IsWebContact"] == 0 and record["IsDeliveryContact"] == 0:
+                    if record["IsWebContact"] == 0 and record["IsMainDelivery"] == 0:
                         logger.info(f"Skipping contact {record['Id']} as its syncing is disabled")
                         continue
                     
