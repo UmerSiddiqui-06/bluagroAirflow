@@ -2,12 +2,12 @@ import pandas as pd
 import os
 from io import BytesIO
 import ntpath
-from smb.SMBConnection import SMBConnection
+from SMBClient.SMBConnection import SMBConnection
 from core.erp_database_client import ERPDatabaseClient
 from dotenv import load_dotenv
 load_dotenv()
 
-class SMB:     
+class SMBClient:     
     CUSTOMERSUBFAMILY_KEYS = [
         'caption'
     ]
@@ -97,7 +97,7 @@ class SMB:
     @staticmethod
     def _connect():
         """Establish SMB connection"""
-        config = SMB._get_smb_config()
+        config = SMBClient._get_smb_config()
         conn = SMBConnection(
             username=config['username'],
             password=config['password'],
@@ -113,7 +113,7 @@ class SMB:
     @staticmethod
     def _get_remote_path(filename):
         """Build remote file path relative to share root"""
-        config = SMB._get_smb_config()
+        config = SMBClient._get_smb_config()
         path = config['path'].strip('/\\')
         return f"{path}/{filename}" if path else filename
 
@@ -121,12 +121,12 @@ class SMB:
     def create_csv(typeofcsv=None):
         """Create an empty CSV file on SMB share"""
         try:
-            conn = SMB._connect()
-            filename = SMB._get_smb_filepath(typeofcsv)
-            remote_path = SMB._get_remote_path(filename)
+            conn = SMBClient._connect()
+            filename = SMBClient._get_smb_filepath(typeofcsv)
+            remote_path = SMBClient._get_remote_path(filename)
 
             empty_file = BytesIO(b'')  # Empty CSV
-            conn.storeFile(SMB._get_smb_config()['share'], remote_path, empty_file)
+            conn.storeFile(SMBClient._get_smb_config()['share'], remote_path, empty_file)
 
         except Exception as e:
             raise RuntimeError(f"Failed to create CSV on SMB: {str(e)}")
@@ -135,12 +135,12 @@ class SMB:
     def read_csv(typeofcsv=None):
         """Read CSV file from SMB share into DataFrame"""
         try:
-            conn = SMB._connect()
-            filename = SMB._get_smb_filepath(typeofcsv)
-            remote_path = SMB._get_remote_path(filename)
+            conn = SMBClient._connect()
+            filename = SMBClient._get_smb_filepath(typeofcsv)
+            remote_path = SMBClient._get_remote_path(filename)
 
             buffer = BytesIO()
-            conn.retrieveFile(SMB._get_smb_config()['share'], remote_path, buffer)
+            conn.retrieveFile(SMBClient._get_smb_config()['share'], remote_path, buffer)
             buffer.seek(0)
 
             return pd.read_csv(buffer)
@@ -152,15 +152,15 @@ class SMB:
     def store_csv(df, typeofcsv=None):
         """Store DataFrame to CSV file on SMB share"""
         try:
-            conn = SMB._connect()
-            filename = SMB._get_smb_filepath(typeofcsv)
-            remote_path = SMB._get_remote_path(filename)
+            conn = SMBClient._connect()
+            filename = SMBClient._get_smb_filepath(typeofcsv)
+            remote_path = SMBClient._get_remote_path(filename)
 
             buffer = BytesIO()
             df.to_csv(buffer, index=False)
             buffer.seek(0)
 
-            conn.storeFile(SMB._get_smb_config()['share'], remote_path, buffer)
+            conn.storeFile(SMBClient._get_smb_config()['share'], remote_path, buffer)
 
         except Exception as e:
             raise RuntimeError(f"Failed to store CSV to SMB: {str(e)}")
@@ -170,10 +170,10 @@ class SMB:
     def sync_customersubfamily(entry):
         try:
             # Try to read existing CSV
-            csv_df = SMB.read_csv("customersubfamily")
+            csv_df = SMBClient.read_csv("customersubfamily")
         except FileNotFoundError:
             # Create CSV if not exists
-            SMB.create_csv("customersubfamily")
+            SMBClient.create_csv("customersubfamily")
             csv_df = pd.DataFrame()
 
         # Try to find existing record in CSV
@@ -190,13 +190,13 @@ class SMB:
         if not existing_erp_record:
             # If entry is new, create a fresh record
             synced_record = {
-                key: entry.get(key, None) for key in SMB.CUSTOMERSUBFAMILY_KEYS
+                key: entry.get(key, None) for key in SMBClient.CUSTOMERSUBFAMILY_KEYS
             }
         else:
             is_modified = False
 
             for field in entry:
-                if field not in SMB.CUSTOMERSUBFAMILY_KEYS:
+                if field not in SMBClient.CUSTOMERSUBFAMILY_KEYS:
                     continue
 
                 if existing_erp_record.get(field) != entry[field]:
@@ -209,7 +209,7 @@ class SMB:
             # Build updated record
             synced_record = {
                 key: existing_erp_record.get(key, None)
-                for key in SMB.CUSTOMERSUBFAMILY_KEYS
+                for key in SMBClient.CUSTOMERSUBFAMILY_KEYS
             }
 
         # Remove existing record with same caption
@@ -219,7 +219,7 @@ class SMB:
         csv_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
 
         # Save updated CSV
-        SMB.store_csv(csv_df, "customersubfamily")
+        SMBClient.store_csv(csv_df, "customersubfamily")
 
 
     # -------- Customer Methods --------
@@ -227,10 +227,10 @@ class SMB:
     def sync_customer(entry):
         try:
             # Load the existing CSV file
-            csv_df = SMB.read_csv("customer")
+            csv_df = SMBClient.read_csv("customer")
         except FileNotFoundError:
             # Create empty CSV if not found
-            SMB.create_csv("customer")
+            SMBClient.create_csv("customer")
             csv_df = pd.DataFrame()
 
         # Try to fetch an existing ERP entry by ID
@@ -244,13 +244,13 @@ class SMB:
         if not existing_erp_record:
             # If entry is new, prepare a new row with default fields
             synced_record = {
-                key: entry.get(key, None) for key in SMB.CUSTOMER_KEYS
+                key: entry.get(key, None) for key in SMBClient.CUSTOMER_KEYS
             }
         else:
             is_modified = False
             # Only update fields that exist in the entry and are expected
             for field in entry:
-                if field not in SMB.CUSTOMER_KEYS:
+                if field not in SMBClient.CUSTOMER_KEYS:
                     continue
                 if existing_erp_record.get(field) != entry[field]:
                     existing_erp_record[field] = entry[field]
@@ -260,7 +260,7 @@ class SMB:
             # Build final record to write to CSV
             synced_record = {
                 key: existing_erp_record.get(key, None)
-                for key in SMB.CUSTOMER_KEYS
+                for key in SMBClient.CUSTOMER_KEYS
             }
 
         # Remove any existing record with the same SIREN
@@ -270,7 +270,7 @@ class SMB:
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
 
         # Save updated data back to CSV
-        SMB.store_csv(updated_df, "customer")
+        SMBClient.store_csv(updated_df, "customer")
 
 
     # -------- DeliveryContact Methods --------
@@ -278,10 +278,10 @@ class SMB:
     def sync_contact(entry):
         try:
             # Load the existing CSV file
-            csv_df = SMB.read_csv("contact")
+            csv_df = SMBClient.read_csv("contact")
         except FileNotFoundError:
             # Create empty CSV if not found
-            SMB.create_csv("contact")
+            SMBClient.create_csv("contact")
             csv_df = pd.DataFrame()
 
         # Try to fetch an existing ERP entry by Id from CSV first
@@ -295,13 +295,13 @@ class SMB:
         if not existing_erp_record:
             # If entry is new, prepare a new row with default fields
             synced_record = {
-                key: entry.get(key, None) for key in SMB.CONTACT_KEYS
+                key: entry.get(key, None) for key in SMBClient.CONTACT_KEYS
             }
         else:
             is_modified = False
             # Only update fields that exist in the entry and are expected
             for field in entry:
-                if field not in SMB.CONTACT_KEYS:
+                if field not in SMBClient.CONTACT_KEYS:
                     continue
                 if existing_erp_record.get(field) != entry[field]:
                     existing_erp_record[field] = entry[field]
@@ -311,7 +311,7 @@ class SMB:
             # Build final record to write to CSV
             synced_record = {
                 key: existing_erp_record.get(key, None)
-                for key in SMB.CONTACT_KEYS
+                for key in SMBClient.CONTACT_KEYS
             }
 
         # Remove any existing record with the same Id
@@ -321,17 +321,17 @@ class SMB:
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
 
         # Save updated data back to CSV
-        SMB.store_csv(updated_df, "contact")
+        SMBClient.store_csv(updated_df, "contact")
 
     # -------- ThirdReference Methods --------
     @staticmethod
     def sync_third_reference(entry):
         # Load the existing CSV file
         try:
-            csv_df = SMB.read_csv("thirdreference")
+            csv_df = SMBClient.read_csv("thirdreference")
         except FileNotFoundError:
             # Create empty CSV if not found
-            SMB.create_csv("thirdreference")
+            SMBClient.create_csv("thirdreference")
             csv_df = pd.DataFrame()
 
         # Try to fetch an existing record in the CSV by Reference + ThirdId
@@ -352,14 +352,14 @@ class SMB:
             if not existing_erp_record:
                 # If entry is new, prepare a new row with default fields
                 synced_record = {
-                    key: entry.get(key, None) for key in SMB.THIRD_REFERENCE_KEYS
+                    key: entry.get(key, None) for key in SMBClient.THIRD_REFERENCE_KEYS
                 }
             else:
                 is_modified = False
 
                 # Only update fields that exist in the entry and are expected
                 for field in entry:
-                    if field not in SMB.THIRD_REFERENCE_KEYS:
+                    if field not in SMBClient.THIRD_REFERENCE_KEYS:
                         continue
 
                     if existing_erp_record.get(field) != entry[field]:
@@ -372,7 +372,7 @@ class SMB:
                 # Build final record to write to CSV
                 synced_record = {
                     key: existing_erp_record.get(key, None)
-                    for key in SMB.THIRD_REFERENCE_KEYS
+                    for key in SMBClient.THIRD_REFERENCE_KEYS
                 }
 
             # Remove any existing record with the same Reference and ThirdId
@@ -385,14 +385,14 @@ class SMB:
             updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
 
             # Save updated data back to CSV
-            SMB.store_csv(updated_df, "thirdreference")
+            SMBClient.store_csv(updated_df, "thirdreference")
             return
 
         # If CSV match found, use it instead of ERP
         is_modified = False
 
         for field in entry:
-            if field not in SMB.THIRD_REFERENCE_KEYS:
+            if field not in SMBClient.THIRD_REFERENCE_KEYS:
                 continue
 
             if existing_record.get(field) != entry[field]:
@@ -405,7 +405,7 @@ class SMB:
         # Build final record from updated existing record
         synced_record = {
             key: existing_record.get(key, None)
-            for key in SMB.THIRD_REFERENCE_KEYS
+            for key in SMBClient.THIRD_REFERENCE_KEYS
         }
 
         # Remove any existing record with the same Reference and ThirdId
@@ -418,7 +418,7 @@ class SMB:
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
 
         # Save updated data back to CSV
-        SMB.store_csv(updated_df, "thirdreference")
+        SMBClient.store_csv(updated_df, "thirdreference")
 
 
     Invoice = Invoice
@@ -483,7 +483,7 @@ class PdfReader:
 
     @staticmethod
     def _read_pdf(config, filename):
-        remote_path = SMB._get_pdf_remote_path(config, filename)
+        remote_path = SMBClient._get_pdf_remote_path(config, filename)
 
         conn = SMBConnection(
             username=config['username'],

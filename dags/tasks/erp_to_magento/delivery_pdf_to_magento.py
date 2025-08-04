@@ -6,7 +6,7 @@ from core.magento_api_client import MagentoAPIClient
 def sync_delivery_pdf_to_magento(**kwargs):
     try:
         logger.info("Fetching list of delivery PDF names...")
-        delivery_names = SMB.Delivery.get_all()
+        delivery_names = SMBClient.Delivery.get_all()
 
         if not delivery_names:
             logger.warning("No delivery PDFs found.")
@@ -27,7 +27,7 @@ def sync_delivery_pdf_to_magento(**kwargs):
                     continue
 
                 logger.info(f"Fetching content for {name}")
-                content = SMB.Delivery.get_by_name(name)
+                content = SMBClient.Delivery.get_by_name(name)
 
                 logger.info(f"Uploading {name} to S3Client...")
                 url = S3Client.Delivery.upload_pdf(name, content)

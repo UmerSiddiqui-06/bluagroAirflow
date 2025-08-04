@@ -22,7 +22,7 @@
 2. Fetch all Magento Customer Groups updated since the last run.
 3. For each Customer Group:
    - Transform the record using `generate_customer_subfamily_entry(record)`
-   - Call `SMB.sync_customer_group()` with the transformed payload.
+   - Call `SMBClient.sync_customer_group()` with the transformed payload.
 
 #### Important Notes
 - Only the `code` field of Magento Customer Group is mapped.

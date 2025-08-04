@@ -26,7 +26,7 @@
 2. Fetch all Magento Companies updated since the last run.
 3. For each Company:
    - Transform the company record to ERP-compatible structure via `generate_customer_entry(record)`
-   - Call `SMB.sync_customer()` with the transformed payload.
+   - Call `SMBClient.sync_customer()` with the transformed payload.
 
 #### Important Notes
 - Only fields present in Magento `Company` and mapped explicitly in code are synced.

@@ -133,10 +133,10 @@ Generated via: `generate_invoicing_address_entry(record)`
      - `generate_delivery_address_entry`
      - `generate_invoicing_address_entry`
    - Sync to ERP via:
-     - `SMB.sync_customer(payload)`
-     - `SMB.sync_delivery_address(payload)`
-     - `SMB.sync_invoicing_address(payload)`
-     - `SMB.sync_delivery_contact(payload)`
-     - `SMB.sync_invoicing_contact(payload)`
+     - `SMBClient.sync_customer(payload)`
+     - `SMBClient.sync_delivery_address(payload)`
+     - `SMBClient.sync_invoicing_address(payload)`
+     - `SMBClient.sync_delivery_contact(payload)`
+     - `SMBClient.sync_invoicing_contact(payload)`
 
 ---

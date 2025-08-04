@@ -67,7 +67,7 @@ def sync_company_to_erp(**kwargs):
         for company in companies:
             try:
                 logger.info(f"Processing company: {company['Id']}")
-                SMB.sync_customer(generate_customer_entry(company))
+                SMBClient.sync_customer(generate_customer_entry(company))
                 success_count += 1
                 logger.info(f"Company {company['Id']} synced to SMB successfully")
             except Exception as e:

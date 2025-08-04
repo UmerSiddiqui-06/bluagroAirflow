@@ -55,7 +55,7 @@ def sync_customer_to_erp(**kwargs):
                 customer_id = customer["id"]
                 logger.info(f"Processing customer ID: {customer_id}")
 
-                SMB.sync_contact(generate_contact_entry(customer))
+                SMBClient.sync_contact(generate_contact_entry(customer))
 
                 logger.info(f"Successfully synced customer {customer_id}")
                 success_count += 1

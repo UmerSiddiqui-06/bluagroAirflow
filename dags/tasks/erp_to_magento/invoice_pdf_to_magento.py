@@ -6,7 +6,7 @@ from core.magento_api_client import MagentoAPIClient
 def sync_invoice_pdf_to_magento(**kwargs):
     try:
         logger.info("Fetching list of invoice PDF names...")
-        invoice_names = SMB.Invoice.get_all()
+        invoice_names = SMBClient.Invoice.get_all()
 
         if not invoice_names:
             logger.warning("No invoice PDFs found.")
@@ -27,7 +27,7 @@ def sync_invoice_pdf_to_magento(**kwargs):
                     continue
 
                 logger.info(f"Fetching content for {name}")
-                content = SMB.Invoice.get_by_name(name)
+                content = SMBClient.Invoice.get_by_name(name)
 
                 logger.info(f"Uploading {name} to S3Client...")
                 url = S3Client.Invoice.upload_pdf(name, content)

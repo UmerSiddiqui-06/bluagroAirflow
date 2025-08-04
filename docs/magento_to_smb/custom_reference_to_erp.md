@@ -33,4 +33,4 @@
    - Use `id_client` to fetch the associated Customer.
    - Extract `id_customer_edp` from the Customer's `custom_attributes`.
    - Build ERP payload via `generate_third_reference_entry(reference)`.
-   - Call `SMB.sync_third_reference()` with the transformed payload.
+   - Call `SMBClient.sync_third_reference()` with the transformed payload.

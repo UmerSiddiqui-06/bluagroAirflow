@@ -37,7 +37,7 @@ def sync_customer_group_to_erp(**kwargs):
         for group in customer_groups:
             try:
                 logger.info(f"Processing customer group: {group['code']}")
-                SMB.sync_customer_group(generate_customer_subfamily_entry(group))
+                SMBClient.sync_customer_group(generate_customer_subfamily_entry(group))
                 logger.info(f"Customer group {group['code']} synced to SMB successfully")
                 success_count += 1
             except Exception as e:
