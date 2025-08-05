@@ -2,7 +2,7 @@ import pandas as pd
 import os
 from io import BytesIO
 import ntpath
-from SMBClient.SMBConnection import SMBConnection
+from smb.SMBConnection import SMBConnection
 from core.erp_database_client import ERPDatabaseClient
 from dotenv import load_dotenv
 load_dotenv()
