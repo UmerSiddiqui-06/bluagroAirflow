@@ -24,7 +24,7 @@ def generate_customer_entry(record):
         ),
         "xx_Seuil_frais_de_port_gratuit_web": extract_custom_attribute_value(
             super_user_customer['custom_attributes'], 'franco_port'
-        )
+        ),
 
         # Main Invoicing Address
         "MainInvoicingAddress_Address1": record["street"][0],
