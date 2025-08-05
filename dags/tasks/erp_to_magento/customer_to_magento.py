@@ -30,7 +30,7 @@ def generate_company_payload(record):
         "extension_attributes": {
             "amcompany_custom_attributes": {
                 "_1747233074347_347": record["SIREN"],
-                "id_client_edp": record["Id"],
+                "_1754292691875_875": record["Id"],
             },
         },
         "super_user_id": MagentoAPIClient.Customer.get_by_id_contact_edp(
