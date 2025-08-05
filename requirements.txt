@@ -1,4 +1,3 @@
-a2wsgi==1.10.10
 aiosqlite==0.21.0
 alembic==1.16.4
 annotated-types==0.7.0
