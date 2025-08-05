@@ -38,13 +38,7 @@ def sync_invoice_to_magento(**kwargs):
                     nomenclature_level = line.get("NomenclatureLevel")
 
                     if line_type in [2, 10, 11, 12] or (line_type == 3 and nomenclature_level == '0'):
-                        item_id = line["ItemId"]
-                        quantity = line["Quantity"]
-                        sku = ERPDatabaseClient.Item.get_sku_by_id(item_id)
-                        if sku:
-                            items.append({"sku": sku, "quantity": quantity})
-                        else:
-                            logger.warning(f"SKU not found for ItemId: {item_id}, skipping line")
+                        items.append({"sku": line["ItemId"], "quantity": line["Quantity"]})
 
                 if not items:
                     logger.warning(f"No valid product SKUs found for Invoice Document ID {document_number}")
