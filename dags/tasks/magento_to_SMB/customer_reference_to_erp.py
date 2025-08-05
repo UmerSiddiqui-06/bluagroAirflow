@@ -1,5 +1,5 @@
 from core.magento_api_client import MagentoAPIClient
-from core.smb import SMB
+from core.smb_client import SMB
 from utils.dag_run_time import get_last_dag_run_successful_date, store_successful_run_time
 from utils.logger import logger
 from datetime import datetime

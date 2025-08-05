@@ -1,6 +1,6 @@
 from core.magento_api_client import MagentoAPIClient
 from core.erp_database_client import ERPDatabaseClient
-from core.smb import SMB
+from core.smb_client import SMB
 from utils.dag_run_time import get_last_dag_run_successful_date
 
 from utils.logger import logger
