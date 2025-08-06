@@ -11,7 +11,7 @@ def generate_company_payload(record):
         "legal_name": record["Name"],
         "company_email": record["MainInvoicingContact_Email"],
         "telephone": record["MainInvoicingContact_Phone"] or record["MainInvoicingContact_CellPhone"],
-        "vat_id": record["IntracommunityVATNumber"],
+        "vat_tax_id": record["IntracommunityVATNumber"],
         "customer_group_id": MagentoAPIClient.CustomerGroup.get_by_name(
             ERPDatabaseClient.CustomerSubFamily.get_by_id(record["SubFamilyId"])["Caption"]
         )["Id"],
@@ -23,9 +23,7 @@ def generate_company_payload(record):
         ],
         "postcode": record["MainInvoicingAddress_ZipCode"],
         "city": record["MainInvoicingAddress_City"],
-        "region":{
-            "region": record["MainInvoicingAddress_State"],  #TODO: test wheather this works or not
-        },
+        "region":record["MainInvoicingAddress_State"],
         "country_id": record["MainInvoicingAddress_CountryIsoCode"],
         "extension_attributes": {
             "amcompany_custom_attributes": {
