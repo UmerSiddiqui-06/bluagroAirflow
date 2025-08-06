@@ -6,7 +6,7 @@ import logging
 from datetime import datetime
 
 def write_file():
-    logging.info("write_file() called at %s", datetime.now())
+    logging.info("write_file() hahah called at %s", datetime.now())
 
     with open("/opt/airflow/dags/my_output.txt", "w") as f:
         f.write(f"Hello from Airflow at {datetime.now()}")
