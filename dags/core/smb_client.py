@@ -50,54 +50,6 @@ class _CustomerSubFamily:
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
         SMB._store_csv(updated_df, cls.CSV_FILE)
 
-class _Customer:
-    """Handles customer data operations"""
-    KEYS = [
-        "Id","MainInvoicingContact_Civility", "MainInvoicingContact_FirstName",
-        "MainInvoicingContact_Name", "MainInvoicingContact_Phone",
-        "MainInvoicingContact_CellPhone", "MainInvoicingContact_Email",
-        "SubFamilyId", "IntracommunityVATNumber", "SettlementModeId",
-        "xx_Seuil_frais_de_port_gratuit_web", "SIREN", "Name"
-    ]
-    CSV_FILE = os.getenv('SMB_CUSTOMER_CSV', 'customer.csv')
-
-    @classmethod
-    def sync(cls, entry):
-        """Synchronizes customer data"""
-        try:
-            csv_df = SMB._read_csv(cls.CSV_FILE)
-        except RuntimeError:
-            SMB._create_csv(cls.CSV_FILE)
-            csv_df = pd.DataFrame()
-
-        # Find existing record
-        existing_record = None
-        matched_rows = csv_df[csv_df["Id"] == entry["Id"]]
-        
-        if not matched_rows.empty:
-            existing_record = matched_rows.iloc[0].to_dict()
-        else:
-            existing_record = ERPDatabaseClient.Customer.get_by_id(entry["Id"])
-
-        # Prepare synced record
-        if not existing_record:
-            synced_record = {key: entry.get(key) for key in cls.KEYS}
-        else:
-            is_modified = any(
-                existing_record.get(field) != entry[field]
-                for field in entry if field in cls.KEYS
-            )
-            
-            if not is_modified:
-                return
-                
-            synced_record = {key: existing_record.get(key) for key in cls.KEYS}
-
-        # Update and store
-        csv_df = csv_df[csv_df["Id"] != synced_record["Id"]]
-        updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
-        SMB._store_csv(updated_df, cls.CSV_FILE)
-
 class _Contact:
     """Handles contact data operations"""
     KEYS = [
