@@ -3,8 +3,9 @@ from airflow.operators.python import PythonOperator
 from datetime import datetime
 
 def write_file():
-    with open("/opt/airflow/dags/my_output.txt", "w") as f:
+    with open("my_output.txt", "w") as f:
         f.write("Hello from Airflow!")
+
 
 with DAG(
     dag_id="write_file_dag",
