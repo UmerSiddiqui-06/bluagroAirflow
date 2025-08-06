@@ -8,7 +8,7 @@ from datetime import datetime
 def write_file():
     logging.info("write_file() called at %s", datetime.now())
 
-    with open("/home/ubuntu/airflow/dags/my_output.txt", "w") as f:
+    with open("/opt/airflow/dags/my_output.txt", "w") as f:
         f.write(f"Hello from Airflow at {datetime.now()}")
 
 
