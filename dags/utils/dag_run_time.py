@@ -1,4 +1,5 @@
 
+import os
 def get_last_dag_run_successful_date(dag_id):
     last_run_file = f"/tmp/last_run_{dag_id}.txt"
     if os.path.exists(last_run_file):
