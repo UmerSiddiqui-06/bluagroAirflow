@@ -23,9 +23,6 @@ from utils.dag_run_time import store_successful_run_time
 from utils.logger import send_buffered_errors
 # --- Setup ---
 
-# make hello.txt file
-with open('hello.txt', 'w') as f:
-    f.write('hello')
 
 # --- Airflow DAG Configuration ---
 default_args = {
