@@ -1,31 +1,57 @@
 import os
 import pyodbc
-
+from time import time
+from utils.logger import logger
 # ---------- Base Database Handler ----------
 class ERPDatabaseBase:
     @classmethod
     def _get_connection(cls):
+        """Establish a connection to SQL Server with improved error handling."""
+        # Get environment variables with fallbacks
         server = os.getenv("DB_SERVER")
-        port = os.getenv("DB_PORT")
+        port = os.getenv("DB_PORT", "1433")  # Default SQL Server port
         database = os.getenv("DB_NAME")
         username = os.getenv("DB_USER")
         password = os.getenv("DB_PASSWORD")
-        driver = "ODBC Driver 17 for SQL Server"
+        driver = os.getenv("DB_DRIVER", "ODBC Driver 17 for SQL Server")
+        timeout = int(os.getenv("DB_TIMEOUT", "30"))  # Default timeout in seconds
 
+        # Validate required parameters
         if not all([server, database, username, password]):
-            raise ValueError("Missing one or more required DB environment variables")
+            missing = [var for var in ["DB_SERVER", "DB_NAME", "DB_USER", "DB_PASSWORD"] 
+                      if not os.getenv(var)]
+            raise ValueError(f"Missing required DB environment variables: {', '.join(missing)}")
 
-        server = f"{server},{port}" if port else server
-
+        # Build connection string
+        server_with_port = f"{server},{port}" if port and port != "1433" else server
         conn_str = (
             f"DRIVER={{{driver}}};"
-            f"SERVER={server};"
+            f"SERVER={server_with_port};"
             f"DATABASE={database};"
             f"UID={username};"
             f"PWD={password};"
+            f"LoginTimeout={timeout};"
             "TrustServerCertificate=yes;"
+            "ApplicationIntent=ReadOnly;"  # If appropriate for your use case
         )
-        return pyodbc.connect(conn_str, timeout=10)
+
+        # Attempt connection with detailed error handling
+        start_time = time()
+        try:
+            logger.info(f"Attempting to connect to {server_with_port}...")
+            connection = pyodbc.connect(conn_str, timeout=timeout)
+            logger.info(f"Successfully connected to {database} in {time()-start_time:.2f}s")
+            return connection
+        except pyodbc.OperationalError as e:
+            error_msg = (f"Connection failed after {time()-start_time:.2f}s. "
+                       f"Server: {server_with_port}, Database: {database}. "
+                       f"Error: {str(e)}")
+            logger.error(error_msg)
+            raise ConnectionError(error_msg) from e
+        except pyodbc.Error as e:
+            error_msg = f"Database error: {str(e)}"
+            logger.error(error_msg)
+            raise ConnectionError(error_msg) from e
 
     @classmethod
     def execute_query(cls, query, params=None):
