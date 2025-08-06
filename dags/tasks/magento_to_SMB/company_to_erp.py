@@ -10,8 +10,6 @@ def generate_customer_entry(record):
     super_user_customer = MagentoAPIClient.Customer.get_by_id(record["super_user_id"])
     super_user_customer_default_billing = extract_default_billing_address(super_user_customer['addresses'])
     customer_group_name = MagentoAPIClient.Customer.get_by_id(record["customer_group_id"])['code']
-    address_lines = record["street"][0].split("\n") if record.get("street") else []
-    address_lines += [""] * (4 - len(address_lines))  # Ensure we have at least 4 elements
     return {
         
         "Id": extract_amcompany_custom_attribute_value(record['extension_attributes'], '_1754292691875_875'),
@@ -27,16 +25,6 @@ def generate_customer_entry(record):
         "xx_Seuil_frais_de_port_gratuit_web": extract_custom_attribute_value(
             super_user_customer['custom_attributes'], 'franco_port'
         ),
-
-        # Main Invoicing Address
-        "MainInvoicingAddress_Address1": address_lines[0],
-        "MainInvoicingAddress_Address2": address_lines[1],
-        "MainInvoicingAddress_Address3": address_lines[2],
-        "MainInvoicingAddress_Address4": address_lines[3],
-        "MainInvoicingAddress_ZipCode": record["postcode"],
-        "MainInvoicingAddress_City": record["city"],
-        "MainInvoicingAddress_State": record["region"],       #TODO: test wheather this works or not
-        "MainInvoicingAddress_CountryIsoCode": record["country_id"],
 
         # Main Invoicing Contact
         "MainInvoicingContact_Civility": super_user_customer_default_billing["prefix"],

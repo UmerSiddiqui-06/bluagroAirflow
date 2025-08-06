@@ -53,11 +53,7 @@ class _CustomerSubFamily:
 class _Customer:
     """Handles customer data operations"""
     KEYS = [
-        "Id", "MainInvoicingAddress_Address1", "MainInvoicingAddress_Address2",
-        "MainInvoicingAddress_Address3", "MainInvoicingAddress_Address4",
-        "MainInvoicingAddress_ZipCode", "MainInvoicingAddress_City",
-        "MainInvoicingAddress_State", "MainInvoicingAddress_CountryIsoCode",
-        "MainInvoicingContact_Civility", "MainInvoicingContact_FirstName",
+        "Id","MainInvoicingContact_Civility", "MainInvoicingContact_FirstName",
         "MainInvoicingContact_Name", "MainInvoicingContact_Phone",
         "MainInvoicingContact_CellPhone", "MainInvoicingContact_Email",
         "SubFamilyId", "IntracommunityVATNumber", "SettlementModeId",
