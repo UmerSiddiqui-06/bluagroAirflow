@@ -2,6 +2,7 @@ from core.magento_api_client import MagentoAPIClient
 from core.erp_database_client import ERPDatabaseClient
 from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
+import json
 
 # --- Payload Generators ---
 
@@ -26,10 +27,10 @@ def generate_company_payload(record):
         "region":record["MainInvoicingAddress_State"],
         "country_id": record["MainInvoicingAddress_CountryIsoCode"],
         "extension_attributes": {
-            "amcompany_custom_attributes": {
+            "amcompany_custom_attributes": json.dumps({
                 "_1747233074347_347": record["SIREN"],
                 "_1754292691875_875": record["Id"],
-            },
+            }),
         },
         "super_user_id": MagentoAPIClient.Customer.get_by_id_contact_edp(
             ERPDatabaseClient.Contact.get_main_by_customer(record["Id"], "delivery")['Id']
