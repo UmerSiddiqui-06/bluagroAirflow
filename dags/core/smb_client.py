@@ -323,7 +323,6 @@ class SMB:
     """
     # Assign the independent classes as class variables
     CustomerSubFamily = _CustomerSubFamily
-    Customer = _Customer
     Contact = _Contact
     ThirdReference = _ThirdReference
     Invoice = _Invoice
