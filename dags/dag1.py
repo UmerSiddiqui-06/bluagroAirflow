@@ -23,7 +23,9 @@ from utils.dag_run_time import store_successful_run_time
 from utils.logger import send_buffered_errors
 # --- Setup ---
 
-
+# make hello.txt file
+with open('hello.txt', 'w') as f:
+    f.write('hello')
 
 # --- Airflow DAG Configuration ---
 default_args = {
@@ -76,4 +78,3 @@ with DAG(
     # Set the task dependencies
     # sync_subfamilies_task >> sync_contact_to_magento_task >> sync_customer_to_magento_task >> sync_third_reference_to_magento_task >> store_success_time_task >> send_buffered_errors_task
     sync_subfamilies_task >> store_success_time_task >> send_buffered_errors_task
-
