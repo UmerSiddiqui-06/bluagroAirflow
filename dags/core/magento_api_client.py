@@ -48,7 +48,7 @@ class Company(MagentoAPIBase):#will update later
             raise Exception(f"Failed to fetch company: {response.status_code} - {response.text}")
 
     @classmethod
-    def get_by_id_client_ebp(cls, id_client_ebp_value):
+    def get_by_id_client_ebp(cls, id_client_ebp_value):#done
         if not id_client_ebp_value:
             raise ValueError("id_client_ebp_value cannot be empty.")
 
@@ -64,24 +64,34 @@ class Company(MagentoAPIBase):#will update later
         companies = response.json().get("items", [])
 
         for company in companies:
-            ext_attrs = company.get("extension_attributes", {})
-            custom_attr_str = ext_attrs.get("amcompany_custom_attributes", "")
-            try:
-                if custom_attr_str:
-                    custom_attrs = json.loads(custom_attr_str)
-                    if custom_attrs.get("id_client_ebp") == id_client_ebp_value:
-                        return company
-            except (json.JSONDecodeError, TypeError):
-                continue
+            extracted_value = cls._extract_id_client_ebp(company)
+            if extracted_value == id_client_ebp_value:
+                return company
 
         raise Exception(f"No company found with id_client_ebp = {id_client_ebp_value}")
 
 
+
+
     @classmethod
-    def _extract_id_client_ebp(cls, payload):
+    def _extract_id_client_ebp(cls, payload, field_name="_1754292691875_875"):#done
         ext_attrs = payload.get("extension_attributes", {})
-        custom_attrs = ext_attrs.get("amcompany_custom_attributes", {})
-        return custom_attrs.get("id_client_ebp")
+        custom_attrs = ext_attrs.get("amcompany_custom_attributes")
+
+        if custom_attrs is None:
+            return None
+
+        if isinstance(custom_attrs, str):
+            try:
+                custom_attrs = json.loads(custom_attrs)
+            except json.JSONDecodeError:
+                return None
+            
+        if not isinstance(custom_attrs, dict):
+            return None
+
+        return custom_attrs.get(field_name)
+
 
 
     @classmethod
