@@ -1,5 +1,5 @@
 # custom_attribute_utils.py
-
+import json
 def extract_custom_attribute_value(custom_attributes, field_name):
     """
     Return the value of the attribute with the given field_name (attribute_code)
@@ -23,23 +23,23 @@ def extract_amcompany_custom_attribute_value(extension_attributes, field_name):
     """
     Return the value of the attribute with the given field_name (attribute_code)
     from extension_attributes containing the "amcompany_custom_attributes".
-
-    Args:
-        extension_attributes: Dictionary containing 'amcompany_custom_attributes'.
-        field_name: The name of the field to find.
-
-    Returns:
-        The value if found, otherwise None.
     """
     if not extension_attributes:
         return None
     amcompany_custom_attributes = extension_attributes.get("amcompany_custom_attributes")
     if amcompany_custom_attributes is None:
         return None
+    # If it's a JSON string, parse it
+    if isinstance(amcompany_custom_attributes, str):
+        try:
+            amcompany_custom_attributes = json.loads(amcompany_custom_attributes)
+        except json.JSONDecodeError:
+            return None
     for attr in amcompany_custom_attributes:
         if attr == field_name:
             return amcompany_custom_attributes[attr]
     return None
+
 
 
 def extract_default_billing_address(addresses):
