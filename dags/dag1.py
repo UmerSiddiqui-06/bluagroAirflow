@@ -72,6 +72,6 @@ with DAG(
         trigger_rule='all_success',
     )
 
-    # Set the task dependencies
+    # Set the task dependenciesssss
     # sync_subfamilies_task >> sync_contact_to_magento_task >> sync_customer_to_magento_task >> sync_third_reference_to_magento_task >> store_success_time_task >> send_buffered_errors_task
     sync_subfamilies_task >> store_success_time_task >> send_buffered_errors_task
