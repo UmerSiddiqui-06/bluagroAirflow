@@ -16,12 +16,14 @@ def generate_company_payload(record):
         "customer_group_id": MagentoAPIClient.CustomerGroup.get_by_name(
             ERPDatabaseClient.CustomerSubFamily.get_by_id(record["SubFamilyId"])["Caption"]
         )["Id"],
-        "street": [
-            record["MainInvoicingAddress_Address1"],
-            record["MainInvoicingAddress_Address2"],
-            record["MainInvoicingAddress_Address3"],
-            record["MainInvoicingAddress_Address4"],
-        ],
+        "street": "\n".join(
+            filter(None, [
+                record["MainInvoicingAddress_Address1"],
+                record["MainInvoicingAddress_Address2"],
+                record["MainInvoicingAddress_Address3"],
+                record["MainInvoicingAddress_Address4"],
+            ])
+        ),
         "postcode": record["MainInvoicingAddress_ZipCode"],
         "city": record["MainInvoicingAddress_City"],
         "region":record["MainInvoicingAddress_State"],
