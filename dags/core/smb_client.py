@@ -15,6 +15,7 @@ class _CustomerSubFamily:
 
     @classmethod
     def sync(cls, entry):
+        return 
         """Synchronizes customer subfamily data"""
         logger.info(f"Starting sync for customer subfamily: {entry['caption']}")
         
