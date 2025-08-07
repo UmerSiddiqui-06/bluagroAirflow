@@ -29,7 +29,7 @@ def sync_customersubfamily_to_magento(**kwargs):
         last_run_date = get_last_dag_run_successful_date(dag_id)
         if last_run_date is None:
             logger.info("No previous successful run found, syncing all customer subfamilies")
-        else
+        else:
             logger.info(f"Last successful run date: {last_run_date} in sync_customersubfamily_to_magento")
 
         # Fetch subfamilies
