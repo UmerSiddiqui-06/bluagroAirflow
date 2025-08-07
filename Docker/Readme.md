@@ -58,7 +58,6 @@ Now open each file and:
 - **Paste content from the GitHub repo** into these local files:
   - `requirements.txt`
   - `.env`
-  - `config/airflow.cfg` (if used)
 - **Paste all your DAG files into the `dags/` folder** from the GitHub DAGs folder.
 
 ---
