@@ -5,7 +5,7 @@ from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
 from core.core_utils.field_extractors import extract_default_shipping_address, extract_amcompany_custom_attribute_value
 def generate_contact_entry(record):
-
+    logger.debug(f"record: {record}")
     company_id_of_customer = extract_amcompany_custom_attribute_value(record["extension_attributes"], "company_id")
     logger.debug(f"company_id_of_customer: {company_id_of_customer}")
     super_user_of_company = MagentoAPIClient.Company.get_by_id(company_id_of_customer)["super_user_id"]
