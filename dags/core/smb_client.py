@@ -485,6 +485,7 @@ class SMBClient:
     # Core SMB Operations
     @classmethod
     def _create_csv(cls, base_filename):
+        logger.info(f"Inside _create_csv method: Creating CSV file with base filename: {base_filename}")
         """Creates empty CSV file on SMB share with current timestamp"""
         conn = None
         try:
