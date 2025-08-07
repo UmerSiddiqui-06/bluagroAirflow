@@ -1003,28 +1003,27 @@ class MagentoAPIClient(MagentoAPIBase):
             return 0
 
         elif payload_type == "customer_group":
-            payload_id = str(payload.get("id"))
-            payload_code = payload.get("code")
+            full_code = payload.get("code")
+            if not full_code or "-" not in full_code:
+                raise ValueError("customer_group payload 'code' must be in 'id-code' format")
 
-            if not payload_id or not payload_code:
-                raise ValueError("customer_group payload must include both 'id' and 'code'")
+            id_part, code_part = full_code.split("-", 1)
 
-            all_groups = CustomerGroup.get_all()  # [{'id': 1, 'code': '123-B2BGroup'}, ...]
-            logger.info(f"Checking customer group payload: {payload_code} with ID {payload_id}")
+            all_groups = CustomerGroup.get_all()  # [{'id': ..., 'code': '123-ABC'}, ...]
+
             for group in all_groups:
-                full_code = group['code']
-                logger.info(f"Full code: {full_code}")
-                if "-" not in full_code:
-                    continue  # Skip invalid format
+                group_code = group.get("code", "")
+                if "-" not in group_code:
+                    continue
 
-                code_id_part, code_value_part = full_code.split("-", 1)
-                logger.info(f"Code ID part: {code_id_part}, Code value part: {code_value_part}")
-                if code_id_part == str(payload_id):
-                    if code_value_part != payload_code:
-                        return 1  # Code differs → needs update
-                    return 0  # Code matches → no update needed
+                group_id_part, group_code_part = group_code.split("-", 1)
 
-            return -1  # No matching ID found in any code
+                if group_id_part == id_part:
+                    if group_code_part != code_part:
+                        return 1  # Code differs, needs update
+                    return 0  # Code matches, no update
+
+            return -1  # No matching ID found
 
         elif payload_type == "company":
             try:
