@@ -521,10 +521,19 @@ class SMBClient:
 
     @classmethod
     def _store_csv(cls, df, base_filename):
-        """Stores DataFrame to CSV on SMB with current timestamp"""
+        """
+        Stores DataFrame to CSV on SMB by OVERWRITING the latest version.
+        Only creates a new file if no existing version is found.
+        """
         conn = None
         try:
-            filename = cls._generate_timestamped_filename(base_filename)
+            # Find the latest existing file
+            filename = cls._get_latest_timestamped_file(base_filename)
+            
+            # If no existing file, create a new timestamped one
+            if not filename:
+                raise FileNotFoundError(f"No files found matching pattern: {base_filename}_*.csv")
+            
             conn = cls._connect()
             buffer = BytesIO()
             df.to_csv(buffer, index=False)
