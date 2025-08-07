@@ -228,62 +228,6 @@ class ThirdReference(ERPDatabaseBase):
         return rows or []
 
 
-# ---------- Order ----------
-class Order(ERPDatabaseBase):
-    @classmethod
-    def get_by_document_number(cls, document_number):
-        if not document_number:
-            return None
-        query = "SELECT * FROM SaleDocument WHERE DocumentType = 8 AND DocumentNumber = ?"
-        rows = cls.execute_query(query, (document_number,))
-        return rows[0] if rows else None
-
-    @classmethod
-    def get_all(cls, since_datetime=None):
-        query = "SELECT * FROM SaleDocument WHERE DocumentType = 8"
-        if since_datetime:
-            query += " AND sysModifiedDate > ?"
-            return cls.execute_query(query, (since_datetime,)) or []
-        return cls.execute_query(query) or []
-
-
-# ---------- Invoice ----------
-class Invoice(ERPDatabaseBase):
-    @classmethod
-    def get_all(cls, since_datetime=None):
-        query = "SELECT * FROM SaleDocument WHERE DocumentType = 2"
-        if since_datetime:
-            query += " AND sysModifiedDate > ?"
-            return cls.execute_query(query, (since_datetime,)) or []
-        return cls.execute_query(query) or []
-
-class Quote(ERPDatabaseBase):
-    @classmethod
-    def get_all(cls, since_datetime=None):
-        query = "SELECT * FROM SaleDocument WHERE DocumentType = 1"
-        if since_datetime:
-            query += " AND sysModifiedDate > ?"
-            return cls.execute_query(query, (since_datetime,)) or []
-        return cls.execute_query(query) or []
-
-class CreditNote(ERPDatabaseBase):
-    @classmethod
-    def get_all(cls, since_datetime=None):
-        query = "SELECT * FROM SaleDocument WHERE DocumentType = 3"
-        if since_datetime:
-            query += " AND sysModifiedDate > ?"
-            return cls.execute_query(query, (since_datetime,)) or []
-        return cls.execute_query(query) or []
-
-# ---------- SaleDocumentLine ----------
-class SaleDocumentLine(ERPDatabaseBase):
-    @classmethod
-    def get_by_document(cls, document_id):
-        if document_id is None:
-            return []
-        query = "SELECT * FROM SaleDocumentLine WHERE DocumentId = ?"
-        return cls.execute_query(query, (document_id,)) or []
-
 # ---------- Central Client Wrapper ----------
 class ERPDatabaseClient:
     Customer = Customer
@@ -291,5 +235,3 @@ class ERPDatabaseClient:
     Address = Address
     CustomerSubFamily = CustomerSubFamily
     ThirdReference = ThirdReference
-    Order = Order
-    SaleDocumentLine = SaleDocumentLine
