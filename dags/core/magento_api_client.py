@@ -1010,21 +1010,22 @@ class MagentoAPIClient(MagentoAPIBase):
                 raise ValueError("customer_group payload must include both 'id' and 'code'")
 
             all_groups = CustomerGroup.get_all()  # [{'id': 1, 'code': '123-B2BGroup'}, ...]
-
+            logger.info(f"Checking customer group payload: {payload_code} with ID {payload_id}")
             for group in all_groups:
-                full_code = group.get("code", "")
+                full_code = group['code']
+                logger.info(f"Full code: {full_code}")
                 if "-" not in full_code:
                     continue  # Skip invalid format
 
                 code_id_part, code_value_part = full_code.split("-", 1)
-
+                logger.info(f"Code ID part: {code_id_part}, Code value part: {code_value_part}")
                 if code_id_part == str(payload_id):
                     if code_value_part != payload_code:
                         return 1  # Code differs → needs update
                     return 0  # Code matches → no update needed
 
             return -1  # No matching ID found in any code
-            
+
         elif payload_type == "company":
             try:
                 id_client_ebp = Company._extract_id_client_ebp(payload)
