@@ -21,24 +21,16 @@ def extract_custom_attribute_value(custom_attributes, field_name):
 
 def extract_amcompany_custom_attribute_value(extension_attributes, field_name):
     """
-    Return the value of the attribute with the given field_name (attribute_code)
-    from extension_attributes containing the "amcompany_custom_attributes".
+    Return the value of the attribute with the given field_name
+    from 'amcompany_attributes' inside extension_attributes.
     """
     if not extension_attributes:
         return None
-    amcompany_custom_attributes = extension_attributes.get("amcompany_custom_attributes")
-    if amcompany_custom_attributes is None:
+    amcompany_attributes = extension_attributes.get("amcompany_attributes")
+    if not isinstance(amcompany_attributes, dict):
         return None
-    # If it's a JSON string, parse it
-    if isinstance(amcompany_custom_attributes, str):
-        try:
-            amcompany_custom_attributes = json.loads(amcompany_custom_attributes)
-        except json.JSONDecodeError:
-            return None
-    for attr in amcompany_custom_attributes:
-        if attr == field_name:
-            return amcompany_custom_attributes[attr]
-    return None
+    return amcompany_attributes.get(field_name)
+
 
 
 
