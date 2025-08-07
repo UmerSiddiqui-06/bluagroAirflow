@@ -5,6 +5,7 @@ from smb.SMBConnection import SMBConnection
 from core.erp_database_client import ERPDatabaseClient
 from dotenv import load_dotenv
 from utils.logger import logger
+from datetime import datetime
 load_dotenv()
 
 # Independent class definitions
@@ -440,14 +441,57 @@ class SMBClient:
         
         return conn
 
-    # Core SMB Operations
     @classmethod
-    def _create_csv(cls, filename):
-        """Creates empty CSV file on SMB share"""
+    def _get_latest_timestamped_file(cls, base_filename):
+        """Finds the latest timestamped version of a file"""
         conn = None
         try:
             conn = cls._connect()
+            share = cls._get_smb_config()['share']
+            
+            # Get all files that match the pattern
+            files = conn.listPath(share, '/')
+            matching_files = [f.filename for f in files 
+                            if f.filename.startswith(base_filename) and f.filename.endswith('.csv')]
+            
+            if not matching_files:
+                return None
+                
+            # Extract timestamps and find the latest one
+            latest_file = max(matching_files, key=lambda x: cls._extract_timestamp(x))
+            return latest_file
+        except Exception as e:
+            raise RuntimeError(f"Failed to find latest file: {str(e)}")
+        finally:
+            if conn:
+                conn.close()
+
+    @classmethod
+    def _extract_timestamp(cls, filename):
+        """Extracts timestamp from filename in format filename_YYYYMMDD_HHMMSS.csv"""
+        try:
+            # Remove base filename and extension
+            timestamp_str = filename.split('_')[-2] + '_' + filename.split('_')[-1].split('.')[0]
+            return datetime.strptime(timestamp_str, "%Y%m%d_%H%M%S")
+        except:
+            return datetime.min  # Return minimal datetime if parsing fails
+
+    @classmethod
+    def _generate_timestamped_filename(cls, base_filename):
+        """Generates filename with current timestamp"""
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        return f"{base_filename}_{timestamp}.csv"
+
+    # Core SMB Operations
+    @classmethod
+    def _create_csv(cls, base_filename):
+        """Creates empty CSV file on SMB share with current timestamp"""
+        conn = None
+        try:
+            filename = cls._generate_timestamped_filename(base_filename)
+            conn = cls._connect()
             conn.storeFile(cls._get_smb_config()['share'], filename, BytesIO(b''))
+            return filename
         except Exception as e:
             raise RuntimeError(f"Failed to create CSV: {str(e)}")
         finally:
@@ -455,10 +499,14 @@ class SMBClient:
                 conn.close()
 
     @classmethod
-    def _read_csv(cls, filename):
-        """Reads CSV from SMB into DataFrame"""
+    def _read_csv(cls, base_filename):
+        """Reads latest CSV from SMB into DataFrame"""
         conn = None
         try:
+            filename = cls._get_latest_timestamped_file(base_filename)
+            if not filename:
+                raise FileNotFoundError(f"No files found matching pattern: {base_filename}_*.csv")
+                
             conn = cls._connect()
             buffer = BytesIO()
             conn.retrieveFile(cls._get_smb_config()['share'], filename, buffer)
@@ -471,15 +519,17 @@ class SMBClient:
                 conn.close()
 
     @classmethod
-    def _store_csv(cls, df, filename):
-        """Stores DataFrame to CSV on SMB"""
+    def _store_csv(cls, df, base_filename):
+        """Stores DataFrame to CSV on SMB with current timestamp"""
         conn = None
         try:
+            filename = cls._generate_timestamped_filename(base_filename)
             conn = cls._connect()
             buffer = BytesIO()
             df.to_csv(buffer, index=False)
             buffer.seek(0)
             conn.storeFile(cls._get_smb_config()['share'], filename, buffer)
+            return filename
         except Exception as e:
             raise RuntimeError(f"Failed to store CSV: {str(e)}")
         finally:
