@@ -89,16 +89,15 @@ def send_customer_payload(payload):
         logger.info("Customer updated successfully")
 
 def send_address_payload(payload):
-    typ = 'shipping_address' if payload['default_shipping'] else 'billing_address'
-    status = MagentoAPIClient.check_payload_status(typ, payload)
+    status = MagentoAPIClient.check_payload_status("address", payload)
     if status == -1:
-        logger.info(f"Creating {typ}...")
+        logger.info(f"Creating address...")
         MagentoAPIClient.Address.create(payload)
-        logger.info(f"{typ} created successfully")
+        logger.info(f"Address created successfully")
     elif status == 1:
-        logger.info(f"Updating {typ}...")
+        logger.info(f"Updating address...")
         MagentoAPIClient.Address.update(payload)
-        logger.info(f"{typ} updated successfully")
+        logger.info(f"Address updated successfully")
 def sync_contact_to_magento(**kwargs):
     try:
         logger.info("DB connected successfully")
