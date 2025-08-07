@@ -4,7 +4,7 @@ from io import BytesIO
 from smb.SMBConnection import SMBConnection
 from core.erp_database_client import ERPDatabaseClient
 from dotenv import load_dotenv
-
+from utils.logger import logger
 load_dotenv()
 
 # Independent class definitions
