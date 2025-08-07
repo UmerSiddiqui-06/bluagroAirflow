@@ -361,14 +361,16 @@ class SMBClient:
 
     # Core SMB Operations
     @classmethod
-    def _create_csv(cls, base_filename):
-        logger.info(f"Inside _create_csv method: Creating CSV file with base filename: {base_filename}")
-        """Creates empty CSV file on SMB share with current timestamp"""
+    def _create_csv(cls, base_filename, headers=None):
+        """Creates empty CSV file with headers on SMB share"""
         conn = None
         try:
             filename = cls._generate_timestamped_filename(base_filename)
             conn = cls._connect()
-            conn.storeFile(cls._get_smb_config()['share'], filename, BytesIO(b''))
+            buffer = BytesIO()
+            pd.DataFrame(columns=headers or []).to_csv(buffer, index=False)
+            buffer.seek(0)
+            conn.storeFile(cls._get_smb_config()['share'], filename, buffer)
             return filename
         except Exception as e:
             raise RuntimeError(f"Failed to create CSV: {str(e)}")
