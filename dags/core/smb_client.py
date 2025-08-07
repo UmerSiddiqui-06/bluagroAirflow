@@ -29,7 +29,7 @@ class _CustomerSubFamily:
         if not cls._file_initialized:
             logger.info(f"Initializing CSV file on first sync call: {cls.CSV_FILE}")
             try:
-                SMBClient._create_csv(cls.CSV_FILE)
+                SMBClient._create_csv(cls.CSV_FILE, cls.KEYS)
                 logger.debug("CSV file initialized successfully")
             except Exception as e:
                 logger.error(f"Failed to initialize CSV file: {e}")
@@ -119,7 +119,7 @@ class _Contact:
         if not cls._file_initialized:
             logger.info(f"Initializing CSV file on first sync call: {cls.CSV_FILE}")
             try:
-                SMBClient._create_csv(cls.CSV_FILE)  # Will create empty file or overwrite existing
+                SMBClient._create_csv(cls.CSV_FILE, cls.KEYS)  # Will create empty file or overwrite existing
                 logger.debug("CSV file initialized successfully")
             except Exception as e:
                 logger.error(f"Failed to initialize CSV file: {e}")
@@ -204,7 +204,7 @@ class _ThirdReference:
         if not cls._file_initialized:
             logger.info(f"Initializing CSV file on first sync call: {cls.CSV_FILE}")
             try:
-                SMBClient._create_csv(cls.CSV_FILE)
+                SMBClient._create_csv(cls.CSV_FILE, cls.KEYS)
                 logger.debug("CSV file initialized successfully")
             except Exception as e:
                 logger.error(f"Failed to initialize CSV file: {e}")
