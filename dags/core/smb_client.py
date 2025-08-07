@@ -10,13 +10,13 @@ load_dotenv()
 # Independent class definitions
 class _CustomerSubFamily:
     """Handles customer subfamily data operations"""
-    KEYS = ['caption']
+    KEYS = ['Id', 'Caption']
     CSV_FILE = os.getenv('SMB_CUSTOMER_SUBFAMILY_CSV', 'customer_subfamily.csv')
 
     @classmethod
     def sync(cls, entry):
         """Synchronizes customer subfamily data"""
-        logger.info(f"Starting sync for customer subfamily: {entry['caption']}")
+        logger.info(f"Starting sync for customer subfamily: {entry['Id']} - {entry['Caption']}")
         
         try:
             logger.debug(f"Attempting to read CSV file: {cls.CSV_FILE}")
@@ -25,7 +25,7 @@ class _CustomerSubFamily:
         except RuntimeError as e:
             logger.warning(f"CSV file not found or unreadable: {e}. Creating new CSV file.")
             SMBClient._create_csv(cls.CSV_FILE)
-            csv_df = pd.DataFrame()
+            csv_df = pd.DataFrame(columns=cls.KEYS)
             logger.debug("Created new empty DataFrame for syncing")
 
         # Search for existing record in CSV
@@ -46,7 +46,7 @@ class _CustomerSubFamily:
 
         # Determine whether to create or update
         if not existing_record:
-            logger.info(f"No existing record found. Creating new entry for caption: {entry['caption']}")
+            logger.info(f"No existing record found. Creating new entry for caption: {entry['Caption']}")
             synced_record = {key: entry.get(key) for key in cls.KEYS}
         else:
             logger.debug(f"Comparing existing record to new entry for changes.")
@@ -56,10 +56,10 @@ class _CustomerSubFamily:
             )
 
             if not is_modified:
-                logger.info(f"No changes detected for caption: {entry['caption']}. Skipping sync.")
+                logger.info(f"No changes detected for caption: {entry['Caption']}. Skipping sync.")
                 return
 
-            logger.info(f"Changes detected. Updating existing record for caption: {entry['caption']}")
+            logger.info(f"Changes detected. Updating existing record for caption: {entry['Caption']}")
             synced_record = {key: entry.get(key) for key in cls.KEYS}
 
         # Remove old entry and append new one
@@ -72,7 +72,7 @@ class _CustomerSubFamily:
         logger.debug(f"Storing updated CSV with {len(updated_df)} total records")
         SMBClient._store_csv(updated_df, cls.CSV_FILE)
 
-        logger.info(f"Successfully synced customer subfamily: {entry['caption']}")
+        logger.info(f"Successfully synced customer subfamily: {entry['Caption']}")
 
 
 class _Contact:
@@ -99,7 +99,7 @@ class _Contact:
         except RuntimeError as e:
             logger.warning(f"CSV file not found or unreadable: {e}. Creating new CSV.")
             SMBClient._create_csv(cls.CSV_FILE)
-            csv_df = pd.DataFrame()
+            csv_df = pd.DataFrame(columns=cls.KEYS)
             logger.debug("Initialized empty DataFrame after CSV creation")
 
         # Find existing record
@@ -166,7 +166,7 @@ class _ThirdReference:
         except RuntimeError as e:
             logger.warning(f"CSV read failed: {e}. Creating new CSV file.")
             SMBClient._create_csv(cls.CSV_FILE)
-            csv_df = pd.DataFrame()
+            csv_df = pd.DataFrame(columns=cls.KEYS)
             logger.debug("Initialized empty DataFrame after CSV creation")
 
         # Find existing record
