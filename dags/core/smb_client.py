@@ -15,8 +15,13 @@ class _CustomerSubFamily:
 
     @classmethod
     def sync(cls, entry):
-        """Synchronizes customer subfamily data"""
-        logger.info(f"Starting sync for customer subfamily: {entry['Id']} - {entry['Caption']}")
+        """
+        Synchronizes a single customer subfamily entry with the existing CSV file.
+        - Creates the CSV if it doesn't exist.
+        - Updates the entry if modified.
+        - Skips if no change is detected.
+        """
+        logger.info(f"Starting sync for Customer SubFamily: {entry['Id']} - {entry['Caption']}")
         
         try:
             logger.debug(f"Attempting to read CSV file: {cls.CSV_FILE}")
@@ -29,7 +34,7 @@ class _CustomerSubFamily:
             logger.debug("Created new empty DataFrame for syncing")
 
         # Search for existing record in CSV
-        logger.debug(f"Searching for existing record with Id: {entry['Id']}")
+        logger.debug(f"Looking for existing record with Id: {entry['Id']}")
         existing_record = None
         matched_rows = csv_df[csv_df["Id"] == entry["Id"]]
 
@@ -37,42 +42,43 @@ class _CustomerSubFamily:
             logger.debug(f"Found existing record in CSV for Id: {entry['Id']}")
             existing_record = matched_rows.iloc[0].to_dict()
         else:
-            logger.debug(f"No matching record in CSV. Checking ERP database by caption: {entry['Id']}")
-            existing_record = ERPDatabaseClient.CustomerSubFamily.get_by_caption(entry["Id"])
+            logger.debug(f"No match found in CSV. Checking ERP database for Id: {entry['Id']}")
+            existing_record = ERPDatabaseClient.CustomerSubFamily.get_by_Id(entry["Id"])
             if existing_record:
-                logger.debug(f"Found existing record in ERP DB for caption: {entry['Id']}")
+                logger.debug(f"Found existing record in ERP database for Id: {entry['Id']}")
             else:
-                logger.debug(f"No existing record found in ERP DB for caption: {entry['Id']}")
+                logger.debug(f"No record found in ERP database for Id: {entry['Id']}")
 
         # Determine whether to create or update
         if not existing_record:
-            logger.info(f"No existing record found. Creating new entry for caption: {entry['Caption']}")
+            logger.info(f"No existing record found. Creating new entry for: {entry['Caption']}")
             synced_record = {key: entry.get(key) for key in cls.KEYS}
         else:
-            logger.debug(f"Comparing existing record to new entry for changes.")
+            logger.debug(f"Checking for changes between existing and incoming entry.")
             is_modified = any(
                 existing_record.get(field) != entry[field]
                 for field in entry if field in cls.KEYS
             )
 
             if not is_modified:
-                logger.info(f"No changes detected for caption: {entry['Caption']}. Skipping sync.")
+                logger.info(f"No changes detected for: {entry['Caption']}. Skipping sync.")
                 return
 
-            logger.info(f"Changes detected. Updating existing record for caption: {entry['Caption']}")
+            logger.info(f"Detected changes. Updating existing entry for: {entry['Caption']}")
             synced_record = {key: entry.get(key) for key in cls.KEYS}
 
-        # Remove old entry and append new one
-        logger.debug(f"Removing any existing record in CSV with Id: {synced_record['Id']}")
+        # Remove old record and append updated one
+        logger.debug(f"Removing any existing record with Id: {synced_record['Id']} from CSV")
         csv_df = csv_df[csv_df["Id"] != synced_record["Id"]]
         
-        logger.debug(f"Appending new/updated record for Id: {synced_record['Id']}")
+        logger.debug(f"Appending updated/new record for Id: {synced_record['Id']}")
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
 
-        logger.debug(f"Storing updated CSV with {len(updated_df)} total records")
+        logger.debug(f"Writing updated CSV with {len(updated_df)} total records")
         SMBClient._store_csv(updated_df, cls.CSV_FILE)
 
-        logger.info(f"Successfully synced customer subfamily: {entry['Caption']}")
+        logger.info(f"Successfully synced Customer SubFamily: {entry['Caption']}")
+
 
 
 class _Contact:
