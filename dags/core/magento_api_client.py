@@ -1003,22 +1003,28 @@ class MagentoAPIClient(MagentoAPIBase):
             return 0
 
         elif payload_type == "customer_group":
-            group_code = payload.get("code")
-            if not group_code:
-                raise ValueError("customer_group payload missing 'code'")
-            try:
-                group_id = CustomerGroup.get_id_by_name(group_code)
-            except ValueError:
-                return -1
-            url = f"{cls._get_base_url()}/rest/V1/customerGroups/{group_id}"
-            response = requests.get(url, headers=cls._get_headers())
-            response.raise_for_status()
-            existing_data = response.json()
-            for key, value in payload.items():
-                if existing_data.get(key) != value:
-                    return 1
-            return 0
+            payload_id = str(payload.get("id"))
+            payload_code = payload.get("code")
 
+            if not payload_id or not payload_code:
+                raise ValueError("customer_group payload must include both 'id' and 'code'")
+
+            all_groups = CustomerGroup.get_all()  # [{'id': 1, 'code': '123-B2BGroup'}, ...]
+
+            for group in all_groups:
+                full_code = group.get("code", "")
+                if "-" not in full_code:
+                    continue  # Skip invalid format
+
+                code_id_part, code_value_part = full_code.split("-", 1)
+
+                if code_id_part == str(payload_id):
+                    if code_value_part != payload_code:
+                        return 1  # Code differs → needs update
+                    return 0  # Code matches → no update needed
+
+            return -1  # No matching ID found in any code
+            
         elif payload_type == "company":
             try:
                 id_client_ebp = Company._extract_id_client_ebp(payload)
