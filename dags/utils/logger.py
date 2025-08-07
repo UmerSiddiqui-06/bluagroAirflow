@@ -62,12 +62,11 @@ def send_buffered_errors(subject: str = "Airflow DAG - Error Log", to_emails: li
     Sends all buffered error messages via email. Can be used as a standalone Airflow task.
     """
     recipients = to_emails or email_recipients
-
+    logger.info(f"Sending error {len(error_messages)} messages to {recipients}")
     if not error_messages:
         return
-
     if not recipients:
-        logging.warning("Cannot send error email: recipient list is empty but error messages exist.")
+        logger.warning("Cannot send error email: recipient list is empty but error messages exist.")
         return
 
     html_content = "<p>Error(s) occurred during execution:</p><ul>"
