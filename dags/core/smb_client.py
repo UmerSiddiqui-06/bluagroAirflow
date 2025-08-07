@@ -43,7 +43,7 @@ class _CustomerSubFamily:
             existing_record = matched_rows.iloc[0].to_dict()
         else:
             logger.debug(f"No match found in CSV. Checking ERP database for Id: {entry['Id']}")
-            existing_record = ERPDatabaseClient.CustomerSubFamily.get_by_Id(entry["Id"])
+            existing_record = ERPDatabaseClient.CustomerSubFamily.get_by_id(entry["Id"])
             if existing_record:
                 logger.debug(f"Found existing record in ERP database for Id: {entry['Id']}")
             else:
