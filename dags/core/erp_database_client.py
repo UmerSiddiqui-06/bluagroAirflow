@@ -75,16 +75,18 @@ class Customer(ERPDatabaseBase):
     def get_all(cls, since_datetime=None):
         if since_datetime:
             query = "SELECT * FROM Customer WHERE sysModifiedDate > ?"
-            return cls.execute_query(query, (since_datetime,))
-        return cls.execute_query("SELECT * FROM Customer")
-    
+            return cls.execute_query(query, (since_datetime,)) or []
+        return cls.execute_query("SELECT * FROM Customer") or []
+
     @classmethod
     def get_by_id(cls, id):
+        if id is None:
+            return []
+
         query = "SELECT * FROM Customer WHERE Id = ?"
         rows = cls.execute_query(query, (id,))
-        if not rows:
-            raise ValueError(f"Customer not found for ID: {id}")
-        return rows[0]
+        return rows or []
+
 
 # ---------- CustomerSubFamily ----------
 class CustomerSubFamily(ERPDatabaseBase):
@@ -93,137 +95,159 @@ class CustomerSubFamily(ERPDatabaseBase):
         query = "SELECT * FROM CustomerSubFamily"
         if since_datetime:
             query += " WHERE sysModifiedDate > ?"
-            return cls.execute_query(query, (since_datetime,))
-        return cls.execute_query(query)
+            return cls.execute_query(query, (since_datetime,)) or []
+        return cls.execute_query(query) or []
+
     @classmethod
     def get_by_id(cls, id):
+        if id is None:
+            return []
         query = "SELECT * FROM CustomerSubFamily WHERE Id = ?"
         rows = cls.execute_query(query, (id,))
-        if not rows:
-            raise ValueError(f"CustomerSubFamily not found for ID: {id}")
-        return rows[0]
+        return rows or []
+
     @classmethod
     def get_by_caption(cls, caption):
+        if caption is None:
+            return []
         query = "SELECT * FROM CustomerSubFamily WHERE Caption = ?"
         rows = cls.execute_query(query, (caption,))
-        if not rows:
-            raise ValueError(f"CustomerSubFamily not found for caption: {caption}")
-        return rows[0]
+        return rows or []
+
 
 
 # ---------- Contact ----------
 class Contact(ERPDatabaseBase):
     @classmethod
-    def get_all(cls, since_datetime=None,is_web_contact=None):
+    def get_all(cls, since_datetime=None, is_web_contact=None):
         query = "SELECT * FROM Contact"
         params = []
+
+        conditions = []
         if since_datetime:
-            query += " WHERE sysModifiedDate > ?"
+            conditions.append("sysModifiedDate > ?")
             params.append(since_datetime)
-        if is_web_contact:
-            query += " AND IsWebContact = ?"
+        if is_web_contact is not None:
+            conditions.append("IsWebContact = ?")
             params.append(is_web_contact)
-        return cls.execute_query(query, params)
+
+        if conditions:
+            query += " WHERE " + " AND ".join(conditions)
+
+        return cls.execute_query(query, params) or []
 
     @classmethod
     def get_by_id(cls, contact_id):
+        if contact_id is None:
+            return []
         query = "SELECT * FROM Contact WHERE Id = ?"
         rows = cls.execute_query(query, (contact_id,))
-        if not rows:
-            raise ValueError(f"Contact not found for ID: {contact_id}")
-        return rows[0]
+        return rows or []
+
     @classmethod
     def get_by_customer(cls, customer_id):
+        if customer_id is None:
+            return []
         query = "SELECT * FROM Contact WHERE AssociatedCustomerId = ?"
-        rows = cls.execute_query(query, (customer_id,))
-        if not rows:
-            raise ValueError(f"Contact not found for AssociatedCustomerId: {customer_id}")
-        return rows
+        return cls.execute_query(query, (customer_id,)) or []
+
     @classmethod
     def get_main_by_customer(cls, customer_id, contact_type):
+        if customer_id is None or contact_type not in {"delivery", "invoicing"}:
+            return []
+
         if contact_type == "delivery":
             query = "SELECT * FROM Contact WHERE AssociatedCustomerId = ? AND IsMainDelivery = 1"
-        elif contact_type == "invoicing":
+        else:  # contact_type == "invoicing"
             query = "SELECT * FROM Contact WHERE AssociatedCustomerId = ? AND IsMainInvoicing = 1"
-        else:
-            raise ValueError("Invalid contact_type, must be 'delivery' or 'invoicing'")
+
         rows = cls.execute_query(query, (customer_id,))
-        if not rows:
-            raise ValueError(f"Contact not found for AssociatedCustomerId: {customer_id}")
-        return rows[0]
+        return rows[0] if rows else []
+
+
 # ---------- Address ----------
 class Address(ERPDatabaseBase):
     @classmethod
     def get_by_id(cls, address_id):
+        if address_id is None:
+            return []
         query = "SELECT * FROM Address WHERE Id = ?"
         rows = cls.execute_query(query, (address_id,))
-        if not rows:
-            raise ValueError(f"Address not found for ID: {address_id}")
-        return rows[0]
-    
+        return rows or []
+
     @classmethod
     def get_main_by_customer(cls, customer_id, address_type):
+        if customer_id is None or address_type not in {"delivery", "invoicing"}:
+            return []
+
         if address_type == "delivery":
             query = "SELECT * FROM Address WHERE AssociatedCustomerId = ? AND IsMainDelivery = 1"
-        elif address_type == "invoicing":
+        else:  # invoicing
             query = "SELECT * FROM Address WHERE AssociatedCustomerId = ? AND IsMainInvoicing = 1"
-        else:
-            raise ValueError("Invalid address_type, must be 'delivery' or 'invoicing'")
+
         rows = cls.execute_query(query, (customer_id,))
-        if not rows:
-            raise ValueError(f"Address not found for AssociatedCustomerId: {customer_id}")
-        return rows[0]
+        return rows[0] if rows else []
+
 
 # ---------- ThirdReference ----------
 class ThirdReference(ERPDatabaseBase):
     @classmethod
-    def get_all(cls, since_datetime=None,third_type=None):
+    def get_all(cls, since_datetime=None, third_type=None):
         query = "SELECT * FROM ThirdReference"
         params = []
-        if third_type:
-            query += " WHERE ReferenceThirdType = ?"
+
+        conditions = []
+        if third_type is not None:
+            conditions.append("ReferenceThirdType = ?")
             params.append(third_type)
-        if since_datetime:
-            query += " AND sysModifiedDate > ?"
+        if since_datetime is not None:
+            conditions.append("sysModifiedDate > ?")
             params.append(since_datetime)
-        return cls.execute_query(query, params)
+
+        if conditions:
+            query += " WHERE " + " AND ".join(conditions)
+
+        return cls.execute_query(query, params) or []
 
     @classmethod
     def get_by_id(cls, id):
+        if id is None:
+            return []
         query = "SELECT * FROM ThirdReference WHERE Id = ?"
         rows = cls.execute_query(query, (id,))
-        if not rows:
-            raise ValueError(f"ThirdReference not found for ID: {id}")
-        return rows[0]
+        return rows or []
 
     @classmethod
     def get_by_reference_and_third_id(cls, reference, third_id):
+        if not reference or third_id is None:
+            return []
         query = """
             SELECT * FROM ThirdReference
             WHERE Reference = ? AND ThirdId = ? AND ReferenceThirdType = 1
         """
         rows = cls.execute_query(query, (reference, third_id))
-        if not rows:
-            raise ValueError(f"ThirdReference not found for Reference: {reference} and ThirdId: {third_id}")
-        return rows[0]
+        return rows or []
+
 
 
 # ---------- Order ----------
 class Order(ERPDatabaseBase):
     @classmethod
     def get_by_document_number(cls, document_number):
+        if not document_number:
+            return []
         query = "SELECT * FROM SaleDocument WHERE DocumentType = 8 AND DocumentNumber = ?"
         rows = cls.execute_query(query, (document_number,))
-        if not rows:
-            raise ValueError(f"Order not found for DocumentNumber: {document_number}")
-        return rows[0]
+        return rows[0] if rows else []
+
     @classmethod
     def get_all(cls, since_datetime=None):
         query = "SELECT * FROM SaleDocument WHERE DocumentType = 8"
         if since_datetime:
             query += " AND sysModifiedDate > ?"
-            return cls.execute_query(query, (since_datetime,))
-        return cls.execute_query(query)
+            return cls.execute_query(query, (since_datetime,)) or []
+        return cls.execute_query(query) or []
+
 
 # ---------- Invoice ----------
 class Invoice(ERPDatabaseBase):
@@ -232,37 +256,35 @@ class Invoice(ERPDatabaseBase):
         query = "SELECT * FROM SaleDocument WHERE DocumentType = 2"
         if since_datetime:
             query += " AND sysModifiedDate > ?"
-            return cls.execute_query(query, (since_datetime,))
-        return cls.execute_query(query)
+            return cls.execute_query(query, (since_datetime,)) or []
+        return cls.execute_query(query) or []
 
-# ---------- Quote ----------
 class Quote(ERPDatabaseBase):
     @classmethod
     def get_all(cls, since_datetime=None):
         query = "SELECT * FROM SaleDocument WHERE DocumentType = 1"
         if since_datetime:
             query += " AND sysModifiedDate > ?"
-            return cls.execute_query(query, (since_datetime,))
-        return cls.execute_query(query)
+            return cls.execute_query(query, (since_datetime,)) or []
+        return cls.execute_query(query) or []
 
-# ---------- Credit Note ----------
 class CreditNote(ERPDatabaseBase):
     @classmethod
     def get_all(cls, since_datetime=None):
         query = "SELECT * FROM SaleDocument WHERE DocumentType = 3"
         if since_datetime:
             query += " AND sysModifiedDate > ?"
-            return cls.execute_query(query, (since_datetime,))
-        return cls.execute_query(query)
+            return cls.execute_query(query, (since_datetime,)) or []
+        return cls.execute_query(query) or []
+
 # ---------- SaleDocumentLine ----------
 class SaleDocumentLine(ERPDatabaseBase):
     @classmethod
     def get_by_document(cls, document_id):
+        if document_id is None:
+            return []
         query = "SELECT * FROM SaleDocumentLine WHERE DocumentId = ?"
-        rows = cls.execute_query(query, (document_id,))
-        if not rows:
-            raise ValueError(f"SaleDocumentLine not found for DocumentId: {document_id}")
-        return rows
+        return cls.execute_query(query, (document_id,)) or []
 
 # ---------- Central Client Wrapper ----------
 class ERPDatabaseClient:
