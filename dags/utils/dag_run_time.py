@@ -7,7 +7,6 @@ def get_last_dag_run_successful_date(dag_id):
         with open(last_run_file, 'r') as f:
             last_run_str = f.read().strip()
             if last_run_str:
-                logger.info(f"Last successful run time for DAG {dag_id}: {last_run_str}")
                 return datetime.fromisoformat(last_run_str)
     return None
         
