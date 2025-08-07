@@ -52,17 +52,17 @@ with DAG(
     #     python_callable=sync_custom_reference_to_erp,
     # )
 
-    store_success_time_task = PythonOperator(
-        task_id='store_successful_run_time',
-        python_callable=store_successful_run_time,
-        trigger_rule='all_success',
-    )
+    # store_success_time_task = PythonOperator(
+    #     task_id='store_successful_run_time',
+    #     python_callable=store_successful_run_time,
+    #     trigger_rule='all_success',
+    # )
 
-    send_buffered_errors_task = PythonOperator(
-        task_id='send_buffered_errors',
-        python_callable=send_buffered_errors,
-        trigger_rule='all_success',
-    )
+    # send_buffered_errors_task = PythonOperator(
+    #     task_id='send_buffered_errors',
+    #     python_callable=send_buffered_errors,
+    #     trigger_rule='all_success',
+    # )
 
     # Set task dependencies
-    sync_customer_task >> store_success_time_task >> send_buffered_errors_task
+    sync_customer_task
