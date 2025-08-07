@@ -10,8 +10,8 @@ def generate_contact_entry(record):
     logger.debug(f"company_id_of_customer: {company_id_of_customer}")
     super_user_of_company = MagentoAPIClient.Company.get_by_id(company_id_of_customer)["super_user_id"]
     logger.debug(f"super_user_of_company: {super_user_of_company}")
-
     shipping = extract_default_shipping_address(record["addresses"])
+    logger.debug(f"shipping: {shipping}")
     return {
         "Id": record["id_contact_ebp"],
         "ContactFields_Civility": shipping["prefix"],
