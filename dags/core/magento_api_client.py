@@ -514,8 +514,6 @@ class CustomerGroup(MagentoAPIBase):
 
     @classmethod
     def get_all(cls, time=None):
-        if time:
-            return None
         url = f"{cls._get_base_url()}/rest/V1/customerGroups/search"
         params = {"searchCriteria[filter_groups]": ""}
         response = requests.get(url, headers=cls._get_headers(), params=params)
