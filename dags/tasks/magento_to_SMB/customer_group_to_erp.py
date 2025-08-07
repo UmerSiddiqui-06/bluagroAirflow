@@ -12,7 +12,7 @@ def generate_customer_subfamily_entry(record):
     else:
         id_part, caption_part = None, parts[0]
     return {
-        "ID": id_part,
+        "Id": id_part,
         "Caption": caption_part,
         # "Caption": record["code"],  # original line, now replaced
     }
