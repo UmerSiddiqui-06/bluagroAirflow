@@ -81,11 +81,11 @@ class Customer(ERPDatabaseBase):
     @classmethod
     def get_by_id(cls, id):
         if id is None:
-            return []
+            return None
 
         query = "SELECT * FROM Customer WHERE Id = ?"
         rows = cls.execute_query(query, (id,))
-        return rows or []
+        return rows[0] if rows else None
 
 
 # ---------- CustomerSubFamily ----------
@@ -101,10 +101,10 @@ class CustomerSubFamily(ERPDatabaseBase):
     @classmethod
     def get_by_id(cls, id):
         if id is None:
-            return []
+            return None
         query = "SELECT * FROM CustomerSubFamily WHERE Id = ?"
         rows = cls.execute_query(query, (id,))
-        return rows or []
+        return rows[0] if rows else None
 
     @classmethod
     def get_by_caption(cls, caption):
@@ -113,7 +113,6 @@ class CustomerSubFamily(ERPDatabaseBase):
         query = "SELECT * FROM CustomerSubFamily WHERE Caption = ?"
         rows = cls.execute_query(query, (caption,))
         return rows or []
-
 
 
 # ---------- Contact ----------
@@ -139,10 +138,10 @@ class Contact(ERPDatabaseBase):
     @classmethod
     def get_by_id(cls, contact_id):
         if contact_id is None:
-            return []
+            return None
         query = "SELECT * FROM Contact WHERE Id = ?"
         rows = cls.execute_query(query, (contact_id,))
-        return rows or []
+        return rows[0] if rows else None
 
     @classmethod
     def get_by_customer(cls, customer_id):
@@ -154,7 +153,7 @@ class Contact(ERPDatabaseBase):
     @classmethod
     def get_main_by_customer(cls, customer_id, contact_type):
         if customer_id is None or contact_type not in {"delivery", "invoicing"}:
-            return []
+            return None
 
         if contact_type == "delivery":
             query = "SELECT * FROM Contact WHERE AssociatedCustomerId = ? AND IsMainDelivery = 1"
@@ -162,7 +161,7 @@ class Contact(ERPDatabaseBase):
             query = "SELECT * FROM Contact WHERE AssociatedCustomerId = ? AND IsMainInvoicing = 1"
 
         rows = cls.execute_query(query, (customer_id,))
-        return rows[0] if rows else []
+        return rows[0] if rows else None
 
 
 # ---------- Address ----------
@@ -170,15 +169,15 @@ class Address(ERPDatabaseBase):
     @classmethod
     def get_by_id(cls, address_id):
         if address_id is None:
-            return []
+            return None
         query = "SELECT * FROM Address WHERE Id = ?"
         rows = cls.execute_query(query, (address_id,))
-        return rows or []
+        return rows[0] if rows else None
 
     @classmethod
     def get_main_by_customer(cls, customer_id, address_type):
         if customer_id is None or address_type not in {"delivery", "invoicing"}:
-            return []
+            return None
 
         if address_type == "delivery":
             query = "SELECT * FROM Address WHERE AssociatedCustomerId = ? AND IsMainDelivery = 1"
@@ -186,7 +185,7 @@ class Address(ERPDatabaseBase):
             query = "SELECT * FROM Address WHERE AssociatedCustomerId = ? AND IsMainInvoicing = 1"
 
         rows = cls.execute_query(query, (customer_id,))
-        return rows[0] if rows else []
+        return rows[0] if rows else None
 
 
 # ---------- ThirdReference ----------
@@ -212,10 +211,10 @@ class ThirdReference(ERPDatabaseBase):
     @classmethod
     def get_by_id(cls, id):
         if id is None:
-            return []
+            return None
         query = "SELECT * FROM ThirdReference WHERE Id = ?"
         rows = cls.execute_query(query, (id,))
-        return rows or []
+        return rows[0] if rows else None
 
     @classmethod
     def get_by_reference_and_third_id(cls, reference, third_id):
@@ -229,16 +228,15 @@ class ThirdReference(ERPDatabaseBase):
         return rows or []
 
 
-
 # ---------- Order ----------
 class Order(ERPDatabaseBase):
     @classmethod
     def get_by_document_number(cls, document_number):
         if not document_number:
-            return []
+            return None
         query = "SELECT * FROM SaleDocument WHERE DocumentType = 8 AND DocumentNumber = ?"
         rows = cls.execute_query(query, (document_number,))
-        return rows[0] if rows else []
+        return rows[0] if rows else None
 
     @classmethod
     def get_all(cls, since_datetime=None):
