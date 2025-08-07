@@ -1008,7 +1008,7 @@ class MagentoAPIClient(MagentoAPIBase):
                 raise ValueError("customer_group payload 'code' must be in 'id-code' format")
 
             id_part, code_part = full_code.split("-", 1)
-
+            logger.info(f"Checking customer group with ID part: {id_part} and code part: {code_part}")
             all_groups = CustomerGroup.get_all()  # [{'id': ..., 'code': '123-ABC'}, ...]
 
             for group in all_groups:
@@ -1017,7 +1017,7 @@ class MagentoAPIClient(MagentoAPIBase):
                     continue
 
                 group_id_part, group_code_part = group_code.split("-", 1)
-
+                logger.info(f"Comparing with group ID part: {group_id_part} and code part: {group_code_part}")
                 if group_id_part == id_part:
                     if group_code_part != code_part:
                         return 1  # Code differs, needs update
