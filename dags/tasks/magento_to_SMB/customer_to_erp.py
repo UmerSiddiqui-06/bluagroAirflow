@@ -3,35 +3,33 @@ from core.erp_database_client import ERPDatabaseClient
 from core.smb_client import SMBClient
 from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
-from core.core_utils.field_extractors import extract_default_shipping_address, extract_amcompany_custom_attribute_value
+from core.core_utils.field_extractors import extract_default_shipping_address, extract_amcompany_custom_attribute_value, extract_custom_attribute_value
 def generate_contact_entry(record):
-    logger.debug(f"record: {record}")
     company_id_of_customer = extract_amcompany_custom_attribute_value(record["extension_attributes"], "company_id")
-    logger.debug(f"company_id_of_customer: {company_id_of_customer}")
     super_user_of_company = MagentoAPIClient.Company.get_by_id(company_id_of_customer)["super_user_id"]
-    logger.debug(f"super_user_of_company: {super_user_of_company}")
+    id_contact_ebp = extract_custom_attribute_value(record["custom_attributes"], "id_contact_ebp")
+
     shipping = extract_default_shipping_address(record["addresses"])
-    logger.debug(f"shipping: {shipping}")
     return {
-        "Id": record["id_contact_ebp"],
-        "ContactFields_Civility": shipping["prefix"],
-        "ContactFields_Name": shipping["lastname"],
-        "ContactFields_FirstName": shipping["firstname"],
-        "ContactFields_Fax": record["fax"],
-        "ContactFields_Email": shipping["email"],
-        "ContactFields_Phone": shipping["telephone"],
-        "ContactFields_CellPhone": shipping["telephone"],
+        "Id": id_contact_ebp if id_contact_ebp else None,
+        "ContactFields_Civility": record.get("prefix", None),
+        "ContactFields_Name": record.get("lastname", None),
+        "ContactFields_FirstName": record.get("firstname", None),
+        "ContactFields_Fax": shipping.get("fax", None) if shipping else None,
+        "ContactFields_Email": record.get("email", None),
+        "ContactFields_Phone": shipping.get("telephone", None) if shipping else None,
+        "ContactFields_CellPhone": shipping.get("telephone", None) if shipping else None,
 
         # Address fields
-        "AddressFields_Address1": shipping["street"][0],
-        "AddressFields_Address2": shipping["street"][1],
-        "AddressFields_Address3": shipping["street"][2],
-        "AddressFields_Address4": shipping["street"][3],
-        "AddressFields_ZipCode": shipping["postcode"],
-        "AddressFields_City": shipping["city"],
-        "AddressFields_State": shipping["region"]["region"],
-        "AddressFields_CountryIsoCode": shipping["country_id"],
-        "IsMainDelivery": company_id_of_customer == super_user_of_company
+        "AddressFields_Address1": shipping.get("street", [None])[0] if shipping else None,
+        "AddressFields_Address2": shipping.get("street", [None])[1] if shipping else None,
+        "AddressFields_Address3": shipping.get("street", [None])[2] if shipping else None,
+        "AddressFields_Address4": shipping.get("street", [None])[3] if shipping else None,
+        "AddressFields_ZipCode": shipping.get("postcode", None) if shipping else None,
+        "AddressFields_City": shipping.get("city", None) if shipping else None,
+        "AddressFields_State": shipping.get("region", {}).get("region") if shipping else None,
+        "AddressFields_CountryIsoCode": shipping.get("country_id", None) if shipping else None,
+        "IsMainDelivery": record['id'] == super_user_of_company
     }
 
 def sync_customer_to_erp(**kwargs):
