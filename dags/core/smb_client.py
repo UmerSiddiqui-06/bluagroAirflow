@@ -17,9 +17,9 @@ class _CustomerSubFamily:
     def sync(cls, entry):
         """Synchronizes customer subfamily data"""
         try:
-            csv_df = SMBClient_read_csv(cls.CSV_FILE)
+            csv_df = SMBClient._read_csv(cls.CSV_FILE)
         except RuntimeError:
-            SMBClient_create_csv(cls.CSV_FILE)
+            SMBClient._create_csv(cls.CSV_FILE)
             csv_df = pd.DataFrame()
 
         # Find existing record
@@ -48,7 +48,7 @@ class _CustomerSubFamily:
         # Update and store
         csv_df = csv_df[csv_df["Id"] != synced_record["Id"]]
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
-        SMBClient_store_csv(updated_df, cls.CSV_FILE)
+        SMBClient._store_csv(updated_df, cls.CSV_FILE)
 
 class _Contact:
     """Handles contact data operations"""
@@ -66,9 +66,9 @@ class _Contact:
     def sync(cls, entry):
         """Synchronizes contact data"""
         try:
-            csv_df = SMBClient_read_csv(cls.CSV_FILE)
+            csv_df = SMBClient._read_csv(cls.CSV_FILE)
         except RuntimeError:
-            SMBClient_create_csv(cls.CSV_FILE)
+            SMBClient._create_csv(cls.CSV_FILE)
             csv_df = pd.DataFrame()
 
         # Find existing record
@@ -97,7 +97,7 @@ class _Contact:
         # Update and store
         csv_df = csv_df[csv_df["Id"] != synced_record["Id"]]
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
-        SMBClient_store_csv(updated_df, cls.CSV_FILE)
+        SMBClient._store_csv(updated_df, cls.CSV_FILE)
 
 class _ThirdReference:
     """Handles third party reference data operations"""
@@ -108,9 +108,9 @@ class _ThirdReference:
     def sync(cls, entry):
         """Synchronizes third party reference data"""
         try:
-            csv_df = SMBClient_read_csv(cls.CSV_FILE)
+            csv_df = SMBClient._read_csv(cls.CSV_FILE)
         except RuntimeError:
-            SMBClient_create_csv(cls.CSV_FILE)
+            SMBClient._create_csv(cls.CSV_FILE)
             csv_df = pd.DataFrame()
 
         # Find existing record
@@ -147,7 +147,7 @@ class _ThirdReference:
             (csv_df["ThirdId"] == synced_record["ThirdId"]))
         ]
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
-        SMBClient_store_csv(updated_df, cls.CSV_FILE)
+        SMBClient._store_csv(updated_df, cls.CSV_FILE)
 
 class _Invoice:
     """Handles invoice PDF documents"""
@@ -170,7 +170,7 @@ class _Invoice:
         """Returns list of all invoice PDF filenames"""
         conn = None
         try:
-            conn = SMBClient_connect()
+            conn = SMBClient._connect()
             files = conn.listPath(cls._get_config()["share"], "/")
             return [f.filename for f in files if not f.isDirectory and f.filename.lower().endswith(".pdf")]
         finally:
@@ -182,7 +182,7 @@ class _Invoice:
         """Returns content of specific invoice PDF"""
         conn = None
         try:
-            conn = SMBClient_connect()
+            conn = SMBClient._connect()
             buffer = BytesIO()
             conn.retrieveFile(cls._get_config()["share"], name, buffer)
             buffer.seek(0)
@@ -226,7 +226,7 @@ class _Quote:
         """Returns list of all quote PDF filenames"""
         conn = None
         try:
-            conn = SMBClient_connect()
+            conn = SMBClient._connect()
             files = conn.listPath(cls._get_config()["share"], "/")
             return [f.filename for f in files if not f.isDirectory and f.filename.lower().endswith(".pdf")]
         finally:
@@ -238,7 +238,7 @@ class _Quote:
         """Returns content of specific quote PDF"""
         conn = None
         try:
-            conn = SMBClient_connect()
+            conn = SMBClient._connect()
             buffer = BytesIO()
             conn.retrieveFile(cls._get_config()["share"], name, buffer)
             buffer.seek(0)
@@ -282,7 +282,7 @@ class _Delivery:
         """Returns list of all delivery PDF filenames"""
         conn = None
         try:
-            conn = SMBClient_connect()
+            conn = SMBClient._connect()
             files = conn.listPath(cls._get_config()["share"], "/")
             return [f.filename for f in files if not f.isDirectory and f.filename.lower().endswith(".pdf")]
         finally:
@@ -294,7 +294,7 @@ class _Delivery:
         """Returns content of specific delivery PDF"""
         conn = None
         try:
-            conn = SMBClient_connect()
+            conn = SMBClient._connect()
             buffer = BytesIO()
             conn.retrieveFile(cls._get_config()["share"], name, buffer)
             buffer.seek(0)
