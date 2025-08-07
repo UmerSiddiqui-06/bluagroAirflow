@@ -37,15 +37,15 @@ with DAG(
     max_active_runs=1,
 ) as dag:
 
-    # sync_customer_group_task = PythonOperator(
-    #     task_id='sync_customer_group_to_erp',
-    #     python_callable=sync_customer_group_to_erp,
-    # )
-
-    sync_customer_task = PythonOperator(
-        task_id='sync_customer_to_erp',
-        python_callable=sync_customer_to_erp,
+    sync_customer_group_task = PythonOperator(
+        task_id='sync_customer_group_to_erp',
+        python_callable=sync_customer_group_to_erp,
     )
+
+    # sync_customer_task = PythonOperator(
+    #     task_id='sync_customer_to_erp',
+    #     python_callable=sync_customer_to_erp,
+    # )
 
     # sync_custom_reference_task = PythonOperator(
     #     task_id='sync_custom_reference_to_erp',
@@ -65,4 +65,4 @@ with DAG(
     # )
 
     # Set task dependencies
-    sync_customer_task
+    sync_customer_group_task
