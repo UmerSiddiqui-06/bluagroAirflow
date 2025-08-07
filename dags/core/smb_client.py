@@ -13,28 +13,38 @@ class _CustomerSubFamily:
     """Handles customer subfamily data operations"""
     KEYS = ['Id', 'Caption']
     CSV_FILE = os.getenv('SMB_CUSTOMER_SUBFAMILY_CSV', 'customer_subfamily.csv')
+    _file_initialized = False  # Class-level flag to track if we've initialized the file
 
     @classmethod
     def sync(cls, entry):
         """
         Synchronizes a single customer subfamily entry with the existing CSV file.
-        - Creates the CSV if it doesn't exist.
+        - Creates the CSV on first sync call (regardless of file existence)
         - Updates the entry if modified.
         - Skips if no change is detected.
         """
         logger.info(f"Starting sync for Customer SubFamily: {entry['Id']} - {entry['Caption']}")
-        
+
+        # Initialize file on first sync call (executes exactly once per program run)
+        if not cls._file_initialized:
+            logger.info(f"Initializing CSV file on first sync call: {cls.CSV_FILE}")
+            try:
+                SMBClient._create_csv(cls.CSV_FILE)  # Will create empty file or overwrite existing
+                logger.debug("CSV file initialized successfully")
+            except Exception as e:
+                logger.error(f"Failed to initialize CSV file: {e}")
+                raise
+            cls._file_initialized = True
+
         try:
-            logger.debug(f"Attempting to read CSV file: {cls.CSV_FILE}")
+            logger.debug(f"Reading CSV file: {cls.CSV_FILE}")
             csv_df = SMBClient._read_csv(cls.CSV_FILE)
             logger.debug(f"CSV file read successfully with {len(csv_df)} records")
         except RuntimeError as e:
-            logger.warning(f"CSV file not found or unreadable: {e}. Creating new CSV file.")
-            SMBClient._create_csv(cls.CSV_FILE)
-            csv_df = pd.DataFrame(columns=cls.KEYS)
-            logger.debug("Created new empty DataFrame for syncing")
+            logger.error(f"Failed to read CSV file after initialization: {e}")
+            csv_df = pd.DataFrame(columns=cls.KEYS)  # Fallback to empty DataFrame
 
-        # Search for existing record in CSV
+        # Rest of your existing sync logic...
         logger.debug(f"Looking for existing record with Id: {entry['Id']}")
         existing_record = None
         matched_rows = csv_df[csv_df["Id"] == entry["Id"]]
@@ -93,21 +103,31 @@ class _Contact:
         "AddressFields_State", "AddressFields_CountryIsoCode"
     ]
     CSV_FILE = os.getenv('SMB_CONTACT_CSV', 'contact.csv')
+    _file_initialized = False  # Class-level flag to track initialization
 
     @classmethod
     def sync(cls, entry):
         """Synchronizes a single contact entry with the existing CSV file."""
         logger.info(f"Starting sync for Contact: Id={entry['Id']}")
 
+        # Initialize file on first sync call (executes exactly once per program run)
+        if not cls._file_initialized:
+            logger.info(f"Initializing CSV file on first sync call: {cls.CSV_FILE}")
+            try:
+                SMBClient._create_csv(cls.CSV_FILE)  # Will create empty file or overwrite existing
+                logger.debug("CSV file initialized successfully")
+            except Exception as e:
+                logger.error(f"Failed to initialize CSV file: {e}")
+                raise
+            cls._file_initialized = True
+
         try:
             logger.debug(f"Reading CSV file: {cls.CSV_FILE}")
             csv_df = SMBClient._read_csv(cls.CSV_FILE)
             logger.debug(f"CSV file read successfully with {len(csv_df)} records")
         except RuntimeError as e:
-            logger.warning(f"CSV file not found or unreadable: {e}. Creating a new CSV file.")
-            SMBClient._create_csv(cls.CSV_FILE)
-            csv_df = pd.DataFrame(columns=cls.KEYS)
-            logger.debug("Initialized empty DataFrame after creating new CSV")
+            logger.error(f"Failed to read CSV file after initialization: {e}")
+            csv_df = pd.DataFrame(columns=cls.KEYS)  # Fallback to empty DataFrame
 
         # Locate existing record
         logger.debug(f"Searching for existing contact with Id: {entry['Id']}")
@@ -160,21 +180,31 @@ class _ThirdReference:
     """Handles third party reference data operations"""
     KEYS = ["ThirdId", "ItemId", "Reference"]
     CSV_FILE = os.getenv('SMB_THIRDREFERENCE_CSV', 'thirdreference.csv')
+    _file_initialized = False  # Class-level flag to track initialization
 
     @classmethod
     def sync(cls, entry):
         """Synchronizes a ThirdReference entry with the CSV file."""
         logger.info(f"Starting sync for ThirdReference: ItemId={entry['ItemId']}, ThirdId={entry['ThirdId']}")
 
+        # Initialize file on first sync call (executes exactly once per program run)
+        if not cls._file_initialized:
+            logger.info(f"Initializing CSV file on first sync call: {cls.CSV_FILE}")
+            try:
+                SMBClient._create_csv(cls.CSV_FILE)  # Will create empty file or overwrite existing
+                logger.debug("CSV file initialized successfully")
+            except Exception as e:
+                logger.error(f"Failed to initialize CSV file: {e}")
+                raise
+            cls._file_initialized = True
+
         try:
             logger.debug(f"Reading CSV file: {cls.CSV_FILE}")
             csv_df = SMBClient._read_csv(cls.CSV_FILE)
             logger.debug(f"CSV file read successfully with {len(csv_df)} records")
         except RuntimeError as e:
-            logger.warning(f"Failed to read CSV: {e}. Creating a new CSV file.")
-            SMBClient._create_csv(cls.CSV_FILE)
-            csv_df = pd.DataFrame(columns=cls.KEYS)
-            logger.debug("Initialized empty DataFrame after creating new CSV")
+            logger.error(f"Failed to read CSV file after initialization: {e}")
+            csv_df = pd.DataFrame(columns=cls.KEYS)  # Fallback to empty DataFrame
 
         # Locate existing record
         logger.debug(f"Searching for record with ItemId={entry['ItemId']} and ThirdId={entry['ThirdId']}")
@@ -228,7 +258,6 @@ class _ThirdReference:
         SMBClient._store_csv(updated_df, cls.CSV_FILE)
 
         logger.info(f"Successfully synced ThirdReference: ItemId={entry['ItemId']}, ThirdId={entry['ThirdId']}")
-
 
 
 class _Invoice:
