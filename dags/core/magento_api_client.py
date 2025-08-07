@@ -460,7 +460,8 @@ class CustomerGroup(MagentoAPIBase):
         if not matched_group:
             raise Exception(f"No customer group found with ID part '{id_part}'.")
 
-        updated_payload["id"] = matched_group["id"]
+        group_id = matched_group["id"]
+        updated_payload["id"] = group_id
 
         url = f"{cls._get_base_url()}/rest/V1/customerGroups/{group_id}"
         wrapped_payload = {"group": updated_payload}
