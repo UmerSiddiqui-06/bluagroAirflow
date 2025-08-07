@@ -58,7 +58,6 @@ logger = setup_logger()
 
 
 def send_buffered_errors(subject: str = "Airflow DAG - Error Log", to_emails: list = None):
-    logger.error("Sending buffered error messages via email")
     """
     Sends all buffered error messages via email. Can be used as a standalone Airflow task.
     """
@@ -77,8 +76,8 @@ def send_buffered_errors(subject: str = "Airflow DAG - Error Log", to_emails: li
 
     try:
         send_email(to=recipients, subject=subject, html_content=html_content)
-        logging.getLogger("AppLogger").info("Error notification email sent.")
+        logger.info(f"Error email sent successfully to {recipients}")
     except Exception as e:
-        logging.getLogger("AppLogger").error(f"Failed to send error email: {str(e)}")
+        logger.error(f"Failed to send error email: {e}", exc_info=True)
 
     error_messages.clear()
