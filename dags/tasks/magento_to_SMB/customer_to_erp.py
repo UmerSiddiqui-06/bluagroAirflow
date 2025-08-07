@@ -21,10 +21,10 @@ def generate_contact_entry(record):
         "ContactFields_CellPhone": shipping.get("telephone", None) if shipping else None,
 
         # Address fields
-        "AddressFields_Address1": shipping.get("street", [None])[0] if shipping else None,
-        "AddressFields_Address2": shipping.get("street", [None])[1] if shipping else None,
-        "AddressFields_Address3": shipping.get("street", [None])[2] if shipping else None,
-        "AddressFields_Address4": shipping.get("street", [None])[3] if shipping else None,
+        "AddressFields_Address1": (shipping.get("street", []) + [None]*4)[0] if shipping else None,
+        "AddressFields_Address2": (shipping.get("street", []) + [None]*4)[1] if shipping else None,
+        "AddressFields_Address3": (shipping.get("street", []) + [None]*4)[2] if shipping else None,
+        "AddressFields_Address4": (shipping.get("street", []) + [None]*4)[3] if shipping else None,
         "AddressFields_ZipCode": shipping.get("postcode", None) if shipping else None,
         "AddressFields_City": shipping.get("city", None) if shipping else None,
         "AddressFields_State": shipping.get("region", {}).get("region") if shipping else None,
