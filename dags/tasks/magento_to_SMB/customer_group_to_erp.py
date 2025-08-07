@@ -6,7 +6,11 @@ from utils.logger import logger
 
 
 def generate_customer_subfamily_entry(record):
-    id_part, caption_part = record["code"].split("-", 1)  # split only at the first hyphen
+    parts = record["code"].split("-", 1)
+    if len(parts) == 2:
+        id_part, caption_part = parts
+    else:
+        id_part, caption_part = None, parts[0]
     return {
         "ID": id_part,
         "Caption": caption_part,
