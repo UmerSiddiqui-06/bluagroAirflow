@@ -95,64 +95,64 @@ class _Contact:
 
     @classmethod
     def sync(cls, entry):
-        """Synchronizes contact data"""
-        logger.info(f"Starting sync for contact with Id: {entry['Id']}")
+        """Synchronizes a single contact entry with the existing CSV file."""
+        logger.info(f"Starting sync for Contact: Id={entry['Id']}")
 
         try:
             logger.debug(f"Reading CSV file: {cls.CSV_FILE}")
             csv_df = SMBClient._read_csv(cls.CSV_FILE)
-            logger.debug(f"Successfully read CSV with {len(csv_df)} records")
+            logger.debug(f"CSV file read successfully with {len(csv_df)} records")
         except RuntimeError as e:
-            logger.warning(f"CSV file not found or unreadable: {e}. Creating new CSV.")
+            logger.warning(f"CSV file not found or unreadable: {e}. Creating a new CSV file.")
             SMBClient._create_csv(cls.CSV_FILE)
             csv_df = pd.DataFrame(columns=cls.KEYS)
-            logger.debug("Initialized empty DataFrame after CSV creation")
+            logger.debug("Initialized empty DataFrame after creating new CSV")
 
-        # Find existing record
+        # Locate existing record
         logger.debug(f"Searching for existing contact with Id: {entry['Id']}")
-        existing_record = None
         matched_rows = csv_df[csv_df["Id"] == entry["Id"]]
+        existing_record = matched_rows.iloc[0].to_dict() if not matched_rows.empty else None
 
-        if not matched_rows.empty:
-            logger.debug(f"Found matching contact in CSV for Id: {entry['Id']}")
-            existing_record = matched_rows.iloc[0].to_dict()
+        if existing_record:
+            logger.debug(f"Found existing contact in CSV with Id: {entry['Id']}")
         else:
-            logger.debug(f"No matching contact in CSV. Checking ERP DB.")
+            logger.debug(f"No matching contact in CSV. Checking ERP database.")
             existing_record = ERPDatabaseClient.Contact.get_by_id(entry["Id"])
             if existing_record:
                 logger.debug(f"Found contact in ERP DB with Id: {entry['Id']}")
             else:
-                logger.debug(f"No contact found in ERP DB with Id: {entry['Id']}")
+                logger.debug(f"No contact found in ERP DB for Id: {entry['Id']}")
 
-        # Prepare synced record
+        # Determine sync action
         if not existing_record:
             logger.info(f"Creating new contact entry for Id: {entry['Id']}")
             synced_record = {key: entry.get(key) for key in cls.KEYS}
         else:
-            logger.debug(f"Checking for modifications to contact with Id: {entry['Id']}")
+            logger.debug(f"Checking for changes in contact with Id: {entry['Id']}")
             is_modified = any(
                 existing_record.get(field) != entry[field]
                 for field in entry if field in cls.KEYS
             )
 
             if not is_modified:
-                logger.info(f"No changes detected for contact with Id: {entry['Id']}. Skipping update.")
+                logger.info(f"No changes detected for contact with Id: {entry['Id']}. Skipping sync.")
                 return
 
-            logger.info(f"Updating existing contact record for Id: {entry['Id']}")
+            logger.info(f"Changes detected. Updating contact entry for Id: {entry['Id']}")
             synced_record = {key: entry.get(key) for key in cls.KEYS}
 
-        # Update and store
-        logger.debug(f"Removing old record (if any) from CSV for Id: {synced_record['Id']}")
+        # Update and save CSV
+        logger.debug(f"Removing any existing contact record from CSV with Id: {synced_record['Id']}")
         csv_df = csv_df[csv_df["Id"] != synced_record["Id"]]
 
         logger.debug(f"Appending updated contact record for Id: {synced_record['Id']}")
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
 
-        logger.debug(f"Storing updated CSV file with {len(updated_df)} records")
+        logger.debug(f"Saving updated CSV file with {len(updated_df)} records")
         SMBClient._store_csv(updated_df, cls.CSV_FILE)
 
         logger.info(f"Successfully synced contact with Id: {entry['Id']}")
+
 
 
 class _ThirdReference:
@@ -162,59 +162,58 @@ class _ThirdReference:
 
     @classmethod
     def sync(cls, entry):
-        """Synchronizes third party reference data"""
+        """Synchronizes a ThirdReference entry with the CSV file."""
         logger.info(f"Starting sync for ThirdReference: ItemId={entry['ItemId']}, ThirdId={entry['ThirdId']}")
 
         try:
             logger.debug(f"Reading CSV file: {cls.CSV_FILE}")
             csv_df = SMBClient._read_csv(cls.CSV_FILE)
-            logger.debug(f"Successfully read CSV with {len(csv_df)} records")
+            logger.debug(f"CSV file read successfully with {len(csv_df)} records")
         except RuntimeError as e:
-            logger.warning(f"CSV read failed: {e}. Creating new CSV file.")
+            logger.warning(f"Failed to read CSV: {e}. Creating a new CSV file.")
             SMBClient._create_csv(cls.CSV_FILE)
             csv_df = pd.DataFrame(columns=cls.KEYS)
-            logger.debug("Initialized empty DataFrame after CSV creation")
+            logger.debug("Initialized empty DataFrame after creating new CSV")
 
-        # Find existing record
-        logger.debug(f"Searching for existing record in CSV with ItemId={entry['ItemId']} and ThirdId={entry['ThirdId']}")
-        existing_record = None
-        csv_match = csv_df[
+        # Locate existing record
+        logger.debug(f"Searching for record with ItemId={entry['ItemId']} and ThirdId={entry['ThirdId']}")
+        matched_rows = csv_df[
             (csv_df["ItemId"] == entry["ItemId"]) & 
             (csv_df["ThirdId"] == entry["ThirdId"])
         ]
+        existing_record = matched_rows.iloc[0].to_dict() if not matched_rows.empty else None
 
-        if not csv_match.empty:
+        if existing_record:
             logger.debug("Found matching record in CSV")
-            existing_record = csv_match.iloc[0].to_dict()
         else:
-            logger.debug("No match found in CSV. Looking up in ERP DB.")
+            logger.debug("No match found in CSV. Checking ERP database.")
             existing_record = ERPDatabaseClient.ThirdReference.get_by_item_id_and_third_id(
                 entry["ItemId"], entry["ThirdId"]
             )
             if existing_record:
-                logger.debug("Found record in ERP DB")
+                logger.debug("Found record in ERP database")
             else:
-                logger.debug("No matching record found in ERP DB")
+                logger.debug("No record found in ERP database")
 
-        # Prepare synced record
+        # Determine sync action
         if not existing_record:
             logger.info(f"Creating new ThirdReference entry: ItemId={entry['ItemId']}, ThirdId={entry['ThirdId']}")
             synced_record = {key: entry.get(key) for key in cls.KEYS}
         else:
-            logger.debug("Checking for differences with existing record")
+            logger.debug("Checking for changes between existing and incoming entry")
             is_modified = any(
                 existing_record.get(field) != entry[field]
                 for field in entry if field in cls.KEYS
             )
 
             if not is_modified:
-                logger.info(f"No changes detected for ItemId={entry['ItemId']}, ThirdId={entry['ThirdId']}. Skipping update.")
+                logger.info(f"No changes detected for ItemId={entry['ItemId']}, ThirdId={entry['ThirdId']}. Skipping sync.")
                 return
 
-            logger.info(f"Updating existing record for ItemId={entry['ItemId']}, ThirdId={entry['ThirdId']}")
+            logger.info(f"Changes detected. Updating record for ItemId={entry['ItemId']}, ThirdId={entry['ThirdId']}")
             synced_record = {key: entry.get(key) for key in cls.KEYS}
 
-        # Update and store
+        # Update CSV
         logger.debug(f"Removing existing record from CSV for ItemId={synced_record['ItemId']}, ThirdId={synced_record['ThirdId']}")
         csv_df = csv_df[
             ~((csv_df["ItemId"] == synced_record["ItemId"]) & 
@@ -224,7 +223,7 @@ class _ThirdReference:
         logger.debug("Appending new/updated record to DataFrame")
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
 
-        logger.debug(f"Storing updated CSV with {len(updated_df)} records")
+        logger.debug(f"Saving updated CSV with {len(updated_df)} records")
         SMBClient._store_csv(updated_df, cls.CSV_FILE)
 
         logger.info(f"Successfully synced ThirdReference: ItemId={entry['ItemId']}, ThirdId={entry['ThirdId']}")
