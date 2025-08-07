@@ -16,6 +16,8 @@ class _CustomerSubFamily:
     @classmethod
     def sync(cls, entry):
         """Synchronizes customer subfamily data"""
+        logger.info(f"Syncing customer subfamily: {entry['caption']}")
+
         try:
             csv_df = SMBClient._read_csv(cls.CSV_FILE)
         except RuntimeError:
@@ -23,6 +25,7 @@ class _CustomerSubFamily:
             csv_df = pd.DataFrame()
 
         # Find existing record
+        logger.debug(f"Searching for existing record: {entry['caption']}")
         existing_record = None
         matched_rows = csv_df[csv_df["Id"] == entry["Id"]]
         
@@ -33,6 +36,7 @@ class _CustomerSubFamily:
 
         # Prepare synced record
         if not existing_record:
+            logger.debug(f"No existing record found. Creating new record for {entry['caption']}")
             synced_record = {key: entry.get(key) for key in cls.KEYS}
         else:
             is_modified = any(
@@ -41,14 +45,18 @@ class _CustomerSubFamily:
             )
             
             if not is_modified:
+                logger.debug(f"No changes found for {entry['caption']}. Skipping.")
                 return
                 
+            logger.debug(f"Updating existing record for {entry['caption']}")
             synced_record = {key: existing_record.get(key) for key in cls.KEYS}
 
         # Update and store
+        logger.debug(f"Updating csv for {entry['caption']}")
         csv_df = csv_df[csv_df["Id"] != synced_record["Id"]]
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
         SMBClient._store_csv(updated_df, cls.CSV_FILE)
+        logger.info(f"Synced customer subfamily: {entry['caption']}")
 
 class _Contact:
     """Handles contact data operations"""
