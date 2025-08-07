@@ -441,18 +441,37 @@ class CustomerGroup(MagentoAPIBase):
 
     @classmethod
     def update(cls, updated_payload):
-        group_code = updated_payload["code"]
-        group_id = cls.get_id_by_name(group_code)
-        if not group_id:
-            raise Exception(f"No customer group found with code '{group_code}'.")
-        updated_payload["id"] = group_id
+        full_code = updated_payload["code"]
+        if not full_code or "-" not in full_code:
+            raise Exception("Customer group 'code' must be in 'id-name' format (e.g., '123-B2B').")
+
+        id_part, _ = full_code.split("-", 1)
+
+        # Find the group where code starts with "id_part-"
+        all_groups = cls.get_all()  # [{'id': ..., 'code': '123-B2B'}, ...]
+
+        matched_group = None
+        for group in all_groups:
+            group_code = group["code"]
+            if group_code.startswith(f"{id_part}-"):
+                matched_group = group
+                break
+
+        if not matched_group:
+            raise Exception(f"No customer group found with ID part '{id_part}'.")
+
+        updated_payload["id"] = matched_group["id"]
+
         url = f"{cls._get_base_url()}/rest/V1/customerGroups/{group_id}"
         wrapped_payload = {"group": updated_payload}
+
         response = requests.put(url, headers=cls._get_headers(), json=wrapped_payload)
+
         if response.status_code == 200:
             return response.json()
         else:
             raise Exception(f"Failed to update group: {response.status_code} - {response.text}")
+
     
 
     @classmethod
@@ -1007,23 +1026,32 @@ class MagentoAPIClient(MagentoAPIBase):
             if not full_code or "-" not in full_code:
                 raise ValueError("customer_group payload 'code' must be in 'id-code' format")
 
-            id_part, code_part = full_code.split("-", 1)
-            logger.info(f"Checking customer group with ID part: {id_part} and code part: {code_part}")
-            all_groups = CustomerGroup.get_all()  # [{'id': ..., 'code': '123-ABC'}, ...]
+            id_part, _ = full_code.split("-", 1)
+            logger.info(f"Checking customer group with ID part: {id_part}")
+
+            all_groups = CustomerGroup.get_all()  # [{'id': ..., 'code': '123-ABC', 'tax_class_id': ...}, ...]
 
             for group in all_groups:
                 group_code = group.get("code", "")
                 if "-" not in group_code:
                     continue
 
-                group_id_part, group_code_part = group_code.split("-", 1)
-                logger.info(f"Comparing with group ID part: {group_id_part} and code part: {group_code_part}")
+                group_id_part, _ = group_code.split("-", 1)
                 if group_id_part == id_part:
-                    if group_code_part != code_part:
-                        return 1  # Code differs, needs update
-                    return 0  # Code matches, no update
+                    logger.info(f"Found matching group: {group}")
 
-            return -1  # No matching ID found
+                    # Compare all keys in payload with the matched group
+                    for key, value in payload.items():
+                        if key not in group:
+                            logger.info(f"Key '{key}' not found in existing group")
+                            return 1
+                        if group[key] != value:
+                            logger.info(f"Field mismatch: key='{key}', payload='{value}' vs group='{group[key]}'")
+                            return 1
+
+                    return 0  # All fields match exactly
+
+            return -1  # No matching ID part found
 
         elif payload_type == "company":
             try:
