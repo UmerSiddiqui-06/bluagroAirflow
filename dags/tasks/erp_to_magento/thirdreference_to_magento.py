@@ -55,10 +55,5 @@ def sync_third_reference_to_magento(**kwargs):
                 logger.error(f"Failed to process third reference {record['Id']}: {str(e)}", exc_info=True)
 
         logger.info(f"✅ sync_third_reference_to_magento completed: {success_count} success, {failure_count} failed")
-        all=MagentoAPIClient.CustomReference.get_all()  #TODO: This line is for debugging purposes, remove in production
-        logger.info(f"Fetched {len(all)} custom references from Magento API")
-        for ref in all:
-            logger.info(f"Custom Reference: {ref}")
-
     except Exception as e:
         logger.error(f"Error during third reference sync: {str(e)}", exc_info=True)
