@@ -114,34 +114,21 @@ def generate_billing_address_payload(record):
     return payload
 
 def send_customer_payload(payload):
-    logger.info(f"Sending customer payload: {payload}")
     status = MagentoAPIClient.check_payload_status('customer', payload)
-    logger.info(f"Customer payload status: {status}")
     if status == -1:
-        logger.info("Creating customer...")
         MagentoAPIClient.Customer.create(payload)
-        logger.info("Customer created successfully")
     elif status == 1:
-        logger.info("Updating customer...")
         MagentoAPIClient.Customer.update(payload)
-        logger.info("Customer updated successfully")
 
 def send_address_payload(payload):
-    logger.info(f"Sending address payload: {payload}")
     status = MagentoAPIClient.check_payload_status("address", payload)
-    logger.info(f"Address payload status: {status}")
     if status == -1:
-        logger.info(f"Creating address...")
         MagentoAPIClient.Address.create(payload)
-        logger.info(f"Address created successfully")
     elif status == 1:
-        logger.info(f"Updating address...")
         MagentoAPIClient.Address.update(payload)
-        logger.info(f"Address updated successfully")
 def sync_contact_to_magento(**kwargs):
     try:
-        logger.info("DB connected successfully")
-
+        logger.info("Starting contact sync to Magento")
         dag_id = kwargs['dag'].dag_id
         last_run_date = get_last_dag_run_successful_date(dag_id)
         logger.info(f"Last successful run date: {last_run_date} in sync_contact_to_magento")
@@ -158,11 +145,11 @@ def sync_contact_to_magento(**kwargs):
             logger.info(f"Found {len(rows)} contacts to process")
             for record in rows:
                 try:
+                    logger.info(f"Processing contact {record['Id']}")
                     if record["IsWebContact"] == 0 and record["IsMainDelivery"] == 0:
                         logger.info(f"Skipping contact {record['Id']} as its syncing is disabled")
                         continue
                     
-                    logger.info(f"Processing contact {record['Id']}")
                     send_customer_payload(
                         generate_customer_payload(record)
                         )
@@ -215,7 +202,6 @@ def sync_contact_to_magento(**kwargs):
                 if not id_contact_ebp:
                     logger.warning(f"Skipping Magento customer ID {customer['id']} due to missing id_contact_ebp")
                     continue
-                logger.info(f"Found id_contact_ebp: {id_contact_ebp} for Magento customer ID {customer['id']}")
                 erp_contact = None
                 try:
                     erp_contact = ERPDatabaseClient.Contact.get_by_id(id_contact_ebp)
@@ -224,7 +210,6 @@ def sync_contact_to_magento(**kwargs):
                     continue
 
                 if not erp_contact or not erp_contact["IsWebContact"]:
-                    logger.info(f"Deleting Magento customer ID {customer['id']} — ERP contact {id_contact_ebp} not found or has IsWebContact=False")
                     try:
                         MagentoAPIClient.Customer.delete(customer["id"])
                         logger.info(f"Deleted Magento customer ID {customer['id']}")

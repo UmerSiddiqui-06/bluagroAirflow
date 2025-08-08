@@ -12,25 +12,17 @@ def generate_customer_group_payload(record):
 def send_customer_group_payload(payload):
     status = MagentoAPIClient.check_payload_status("customer_group", payload)
     if status == -1:
-        logger.info("Creating customer group...")
         MagentoAPIClient.CustomerGroup.create(payload)
-        logger.info("Customer group created successfully")
     elif status == 1:
-        logger.info("Updating customer group...")
         MagentoAPIClient.CustomerGroup.update(payload)
-        logger.info("Customer group updated successfully")
 
 def sync_customersubfamily_to_magento(**kwargs):
     try:
         logger.info("DB connected successfully for customer subfamilies sync")
-        
         # Get the last successful DAG run time
         dag_id = kwargs['dag'].dag_id
         last_run_date = get_last_dag_run_successful_date(dag_id)
-        if last_run_date is None:
-            logger.info("No previous successful run found, syncing all customer subfamilies")
-        else:
-            logger.info(f"Last successful run date: {last_run_date} in sync_customersubfamily_to_magento")
+        logger.info(f"Last successful run date: {last_run_date} in sync_customersubfamily_to_magento")
 
         # Fetch subfamilies
         logger.info("Fetching customer subfamilies...")

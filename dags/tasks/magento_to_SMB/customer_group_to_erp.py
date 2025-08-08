@@ -29,7 +29,7 @@ def sync_customer_group_to_erp(**kwargs):
         last_run_date = get_last_dag_run_successful_date(dag_id)
         logger.info(f"Last successful run date: {last_run_date} in sync_customer_group_to_erp")
 
-        logger.info("Fetching customer groups modified since last successful run")
+        logger.info("Fetching customer groups ...")
         customer_groups = MagentoAPIClient.CustomerGroup.get_all(last_run_date)
 
         if not customer_groups:

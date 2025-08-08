@@ -14,13 +14,9 @@ def send_third_reference_payload(payload):
     status = MagentoAPIClient.check_payload_status("custom_references", payload)
     
     if status == -1:
-        logger.info("Creating third reference...")
         MagentoAPIClient.CustomReference.create(payload)
-        logger.info("Third reference created successfully")
     elif status == 1:
-        logger.info("Updating third reference...")
         MagentoAPIClient.CustomReference.update(payload)
-        logger.info("Third reference updated successfully")
 
 def sync_third_reference_to_magento(**kwargs):
     try:
