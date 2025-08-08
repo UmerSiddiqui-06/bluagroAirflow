@@ -127,7 +127,7 @@ def send_customer_payload(payload):
         logger.info("Customer updated successfully")
 
 def send_address_payload(payload):
-    logger.info(f"Sending address payload: "{payload})
+    logger.info(f"Sending address payload: ",{payload})
     status = MagentoAPIClient.check_payload_status("address", payload)
     logger.info(f"Address payload status: {status}")
     if status == -1:
