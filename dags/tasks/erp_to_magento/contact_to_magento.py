@@ -3,6 +3,7 @@ from core.erp_database_client import ERPDatabaseClient
 from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
 from core.core_utils.field_extractors import extract_custom_attribute_value
+from core.core_utils.infer_gender import infer_gender
 from utils.list_utils import remove_none
 
 def generate_customer_payload(record):
@@ -111,7 +112,7 @@ def generate_billing_address_payload(record):
         "default_billing": True
     }
     return payload
-    
+
 def send_customer_payload(payload):
     status = MagentoAPIClient.check_payload_status('customer', payload)
     if status == -1:
