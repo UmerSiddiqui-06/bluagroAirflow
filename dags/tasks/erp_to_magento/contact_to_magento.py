@@ -115,6 +115,7 @@ def generate_billing_address_payload(record):
 
 def send_customer_payload(payload):
     status = MagentoAPIClient.check_payload_status('customer', payload)
+    logger.info(f"Customer payload status: {status}")
     if status == -1:
         logger.info("Creating customer...")
         MagentoAPIClient.Customer.create(payload)
@@ -125,7 +126,6 @@ def send_customer_payload(payload):
         logger.info("Customer updated successfully")
 
 def send_address_payload(payload):
-    logger.info(f"Sending address payload: {payload}")
     status = MagentoAPIClient.check_payload_status("address", payload)
     logger.info(f"Address payload status: {status}")
     if status == -1:
@@ -213,7 +213,7 @@ def sync_contact_to_magento(**kwargs):
                 if not id_contact_ebp:
                     logger.warning(f"Skipping Magento customer ID {customer['id']} due to missing id_contact_ebp")
                     continue
-
+                logger.info(f"Found id_contact_ebp: {id_contact_ebp} for Magento customer ID {customer['id']}")
                 erp_contact = None
                 try:
                     erp_contact = ERPDatabaseClient.Contact.get_by_id(id_contact_ebp)
