@@ -99,7 +99,6 @@ class Company(MagentoAPIBase):#will update later
         id_client_ebp = cls._extract_id_client_ebp(updated_payload)
         if not id_client_ebp:
             raise Exception("id_client_ebp is required in extension_attributes to locate the company.")
-        logger.info(f"Updating company with id_client_ebp: {id_client_ebp}")
         existing_company = cls.get_by_id_client_ebp(id_client_ebp)
         company_id = existing_company.get("id")
         if not company_id:
@@ -734,11 +733,9 @@ class MagentoAPIClient(MagentoAPIBase):
                         code = attr.get("attribute_code")
                         val = attr.get("value")
                         if existing_attrs.get(code) != val:
-                            logger.info(f"Field mismatch for custom attribute '{code}': payload='{val}' vs existing='{existing_attrs.get(code)}'")
                             return 1
                 else:
                     if existing_data.get(key) != value:
-                        logger.info(f"Field mismatch: key='{key}', payload='{value}' vs existing='{existing_data.get(key)}'")
                         return 1
             return 0
 
@@ -825,7 +822,6 @@ class MagentoAPIClient(MagentoAPIBase):
                 raise ValueError("customer_group payload 'code' must be in 'id-code' format")
 
             id_part, _ = full_code.split("-", 1)
-            logger.info(f"Checking customer group with ID part: {id_part}")
 
             all_groups = CustomerGroup.get_all()  # [{'id': ..., 'code': '123-ABC', 'tax_class_id': ...}, ...]
 
@@ -836,15 +832,11 @@ class MagentoAPIClient(MagentoAPIBase):
 
                 group_id_part, _ = group_code.split("-", 1)
                 if group_id_part == id_part:
-                    logger.info(f"Found matching group: {group}")
-
                     # Compare all keys in payload with the matched group
                     for key, value in payload.items():
                         if key not in group:
-                            logger.info(f"Key '{key}' not found in existing group")
                             return 1
                         if group[key] != value:
-                            logger.info(f"Field mismatch: key='{key}', payload='{value}' vs group='{group[key]}'")
                             return 1
 
                     return 0  # All fields match exactly
@@ -883,18 +875,15 @@ class MagentoAPIClient(MagentoAPIBase):
                         new_custom_attrs = new_ext.get("amcompany_custom_attributes", {})
                         for attr_key, attr_val in new_custom_attrs.items():
                             if existing_custom_attrs.get(attr_key) != attr_val:
-                                logger.info(f"Custom attribute mismatch: {attr_key} - payload='{attr_val}' vs existing='{existing_custom_attrs.get(attr_key)}'")
                                 return 1  # Mismatch found in custom attributes
 
                 elif key == "street":
                     existing_street = existing_data.get("street", [])
                     if [line for line in value if line] != [line for line in existing_street if line]:
-                        logger.info(f"Street mismatch: payload='{value}' vs existing='{existing_street}'")
                         return 1  # Street mismatch
 
                 else:
                     if existing_data.get(key) != value:
-                        logger.info(f"Field mismatch: key='{key}', payload='{value}' vs existing='{existing_data.get(key)}'")
                         return 1  # Other field mismatch
 
             return 0  # No differences found

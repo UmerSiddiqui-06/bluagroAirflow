@@ -28,7 +28,6 @@ class _CustomerSubFamily:
             logger.info(f"Initializing CSV file on first sync call: {cls.CSV_FILE}")
             try:
                 SMBClient._create_csv(cls.CSV_FILE, cls.KEYS)
-                logger.info("CSV file initialized successfully")
             except Exception as e:
                 logger.error(f"Failed to initialize CSV file: {e}")
                 raise
