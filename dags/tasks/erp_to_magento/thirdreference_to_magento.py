@@ -5,7 +5,7 @@ from utils.logger import logger
 
 def generate_third_reference_payload(record):
     return {
-        "id_client": MagentoAPIClient.Customer.get_by_id_contact_ebp(record["ThirdId"])['Id'],
+        "id_client": MagentoAPIClient.Customer.get_by_id_contact_ebp(record["ThirdId"])['id'],
         "sku_produit": record["ItemId"],
         "value": record["Reference"],
     }
@@ -55,7 +55,7 @@ def sync_third_reference_to_magento(**kwargs):
                 logger.error(f"Failed to process third reference {record['Id']}: {str(e)}", exc_info=True)
 
         logger.info(f"✅ sync_third_reference_to_magento completed: {success_count} success, {failure_count} failed")
-        all=MagentoAPIClient.CustomReference.get_all()
+        all=MagentoAPIClient.CustomReference.get_all()  #TODO: This line is for debugging purposes, remove in production
         logger.info(f"Fetched {len(all)} custom references from Magento API")
         for ref in all:
             logger.info(f"Custom Reference: {ref}")
