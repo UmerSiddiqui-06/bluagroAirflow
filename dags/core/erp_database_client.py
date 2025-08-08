@@ -38,9 +38,7 @@ class ERPDatabaseBase:
         # Attempt connection with detailed error handling
         start_time = time()
         try:
-            logger.info(f"Attempting to connect to {server_with_port}...")
             connection = pyodbc.connect(conn_str, timeout=timeout)
-            logger.info(f"Successfully connected to {database} in {time()-start_time:.2f}s")
             return connection
         except pyodbc.OperationalError as e:
             error_msg = (f"Connection failed after {time()-start_time:.2f}s. "
@@ -49,8 +47,7 @@ class ERPDatabaseBase:
             logger.error(error_msg)
             raise ConnectionError(error_msg) from e
         except pyodbc.Error as e:
-            error_msg = f"Database error: {str(e)}"
-            logger.error(error_msg)
+            logger.error(f"Database error: {str(e)}")
             raise ConnectionError(error_msg) from e
 
     @classmethod
@@ -140,7 +137,6 @@ class Contact(ERPDatabaseBase):
         if contact_id is None:
             return None        
         rows = cls.execute_query(query, (contact_id,))
-        logger.info(f"Contact fetched: {rows}")
         return rows[0] if rows else None
 
     @classmethod
