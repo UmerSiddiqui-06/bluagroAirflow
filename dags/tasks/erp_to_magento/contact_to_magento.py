@@ -72,34 +72,46 @@ def generate_shipping_address_payload(record):
 
 
 def generate_billing_address_payload(record):
-    return {
-        "customer_id": ERPDatabaseClient.Customer.get_by_id_contact_edp(record["Id"])['id'],
-        "firstname": ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingContact_FirstName"],
-        "lastname": ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingContact_Name"],
-        "prefix": ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingContact_Civility"],
-        "telephone": ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingContact_Phone"] or ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingContact_CellPhone"],
-        "street": [
-            ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingAddress_Address1"],
-            ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingAddress_Address2"],
-            ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingAddress_Address3"],
-            ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingAddress_Address4"],
-        ],
-        "postcode": ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingAddress_ZipCode"],
-        "city": ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingAddress_City"],
+    erp_customer = ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"]) or {}
+
+    street = remove_none([
+        erp_customer.get("MainInvoicingAddress_Address1"),
+        erp_customer.get("MainInvoicingAddress_Address2"),
+        erp_customer.get("MainInvoicingAddress_Address3"),
+        erp_customer.get("MainInvoicingAddress_Address4"),
+    ])
+
+    magento_customer = MagentoAPIClient.Customer.get_by_id_contact_edp(record["Id"]) or {}
+    customer_id = magento_customer.get('id')
+
+    custom_attributes = []
+    email_contact = erp_customer.get("MainInvoicingContact_Email")
+    if email_contact is not None:
+        custom_attributes.append({
+            "attribute_code": "email_contact",
+            "value": email_contact
+        })
+
+    payload = {
+        "customer_id": customer_id,
+        "firstname": erp_customer.get("MainInvoicingContact_FirstName"),
+        "lastname": erp_customer.get("MainInvoicingContact_Name"),
+        "prefix": erp_customer.get("MainInvoicingContact_Civility"),
+        "telephone": erp_customer.get("MainInvoicingContact_Phone") or erp_customer.get("MainInvoicingContact_CellPhone"),
+        "street": street,
+        "postcode": erp_customer.get("MainInvoicingAddress_ZipCode"),
+        "city": erp_customer.get("MainInvoicingAddress_City"),
         "region": {
-            "region": ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingAddress_State"]
+            "region": erp_customer.get("MainInvoicingAddress_State")
         },
-        "country_id": ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingAddress_CountryIsoCode"],
-        "custom_attributes": [
-            {
-                "attribute_code": "email_contact",
-                "value": ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingContact_Email"]
-            }
-        ],
-        "company": ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["Name"],
-        "vat_id": ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["IntracommunityVATNumber"],
+        "country_id": erp_customer.get("MainInvoicingAddress_CountryIsoCode"),
+        "custom_attributes": custom_attributes,
+        "company": erp_customer.get("Name"),
+        "vat_id": erp_customer.get("IntracommunityVATNumber"),
         "default_billing": True
     }
+    return payload
+    
 def send_customer_payload(payload):
     status = MagentoAPIClient.check_payload_status('customer', payload)
     if status == -1:
