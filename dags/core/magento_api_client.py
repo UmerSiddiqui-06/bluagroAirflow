@@ -719,9 +719,11 @@ class MagentoAPIClient(MagentoAPIBase):
                         code = attr.get("attribute_code")
                         val = attr.get("value")
                         if existing_attrs.get(code) != val:
+                            logger.info(f"Field mismatch for custom attribute '{code}': payload='{val}' vs existing='{existing_attrs.get(code)}'")
                             return 1
                 else:
                     if existing_data.get(key) != value:
+                        logger.info(f"Field mismatch: key='{key}', payload='{value}' vs existing='{existing_data.get(key)}'")
                         return 1
             return 0
 
