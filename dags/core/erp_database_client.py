@@ -137,10 +137,13 @@ class Contact(ERPDatabaseBase):
 
     @classmethod
     def get_by_id(cls, contact_id):
+        logger.info(f"Fetching contact by ID: {contact_id}")
         if contact_id is None:
             return None
+        
         query = "SELECT * FROM Contact WHERE Id = ?"
         rows = cls.execute_query(query, (contact_id,))
+        logger.info(f"Contact fetched: {rows}")
         return rows[0] if rows else None
 
     @classmethod
