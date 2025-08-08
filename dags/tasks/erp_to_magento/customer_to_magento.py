@@ -8,6 +8,14 @@ import json
 # --- Payload Generators ---
 
 def generate_company_payload(record):
+    # Build custom attributes dict, skipping keys with None values
+    custom_attrs = {
+        "_1747233074347_347": record.get("SIREN"),
+        "_1754292691875_875": record.get("Id"),
+    }
+    # Remove keys where the value is None
+    custom_attrs = {k: v for k, v in custom_attrs.items() if v is not None}
+
     return {
         "company_name": record["Name"],
         "legal_name": record["Name"],
@@ -25,19 +33,14 @@ def generate_company_payload(record):
         ),
         "postcode": record["MainInvoicingAddress_ZipCode"],
         "city": record["MainInvoicingAddress_City"],
-        "region":record["MainInvoicingAddress_State"],
+        "region": record["MainInvoicingAddress_State"],
         "country_id": record["MainInvoicingAddress_CountryIsoCode"],
         "extension_attributes": {
-            "amcompany_custom_attributes": json.dumps({
-                "_1747233074347_347": record["SIREN"],
-                "_1754292691875_875": record["Id"],
-            }),
+            "amcompany_custom_attributes": json.dumps(custom_attrs) if custom_attrs else None,
         },
-        "super_user_id": (
-            MagentoAPIClient.Customer.get_by_id_contact_edp(
-                (ERPDatabaseClient.Contact.get_main_by_customer(record["Id"], "delivery") or {}).get('Id')
-            ) or {}
-        ).get('Id'),
+        "super_user_id": MagentoAPIClient.Customer.get_by_id_contact_edp(
+            ERPDatabaseClient.Contact.get_main_by_customer(record["Id"], "delivery")['Id']
+        )['id'],
         "customer_ids": remove_none([
             (MagentoAPIClient.Customer.get_by_id_contact_edp(contact["Id"]) or {}).get("Id")
             for contact in ERPDatabaseClient.Contact.get_by_customer(record["Id"])
