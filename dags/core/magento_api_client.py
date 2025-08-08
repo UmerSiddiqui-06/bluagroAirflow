@@ -99,7 +99,7 @@ class Company(MagentoAPIBase):#will update later
         id_client_ebp = cls._extract_id_client_ebp(updated_payload)
         if not id_client_ebp:
             raise Exception("id_client_ebp is required in extension_attributes to locate the company.")
-
+        logger.info(f"Updating company with id_client_ebp: {id_client_ebp}")
         existing_company = cls.get_by_id_client_ebp(id_client_ebp)
         company_id = existing_company.get("id")
         if not company_id:
