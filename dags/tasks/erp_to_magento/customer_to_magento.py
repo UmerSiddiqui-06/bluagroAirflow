@@ -63,22 +63,16 @@ def generate_company_payload(record):
 
 # --- Send Functions ---
 def send_company_payload(payload):
-    logger.info(f"Sending company payload: {payload}")
     status = MagentoAPIClient.check_payload_status('company', payload)
-    logger.info(f"Payload status: {status}")
     if status == -1:
-        logger.info("Creating company...")
         MagentoAPIClient.Company.create(payload)
-        logger.info("Company created successfully")
     elif status == 1:
-        logger.info("Updating company...")
         MagentoAPIClient.Company.update(payload)
-        logger.info("Company updated successfully")
 
 # --- Main Task Function for DAG ---
 def sync_customer_to_magento(**kwargs):
     try:
-        logger.info("DB connected successfully")
+        logger.info("Starting sync_customer_to_magento...")
 
         dag_id = kwargs['dag'].dag_id
         last_run_date = get_last_dag_run_successful_date(dag_id)
