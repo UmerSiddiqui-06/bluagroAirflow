@@ -42,7 +42,7 @@ def generate_company_payload(record):
             ERPDatabaseClient.Contact.get_main_by_customer(record["Id"], "delivery")['Id']
         )['id'],
         "customer_ids": remove_none([
-            (MagentoAPIClient.Customer.get_by_id_contact_ebp(contact["Id"]) or {}).get("Id")
+            (MagentoAPIClient.Customer.get_by_id_contact_ebp(contact["Id"]) or {}).get("id")
             for contact in ERPDatabaseClient.Contact.get_by_customer(record["Id"])
         ]),
     }

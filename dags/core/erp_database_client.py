@@ -145,12 +145,10 @@ class Contact(ERPDatabaseBase):
 
     @classmethod
     def get_by_customer(cls, customer_id):
-        logger.info(f"Fetching contacts for customer ID: {customer_id}")
         if customer_id is None:
             return []
         query = "SELECT * FROM Contact WHERE AssociatedCustomerId = ?"
         rows = cls.execute_query(query, (customer_id,))
-        logger.info(f"Contacts fetched: {rows}")
         return rows or []
 
     @classmethod
