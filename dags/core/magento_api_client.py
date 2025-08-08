@@ -341,7 +341,7 @@ class Address(MagentoAPIBase):
             raise Exception("Customer ID is required in the payload.")
 
         try:
-            customer_data = cls.get_by_id(customer_id)
+            customer_data = Customer.get_by_id(customer_id)
         except Exception as e:
             raise Exception(f"Failed to retrieve customer profile: {e}")
 
