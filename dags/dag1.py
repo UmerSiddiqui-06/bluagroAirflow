@@ -45,33 +45,32 @@ with DAG(
     max_active_runs=1,
 ) as dag:
 
-    # sync_subfamilies_task = PythonOperator(
-    #     task_id='sync_customersubfamily_to_magento',
-    #     python_callable=sync_customersubfamily_to_magento,
-    # )
+    sync_subfamilies_task = PythonOperator(
+        task_id='sync_customersubfamily_to_magento',
+        python_callable=sync_customersubfamily_to_magento,
+    )
     sync_contact_to_magento_task = PythonOperator(
         task_id='sync_contact_to_magento',
         python_callable=sync_contact_to_magento,
     )
-    # sync_customer_to_magento_task = PythonOperator(
-    #     task_id='sync_customer_to_magento',
-    #     python_callable=sync_customer_to_magento,
-    # )
-    # sync_third_reference_to_magento_task = PythonOperator(
-    #     task_id='sync_third_reference_to_magento',
-    #     python_callable=sync_third_reference_to_magento,
-    # )
-    # store_success_time_task = PythonOperator(
-    #     task_id='store_successful_run_time',
-    #     python_callable=store_successful_run_time,
-    #     trigger_rule='all_success',
-    # )
-    # send_buffered_errors_task = PythonOperator(
-    #     task_id='send_buffered_errors',
-    #     python_callable=send_buffered_errors,
-    #     trigger_rule='all_success',
-    # )
+    sync_customer_to_magento_task = PythonOperator(
+        task_id='sync_customer_to_magento',
+        python_callable=sync_customer_to_magento,
+    )
+    sync_third_reference_to_magento_task = PythonOperator(
+        task_id='sync_third_reference_to_magento',
+        python_callable=sync_third_reference_to_magento,
+    )
+    store_success_time_task = PythonOperator(
+        task_id='store_successful_run_time',
+        python_callable=store_successful_run_time,
+        trigger_rule='all_success',
+    )
+    send_buffered_errors_task = PythonOperator(
+        task_id='send_buffered_errors',
+        python_callable=send_buffered_errors,
+        trigger_rule='all_success',
+    )
 
     # Set the task dependenciesssss
-    # sync_subfamilies_task >> sync_contact_to_magento_task >> sync_customer_to_magento_task >> sync_third_reference_to_magento_task >> store_success_time_task >> send_buffered_errors_task
-    sync_contact_to_magento_task
+    sync_subfamilies_task >> sync_contact_to_magento_task >> sync_customer_to_magento_task >> sync_third_reference_to_magento_task >> store_success_time_task >> send_buffered_errors_task

@@ -201,7 +201,6 @@ class Customer(MagentoAPIBase):
         if "custom_attributes" not in payload["customer"]:
             payload["customer"]["custom_attributes"] = []
         payload["customer"]["custom_attributes"].extend(custom_fields)
-        logger.info(f"Creating customer with payload: {payload}")
         response = requests.post(url, headers=cls._get_headers(), json=payload)
         if response.status_code in [200, 201]:
             return response.json()
