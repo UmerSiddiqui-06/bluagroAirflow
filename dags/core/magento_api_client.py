@@ -862,20 +862,24 @@ class MagentoAPIClient(MagentoAPIBase):
                         try:
                             existing_custom_attrs = json.loads(existing_str) if existing_str else {}
                         except json.JSONDecodeError:
+                            logger.error("Existing custom attributes JSON is corrupt or incompatible.")
                             return 1  # Existing data is corrupt or incompatible
 
                         new_custom_attrs = new_ext.get("amcompany_custom_attributes", {})
                         for attr_key, attr_val in new_custom_attrs.items():
                             if existing_custom_attrs.get(attr_key) != attr_val:
+                                logger.info(f"Custom attribute mismatch: {attr_key} - payload='{attr_val}' vs existing='{existing_custom_attrs.get(attr_key)}'")
                                 return 1  # Mismatch found in custom attributes
 
                 elif key == "street":
                     existing_street = existing_data.get("street", [])
                     if [line for line in value if line] != [line for line in existing_street if line]:
+                        logger.info(f"Street mismatch: payload='{value}' vs existing='{existing_street}'")
                         return 1  # Street mismatch
 
                 else:
                     if existing_data.get(key) != value:
+                        logger.info(f"Field mismatch: key='{key}', payload='{value}' vs existing='{existing_data.get(key)}'")
                         return 1  # Other field mismatch
 
             return 0  # No differences found
