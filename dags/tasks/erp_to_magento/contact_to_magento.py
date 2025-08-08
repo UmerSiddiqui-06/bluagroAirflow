@@ -24,6 +24,7 @@ def generate_customer_payload(record):
     custom_attributes.append({"attribute_code": "id_contact_ebp","value": str(record["Id"])})
 
     return {
+        "id": record["xx_customer_magento"],
         "email": record["ContactFields_Email"],
         "firstname": record["ContactFields_FirstName"],
         "lastname": record["ContactFields_Name"],

@@ -748,11 +748,11 @@ class MagentoAPIClient(MagentoAPIBase):
                 else:
                     return 0
 
-            xx_customer_magento = payload.get("xx_customer_magento")
+            magento_id = payload.get("id")  # changed from "xx_customer_magento" to "id"
 
-            if xx_customer_magento:
+            if magento_id:
                 try:
-                    magento_customer = MagentoAPIClient.Customer.get_by_id(xx_customer_magento)
+                    magento_customer = MagentoAPIClient.Customer.get_by_id(magento_id)
                 except Exception:
                     magento_customer = None
 
