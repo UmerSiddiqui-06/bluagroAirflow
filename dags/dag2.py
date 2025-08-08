@@ -42,15 +42,15 @@ with DAG(
     #     python_callable=sync_customer_group_to_erp,
     # )
 
-    sync_customer_task = PythonOperator(
-        task_id='sync_customer_to_erp',
-        python_callable=sync_customer_to_erp,
-    )
-
-    # sync_custom_reference_task = PythonOperator(
-    #     task_id='sync_custom_reference_to_erp',
-    #     python_callable=sync_custom_reference_to_erp,
+    # sync_customer_task = PythonOperator(
+    #     task_id='sync_customer_to_erp',
+    #     python_callable=sync_customer_to_erp,
     # )
+
+    sync_custom_reference_task = PythonOperator(
+        task_id='sync_custom_reference_to_erp',
+        python_callable=sync_custom_reference_to_erp,
+    )
 
     # store_success_time_task = PythonOperator(
     #     task_id='store_successful_run_time',
@@ -65,4 +65,4 @@ with DAG(
     # )
 
     # Set task dependencies
-    sync_customer_task
+    sync_custom_reference_task
