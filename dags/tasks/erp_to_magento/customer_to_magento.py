@@ -8,12 +8,22 @@ import json
 # --- Payload Generators ---
 
 def generate_company_payload(record):
+    customer_ids = []
+    contacts = ERPDatabaseClient.Contact.get_by_customer(record["Id"])
+    for contact in contacts:
+        try:
+            customer = MagentoAPIClient.Customer.get_by_id_contact_ebp(contact["Id"])
+            if customer and "id" in customer:
+                customer_ids.append(customer["id"])
+        except ValueError:
+            logger.warning(f"No Magento customer found for contact id {contact['Id']}")
+            # skip missing customers
+
     # Build custom attributes dict, skipping keys with None values
     custom_attrs = {
         "_1747233074347_347": record.get("SIREN"),
         "_1754292691875_875": record.get("Id"),
     }
-    # Remove keys where the value is None
     custom_attrs = {k: v for k, v in custom_attrs.items() if v is not None}
 
     return {
@@ -41,10 +51,7 @@ def generate_company_payload(record):
         "super_user_id": MagentoAPIClient.Customer.get_by_id_contact_ebp(
             ERPDatabaseClient.Contact.get_main_by_customer(record["Id"], "delivery")['Id']
         )['id'],
-        "customer_ids": remove_none([
-            (MagentoAPIClient.Customer.get_by_id_contact_ebp(contact["Id"]) or {}).get("id")
-            for contact in ERPDatabaseClient.Contact.get_by_customer(record["Id"])
-        ]),
+        "customer_ids": customer_ids,
     }
 
 # --- Send Functions ---
