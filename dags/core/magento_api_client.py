@@ -473,44 +473,18 @@ class CustomerGroup(MagentoAPIBase):
         else:
             raise Exception(f"Failed to update group: {response.status_code} - {response.text}")
 
-    
 
     @classmethod
-    def get_by_name(cls, group_code):
-        url = f"{cls._get_base_url()}/rest/V1/customerGroups/search"
-        params = {
-            "searchCriteria[filter_groups][0][filters][0][field]": "code",
-            "searchCriteria[filter_groups][0][filters][0][value]": group_code,
-            "searchCriteria[filter_groups][0][filters][0][condition_type]": "eq"
-        }
-        response = requests.get(url, headers=cls._get_headers(), params=params)
-        if response.status_code == 200:
-            items = response.json().get("items", [])
-            return items[0] if items else None
-        else:
-            raise Exception(f"Failed to fetch customer group: {response.status_code} - {response.text}")
-
-
-    @classmethod
-    def get_id_by_name(cls, group_name):
-        if not group_name:
-            raise ValueError("Group name cannot be empty")
-        url = f"{cls._get_base_url()}/rest/V1/customerGroups/search"
-        params = {
-            "searchCriteria[filter_groups][0][filters][0][field]": "code",
-            "searchCriteria[filter_groups][0][filters][0][value]": group_name,
-            "searchCriteria[filter_groups][0][filters][0][condition_type]": "eq"
-        }
-        response = requests.get(url, headers=cls._get_headers(), params=params)
-        response.raise_for_status()
-        items = response.json().get("items", [])
-        if not items:
-            raise ValueError(f"No customer group found for '{group_name}'")
-        group_id = items[0].get("id")
-        if not group_id:
-            raise ValueError("Group ID not found in response")
-        return group_id
-
+    def get_by_id_subfamily_ebp(cls, id_subfamily_ebp):
+        """
+        Fetch the first customer group whose code starts with '{id_subfamily_ebp}-'.
+        """
+        all_groups = cls.get_all()  # Assuming this returns a list of groups with 'code' key
+        for group in all_groups:
+            group_code = group.get("code", "")
+            if group_code.startswith(f"{id_subfamily_ebp}-"):
+                return group
+        return None
 
     @classmethod
     def get_all(cls, time=None):
