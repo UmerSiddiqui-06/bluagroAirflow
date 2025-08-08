@@ -7,11 +7,15 @@ from core.core_utils.field_extractors import extract_default_shipping_address, e
 def generate_contact_entry(record):
     logger.debug(f"_____________Generating contact entry for record: {record}")
     company_id_of_customer = extract_amcompany_custom_attribute_value(record["extension_attributes"], "company_id")
+    super_user_of_company=None
+    if company_id_of_customer:
+        try:
+            super_user_of_company = MagentoAPIClient.Company.get_by_id(company_id_of_customer)["super_user_id"]
+        except Exception as e:
+            logger.error(f"Error fetching company by ID {company_id_of_customer}: {e}")
     logger.debug(f"company_id_of_customer: {company_id_of_customer}")
-    super_user_of_company = MagentoAPIClient.Company.get_by_id(company_id_of_customer)["super_user_id"]
     logger.debug(f"super_user_of_company: {super_user_of_company}")
     id_contact_ebp = extract_custom_attribute_value(record["custom_attributes"], "id_contact_ebp")
-    logger.debug(f"id_contact_ebp: {id_contact_ebp}")
 
     shipping = extract_default_shipping_address(record["addresses"])
     logger.debug(f"shipping: {shipping}")
