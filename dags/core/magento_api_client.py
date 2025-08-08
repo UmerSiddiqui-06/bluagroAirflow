@@ -717,28 +717,54 @@ class MagentoAPIClient(MagentoAPIBase):
             raise ValueError("Payload cannot be empty")
 
         if payload_type == "customer":
-            try:
-                contact_id = Customer._get_contact_id(payload)
-            except Exception:
-                return -1
-            try:
-                existing_data = Customer.get_by_id_contact_ebp(contact_id)
-            except Exception:
-                return -1
-            for key, value in payload.items():
-                if key == "custom_attributes":
-                    existing_attrs = {attr["attribute_code"]: attr["value"]
-                                    for attr in existing_data.get("custom_attributes", [])}
-                    for attr in value:
-                        code = attr.get("attribute_code")
-                        val = attr.get("value")
-                        if existing_attrs.get(code) != val:
-                            return 1
-                else:
-                    if existing_data.get(key) != value:
-                        return 1
-            return 0
+            def has_differences(existing_data, payload):
+                for key, value in payload.items():
+                    if key == "custom_attributes":
+                        existing_attrs = {attr["attribute_code"]: attr["value"]
+                                        for attr in existing_data.get("custom_attributes", [])}
+                        for attr in value:
+                            code = attr.get("attribute_code")
+                            val = attr.get("value")
+                            if existing_attrs.get(code) != val:
+                                return True
+                    else:
+                        if existing_data.get(key) != value:
+                            return True
+                return False
 
+            def fallback_compare_by_contact_id(payload):
+                try:
+                    contact_id = Customer._get_contact_id(payload)
+                except Exception:
+                    return -1
+
+                try:
+                    existing_data = Customer.get_by_id_contact_ebp(contact_id)
+                except Exception:
+                    return -1
+
+                if has_differences(existing_data, payload):
+                    return 1
+                else:
+                    return 0
+
+            xx_customer_magento = payload.get("xx_customer_magento")
+
+            if xx_customer_magento:
+                try:
+                    magento_customer = MagentoAPIClient.Customer.get_by_id(xx_customer_magento)
+                except Exception:
+                    magento_customer = None
+
+                if magento_customer:
+                    if has_differences(magento_customer, payload):
+                        return 1
+                    else:
+                        return 0
+                else:
+                    return fallback_compare_by_contact_id(payload)
+            else:
+                return fallback_compare_by_contact_id(payload)
         elif payload_type == "address":
             customer_id = payload.get("customer_id")
             if not customer_id:
