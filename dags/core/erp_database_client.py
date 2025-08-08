@@ -137,21 +137,21 @@ class Contact(ERPDatabaseBase):
 
     @classmethod
     def get_by_id(cls, contact_id):
-        logger.info(f"Fetching contact by ID: {contact_id}")
         if contact_id is None:
-            return None
-        
-        query = "SELECT * FROM Contact WHERE Id = ?"
+            return None        
         rows = cls.execute_query(query, (contact_id,))
         logger.info(f"Contact fetched: {rows}")
         return rows[0] if rows else None
 
     @classmethod
     def get_by_customer(cls, customer_id):
+        logger.info(f"Fetching contacts for customer ID: {customer_id}")
         if customer_id is None:
             return []
         query = "SELECT * FROM Contact WHERE AssociatedCustomerId = ?"
-        return cls.execute_query(query, (customer_id,)) or []
+        rows = cls.execute_query(query, (customer_id,))
+        logger.info(f"Contacts fetched: {rows}")
+        return rows or []
 
     @classmethod
     def get_main_by_customer(cls, customer_id, contact_type):
