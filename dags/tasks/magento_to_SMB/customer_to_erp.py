@@ -34,6 +34,7 @@ def generate_contact_entry(record):
         "AddressFields_State": shipping.get("region", {}).get("region") if shipping else None,
         "AddressFields_CountryIsoCode": shipping.get("country_id", None) if shipping else None,
         "IsMainDelivery": record['id'] == super_user_of_company
+        "xx_customer_magento": record["id"]
     }
 
 def sync_customer_to_erp(**kwargs):
