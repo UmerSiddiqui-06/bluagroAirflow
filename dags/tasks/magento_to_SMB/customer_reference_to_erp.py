@@ -6,11 +6,8 @@ from datetime import datetime
 from core.core_utils.field_extractors import extract_custom_attribute_value
 
 def generate_third_reference_entry(record):
-    logger.debug(f"Generating third reference entry for record: {record}")
     customer = MagentoAPIClient.Customer.get_by_id(record["id_client"])
-    logger.debug(f"Customer data fetched: {customer}")
     id_contact_ebp = extract_custom_attribute_value(customer['custom_attributes'], 'id_contact_ebp')
-    logger.debug(f"id_contact_ebp: {id_contact_ebp}")
     return {
         "ThirdId": extract_custom_attribute_value(
                 MagentoAPIClient.Customer.get_by_id(record["id_client"])['custom_attributes'], 'id_contact_ebp'
@@ -45,11 +42,8 @@ def sync_custom_reference_to_erp(**kwargs):
                 SMBClient.ThirdReference.sync(generate_third_reference_entry(reference))
                 logger.info(f"Custom reference {reference['id']} synced to SMB successfully")
                 success_count += 1
-            except KeyError as e:
-                logger.error(f"Missing expected field in reference data: {e}")
-                failure_count += 1
             except Exception as e:
-                logger.error(f"Error processing custom reference {reference.get('id', 'UNKNOWN')}: {e}")
+                logger.error(f"Error processing custom reference {reference['id']}: {e}")
                 failure_count += 1
     except Exception as e:
         logger.error(f"Error in sync_custom_reference_to_erp: {e}", exc_info=True)

@@ -65,11 +65,8 @@ def sync_customer_to_erp(**kwargs):
                 logger.info(f"Successfully synced customer {customer_id}")
                 success_count += 1
 
-            except KeyError as e:
-                logger.error(f"Missing required field in customer {customer.get('id', 'UNKNOWN')}: {e}")
-                failure_count += 1
             except Exception as e:
-                logger.error(f"Error processing customer {customer.get('id', 'UNKNOWN')}: {str(e)}", exc_info=True)
+                logger.error(f"Error processing customer {customer['id']}: {str(e)}", exc_info=True)
                 failure_count += 1
 
     except Exception as e:

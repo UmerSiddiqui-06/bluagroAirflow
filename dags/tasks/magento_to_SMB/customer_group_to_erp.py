@@ -33,7 +33,7 @@ def sync_customer_group_to_erp(**kwargs):
         customer_groups = MagentoAPIClient.CustomerGroup.get_all(last_run_date)
 
         if not customer_groups:
-            logger.warning("No customer groups found")
+            logger.info("No customer groups found")
             logger.info("Customer Group Sync Summary: Success = 0, Failures = 0")
             return
 
@@ -42,7 +42,6 @@ def sync_customer_group_to_erp(**kwargs):
             try:
                 logger.info(f"Processing customer group: {group['code']}")
                 customer_subfamily_entry = generate_customer_subfamily_entry(group)
-                logger.info(f"Generated entry for customer group: {customer_subfamily_entry}")
                 SMBClient.CustomerSubFamily.sync(customer_subfamily_entry)
                 logger.info(f"Customer group {group['code']} synced to SMB successfully")
                 success_count += 1
