@@ -207,6 +207,7 @@ def sync_contact_to_magento(**kwargs):
 
         for customer in magento_customers:
             try:
+                logger.info(f"Processing Magento customer ID {customer['id']} for cleanup")
                 id_contact_ebp = extract_custom_attribute_value(customer.get("custom_attributes", []), "id_contact_ebp")
 
                 if not id_contact_ebp:
