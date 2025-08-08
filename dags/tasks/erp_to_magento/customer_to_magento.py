@@ -2,6 +2,7 @@ from core.magento_api_client import MagentoAPIClient
 from core.erp_database_client import ERPDatabaseClient
 from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
+from utils.list_utils import remove_none
 import json
 
 # --- Payload Generators ---
@@ -32,13 +33,15 @@ def generate_company_payload(record):
                 "_1754292691875_875": record["Id"],
             }),
         },
-        "super_user_id": MagentoAPIClient.Customer.get_by_id_contact_edp(
-            ERPDatabaseClient.Contact.get_main_by_customer(record["Id"], "delivery")['Id']
-            )['Id'],
-        "customer_ids" : [
-            MagentoAPIClient.Customer.get_by_id_contact_edp(contact["Id"])["Id"]
+        "super_user_id": (
+            MagentoAPIClient.Customer.get_by_id_contact_edp(
+                (ERPDatabaseClient.Contact.get_main_by_customer(record["Id"], "delivery") or {}).get('Id')
+            ) or {}
+        ).get('Id'),
+        "customer_ids": remove_none([
+            (MagentoAPIClient.Customer.get_by_id_contact_edp(contact["Id"]) or {}).get("Id")
             for contact in ERPDatabaseClient.Contact.get_by_customer(record["Id"])
-        ],
+        ]),
     }
 
 # --- Send Functions ---
