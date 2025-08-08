@@ -339,10 +339,15 @@ class Address(MagentoAPIBase):
         customer_id = updated_address_payload.get("customer_id")
         if not customer_id:
             raise Exception("Customer ID is required in the payload.")
+
         try:
-            customer_data = Customer.get_by_id(customer_id)
+            customer_data = cls.get_by_id(customer_id)
         except Exception as e:
             raise Exception(f"Failed to retrieve customer profile: {e}")
+
+        if not customer_data:
+            raise Exception(f"Customer with ID {customer_id} not found.")
+
         default_types = []
         if updated_address_payload.get("default_shipping"):
             default_types.append("shipping")
@@ -350,34 +355,115 @@ class Address(MagentoAPIBase):
             default_types.append("billing")
         if not default_types:
             raise Exception("Address must be marked as either default_shipping or default_billing.")
-        address_ids_to_update = []
-        for default_type in default_types:
-            try:
-                addr_id = cls.get_id_by_default_type(customer_id, default_type)
-            except Exception as e:
-                raise Exception(f"Could not find default {default_type} address for customer ID: {customer_id} — {e}")
-            address_ids_to_update.append((default_type, addr_id))
-        found = False
-        for default_type, addr_id in address_ids_to_update:
-            for i, addr in enumerate(customer_data.get("addresses", [])):
-                if addr.get("id") == addr_id:
-                    updated_address = addr.copy()
-                    updated_address.update(updated_address_payload)
-                    updated_address.pop("customer_id", None)
-                    updated_address["id"] = addr_id
-                    customer_data["addresses"][i] = updated_address
-                    if default_type == "billing":
-                        customer_data["default_billing"] = addr_id
-                    if default_type == "shipping":
-                        customer_data["default_shipping"] = addr_id
-                    found = True
-        if not found:
-            raise Exception(f"No matching default address found to update.")
+
+        addresses = customer_data.get("addresses", []) or []
+        shipping_ids = [addr.get("id") for addr in addresses if addr.get("default_shipping")]
+        billing_ids = [addr.get("id") for addr in addresses if addr.get("default_billing")]
+
         try:
-            updated_customer = cls._update_helper(customer_data)
-            return updated_customer
+            # CASE 1: Both shipping and billing in the same request
+            if set(default_types) == {"shipping", "billing"}:
+                if not shipping_ids and not billing_ids:
+                    new_address = updated_address_payload.copy()
+                    new_address.pop("customer_id", None)
+                    new_address["default_shipping"] = True
+                    new_address["default_billing"] = True
+                    customer_data["addresses"].append(new_address)
+                elif shipping_ids and billing_ids and shipping_ids[0] == billing_ids[0]:
+                    target_id = shipping_ids[0]
+                    for i, addr in enumerate(addresses):
+                        if addr.get("id") == target_id:
+                            updated_address = addr.copy()
+                            updated_address.update(updated_address_payload)
+                            updated_address.pop("customer_id", None)
+                            updated_address["default_shipping"] = True
+                            updated_address["default_billing"] = True
+                            customer_data["addresses"][i] = updated_address
+                            customer_data["default_shipping"] = target_id
+                            customer_data["default_billing"] = target_id
+                            break
+                else:
+                    if not shipping_ids or not billing_ids:
+                        raise Exception("One of the default addresses is missing, cannot merge.")
+                    target_id = shipping_ids[0]
+                    customer_data["addresses"] = [
+                        addr for addr in addresses if addr.get("id") != billing_ids[0]
+                    ]
+                    for i, addr in enumerate(customer_data["addresses"]):
+                        if addr.get("id") == target_id:
+                            updated_address = addr.copy()
+                            updated_address.update(updated_address_payload)
+                            updated_address.pop("customer_id", None)
+                            updated_address["default_shipping"] = True
+                            updated_address["default_billing"] = True
+                            customer_data["addresses"][i] = updated_address
+                            customer_data["default_shipping"] = target_id
+                            customer_data["default_billing"] = target_id
+                            break
+
+            # CASE 2: Only shipping OR only billing in the payload
+            else:
+                for default_type in default_types:
+                    default_key = f"default_{default_type}"
+                    match_ids = [addr.get("id") for addr in addresses if addr.get(default_key)]
+
+                    if not match_ids:
+                        new_address = updated_address_payload.copy()
+                        new_address.pop("customer_id", None)
+                        new_address[f"default_{default_type}"] = True
+                        customer_data["addresses"].append(new_address)
+                    else:
+                        target_id = match_ids[0]
+                        existing_addr = next((a for a in customer_data["addresses"] if a.get("id") == target_id), None)
+
+                        # SPECIAL CASE: Existing address is both defaults, but only one is requested
+                        if existing_addr and existing_addr.get("default_shipping") and existing_addr.get("default_billing"):
+                            if default_type == "shipping":
+                                existing_addr.pop("default_shipping", None)
+                                for i, addr in enumerate(customer_data["addresses"]):
+                                    if addr.get("id") == target_id:
+                                        customer_data["addresses"][i] = existing_addr
+                                        break
+                                new_address = updated_address_payload.copy()
+                                new_address.pop("customer_id", None)
+                                new_address["default_shipping"] = True
+                                new_address.pop("default_billing", None)
+                                customer_data["addresses"].append(new_address)
+                                continue
+                            elif default_type == "billing":
+                                existing_addr.pop("default_billing", None)
+                                for i, addr in enumerate(customer_data["addresses"]):
+                                    if addr.get("id") == target_id:
+                                        customer_data["addresses"][i] = existing_addr
+                                        break
+                                new_address = updated_address_payload.copy()
+                                new_address.pop("customer_id", None)
+                                new_address["default_billing"] = True
+                                new_address.pop("default_shipping", None)
+                                customer_data["addresses"].append(new_address)
+                                continue
+
+                        # Remove extra IDs if present
+                        extra_ids = match_ids[1:]
+                        if extra_ids:
+                            customer_data["addresses"] = [
+                                addr for addr in customer_data["addresses"] if addr.get("id") not in extra_ids
+                            ]
+                        # Update existing address
+                        for i, addr in enumerate(customer_data["addresses"]):
+                            if addr.get("id") == target_id:
+                                updated_address = addr.copy()
+                                updated_address.update(updated_address_payload)
+                                updated_address.pop("customer_id", None)
+                                updated_address[f"default_{default_type}"] = True
+                                customer_data[f"default_{default_type}"] = target_id
+                                customer_data["addresses"][i] = updated_address
+                                break
+
         except Exception as e:
-            raise Exception(f"Failed to update customer with modified address: {e}")
+            raise Exception(f"Error while updating customer address: {e}")
+
+        return cls._update_helper(customer_data)
 
     @classmethod
     def get_by_id(cls, address_id):
@@ -983,42 +1069,71 @@ class MagentoAPIClient(MagentoAPIBase):
                         return 1
             return 0
 
-        elif payload_type in ["shipping_address", "billing_address"]:
-            default_type = "shipping" if payload_type == "shipping_address" else "billing"
+        elif payload_type == "address":
             customer_id = payload.get("customer_id")
             if not customer_id:
-                raise ValueError(f"{payload_type} payload missing customer_id")
+                raise ValueError("Address payload missing customer_id")
+
             try:
-                address_id = Address.get_id_by_default_type(customer_id, default_type)
-            except ValueError:
+                customer_data = Customer.get_by_id(customer_id)
+            except Exception:
                 return -1
-            url = f"{cls._get_base_url()}/rest/V1/customers/addresses/{address_id}"
-            response = requests.get(url, headers=cls._get_headers())
-            response.raise_for_status()
-            existing_data = response.json()
-            for key, value in payload.items():
-                if isinstance(value, list):
-                    value = remove_none(value)
-                if key == "region":
-                    existing_region = existing_data.get("region", {}).get("region")
-                    incoming_region = value.get("region", {})
-                    if existing_region != incoming_region:
-                        return 1
-                elif key == "email":
-                    continue
-                elif key == "custom_attributes":
-                    existing_attrs = {
-                        attr["attribute_code"]: attr["value"]
-                        for attr in existing_data.get("custom_attributes", [])
-                    }
-                    for attr in value:
-                        code = attr.get("attribute_code")
-                        val = attr.get("value")
-                        if existing_attrs.get(code) != val:
-                            return 1
-                elif existing_data.get(key) != value:
-                    return 1
-            return 0
+
+            # Detect address type(s)
+            types = []
+            if payload.get("default_shipping"):
+                types.append("default_shipping")
+            if payload.get("default_billing"):
+                types.append("default_billing")
+
+            if not types:
+                raise ValueError("Address must specify at least default_shipping or default_billing")
+
+            # Collect matching default addresses
+            matching_addresses = []
+            for addr in customer_data.get("addresses", []):
+                for t in types:
+                    if addr.get(t):
+                        matching_addresses.append(addr)
+                        break  # avoid duplicates if address is both shipping and billing
+
+            if not matching_addresses:
+                return -1  # No matching default address found
+
+            # Compare with each matching address; if any is exactly equal → return 0
+            def addresses_match(existing_data, payload):
+                for key, value in payload.items():
+                    if key == "customer_id":
+                        continue  # Not part of address object
+                    if isinstance(value, list):
+                        value = remove_none(value)
+                    if key == "region":
+                        existing_region = existing_data.get("region", {}).get("region")
+                        incoming_region = value.get("region", {}).get("region") if isinstance(value, dict) else value
+                        if existing_region != incoming_region:
+                            return False
+                    elif key == "email":
+                        continue  # skip
+                    elif key == "custom_attributes":
+                        existing_attrs = {
+                            attr["attribute_code"]: attr["value"]
+                            for attr in existing_data.get("custom_attributes", [])
+                        }
+                        for attr in value:
+                            code = attr.get("attribute_code")
+                            val = attr.get("value")
+                            if existing_attrs.get(code) != val:
+                                return False
+                    elif existing_data.get(key) != value:
+                        return False
+                return True
+
+            for addr in matching_addresses:
+                if addresses_match(addr, payload):
+                    return 0  # Match found
+
+            return 1  # Found address(es), but none matched exactly
+
 
         elif payload_type == "customer_group":
             full_code = payload.get("code")
