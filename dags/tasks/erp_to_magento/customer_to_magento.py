@@ -51,6 +51,7 @@ def generate_company_payload(record):
 def send_company_payload(payload):
     logger.info(f"Sending company payload: {payload}")
     status = MagentoAPIClient.check_payload_status('company', payload)
+    logger.info(f"Payload status: {status}")
     if status == -1:
         logger.info("Creating company...")
         MagentoAPIClient.Company.create(payload)
