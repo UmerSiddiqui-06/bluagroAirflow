@@ -6,9 +6,14 @@ from datetime import datetime
 from core.core_utils.field_extractors import extract_custom_attribute_value
 
 def generate_third_reference_entry(record):
+    logger.debug(f"Generating third reference entry for record: {record}")
+    customer = MagentoAPIClient.Customer.get_by_id(record["id_client"])
+    logger.debug(f"Customer data fetched: {customer}")
+    id_contact_ebp = extract_custom_attribute_value(customer['custom_attributes'], 'id_contact_ebp')
+    logger.debug(f"id_contact_ebp: {id_contact_ebp}")
     return {
         "ThirdId": extract_custom_attribute_value(
-                MagentoAPIClient.Customer.get_by_id(record["id_client"])['custom_attributes'], 'id_contact_edp'
+                MagentoAPIClient.Customer.get_by_id(record["id_client"])['custom_attributes'], 'id_client_edp'
             ),
         "ItemId": record["sku_produit"],
         "Reference": record["value"]
