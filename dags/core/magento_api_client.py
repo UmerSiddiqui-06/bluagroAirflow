@@ -948,6 +948,7 @@ class MagentoAPIClient(MagentoAPIBase):
 
                         for attr_key, attr_val in new_custom_attrs.items():
                             if existing_custom_attrs.get(attr_key) != attr_val:
+                                logger.info(f"Custom attribute mismatch for {attr_key}: existing={existing_custom_attrs.get(attr_key)}, new={attr_val}")
                                 return 1  # Mismatch found in custom attributes
 
                 elif key == "street":
@@ -964,10 +965,12 @@ class MagentoAPIClient(MagentoAPIBase):
                     existing_street = normalize_street(existing_data.get("street", []))
                     new_street = normalize_street(value)
                     if existing_street != new_street:
+                        logger.info(f"Street mismatch: existing={existing_street}, new={new_street}")
                         return 1  # Street mismatch
 
                 else:
                     if existing_data.get(key) != value:
+                        logger.info(f"Field mismatch for {key}: existing={existing_data.get(key)}, new={value}")
                         return 1  # Other field mismatch
 
             return 0  # No differences found
