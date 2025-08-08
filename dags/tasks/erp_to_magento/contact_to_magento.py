@@ -3,54 +3,77 @@ from core.erp_database_client import ERPDatabaseClient
 from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
 from core.core_utils.field_extractors import extract_custom_attribute_value
+from utils.list_utils import remove_none
 
 def generate_customer_payload(record):
+    customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"]) or {}
+
+    # Prepare the list, only add attributes if value is not None
+    custom_attributes = []
+
+    modalite_paiement = customer.get("modalite_paiement")
+    if modalite_paiement is not None:
+        custom_attributes.append({"attribute_code": "modalite_paiement","value": str(modalite_paiement)})
+
+    franco_port = customer.get("xx_Seuil_frais_de_port_gratuit_web")
+    if franco_port is not None:
+        custom_attributes.append({"attribute_code": "franco_port","value": str(franco_port)})
+
+    # This one is always included (assuming record["Id"] always exists)
+    custom_attributes.append({"attribute_code": "id_contact_ebp","value": str(record["Id"])})
+
     return {
         "email": record["ContactFields_Email"],
         "firstname": record["ContactFields_FirstName"],
         "lastname": record["ContactFields_Name"],
-        "prefix": record["ContactFields_Civility"],
-        "gender": infer_gender(record["ContactFields_Civility"]),
-        "custom_attributes": [
-            {"attribute_code": "modalite_paiement", "value": str(ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])["modalite_paiement"])},
-            {"attribute_code": "franco_port", "value": str(ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])["xx_Seuil_frais_de_port_gratuit_web"])},
-            {"attribute_code": "id_contact_ebp", "value": str(record["Id"])},
-        ]
+        "prefix": record.get("ContactFields_Civility"),
+        "gender": infer_gender(record.get("ContactFields_Civility")),
+        "custom_attributes": custom_attributes,
     }
 
-def generate_shipping_address_payload(record):  
-    return {
-        "customer_id": MagentoAPIClient.Customer.get_by_id_contact_edp(record["Id"])['Id'],
-        "firstname": record["ContactFields_FirstName"],
-        "lastname": record["ContactFields_Name"],
-        "prefix": record["ContactFields_Civility"],
-        "telephone": record["ContactFields_Phone"] or record["ContactFields_CellPhone"],
-        "street": [
-            record["AddressFields_Address1"],
-            record["AddressFields_Address2"],
-            record["AddressFields_Address3"],
-            record["AddressFields_Address4"],
-        ],
-        "postcode": record["AddressFields_ZipCode"],
-        "city": record["AddressFields_City"],
+  
+def generate_shipping_address_payload(record):
+    street = remove_none([
+        record.get("AddressFields_Address1"),
+        record.get("AddressFields_Address2"),
+        record.get("AddressFields_Address3"),
+        record.get("AddressFields_Address4"),
+    ])
+
+    erp_customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"]) or {}
+
+    custom_attributes = []
+    email_contact = record.get("ContactFields_Email")
+    if email_contact is not None:
+        custom_attributes.append({
+            "attribute_code": "email_contact",
+            "value": email_contact
+        })
+
+    payload = {
+        "customer_id": MagentoAPIClient.Customer.get_by_id_contact_edp(record["Id"])['id'],
+        "firstname": record.get("ContactFields_FirstName"),
+        "lastname": record.get("ContactFields_Name"),
+        "prefix": record.get("ContactFields_Civility"),
+        "telephone": record.get("ContactFields_Phone") or record.get("ContactFields_CellPhone"),
+        "street": street,
+        "postcode": record.get("AddressFields_ZipCode"),
+        "city": record.get("AddressFields_City"),
         "region": {
-            "region": record["AddressFields_State"]
+            "region": record.get("AddressFields_State")
         },
-        "country_id": record["AddressFields_CountryIsoCode"],
-        "custom_attributes": [
-            {
-                "attribute_code": "email_contact",
-                "value": record["ContactFields_Email"]
-            }
-        ],
-        "company": ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])["Name"],  
-        "vat_id": ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])["IntracommunityVATNumber"],
+        "country_id": record.get("AddressFields_CountryIsoCode"),
+        "custom_attributes": custom_attributes,
+        "company": erp_customer.get("Name"),
+        "vat_id": erp_customer.get("IntracommunityVATNumber"),
         "default_shipping": True
     }
+    return payload
+
 
 def generate_billing_address_payload(record):
     return {
-        "customer_id": ERPDatabaseClient.Customer.get_by_id_contact_edp(record["Id"])['Id'],
+        "customer_id": ERPDatabaseClient.Customer.get_by_id_contact_edp(record["Id"])['id'],
         "firstname": ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingContact_FirstName"],
         "lastname": ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingContact_Name"],
         "prefix": ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"])["MainInvoicingContact_Civility"],
