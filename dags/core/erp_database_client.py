@@ -136,6 +136,7 @@ class Contact(ERPDatabaseBase):
     def get_by_id(cls, contact_id):
         if contact_id is None:
             return None        
+        query = "SELECT * FROM Contact WHERE Id = ?"
         rows = cls.execute_query(query, (contact_id,))
         return rows[0] if rows else None
 
