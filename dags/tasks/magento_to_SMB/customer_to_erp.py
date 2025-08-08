@@ -5,7 +5,6 @@ from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
 from core.core_utils.field_extractors import extract_default_shipping_address, extract_amcompany_custom_attribute_value, extract_custom_attribute_value
 def generate_contact_entry(record):
-    logger.debug(f"_____________Generating contact entry for record: {record}")
     company_id_of_customer = extract_amcompany_custom_attribute_value(record["extension_attributes"], "company_id")
     super_user_of_company=None
     if company_id_of_customer:
@@ -13,12 +12,8 @@ def generate_contact_entry(record):
             super_user_of_company = MagentoAPIClient.Company.get_by_id(company_id_of_customer)["super_user_id"]
         except Exception as e:
             logger.error(f"Error fetching company by ID {company_id_of_customer}: {e}")
-    logger.debug(f"company_id_of_customer: {company_id_of_customer}")
-    logger.debug(f"super_user_of_company: {super_user_of_company}")
     id_contact_ebp = extract_custom_attribute_value(record["custom_attributes"], "id_contact_ebp")
-
     shipping = extract_default_shipping_address(record["addresses"])
-    logger.debug(f"shipping: {shipping}")
     return {
         "Id": id_contact_ebp if id_contact_ebp else None,
         "ContactFields_Civility": record.get("prefix", None),
