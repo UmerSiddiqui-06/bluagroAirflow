@@ -73,7 +73,7 @@ def generate_shipping_address_payload(record):
 
 
 def generate_billing_address_payload(record):
-    erp_customer = ERPDatabaseBase.Customer.get_by_id(record["AssociatedCustomerId"]) or {}
+    erp_customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"]) or {}
 
     street = remove_none([
         erp_customer.get("MainInvoicingAddress_Address1"),
