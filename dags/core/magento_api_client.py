@@ -764,8 +764,19 @@ class MagentoAPIClient(MagentoAPIBase):
                     if isinstance(value, list):
                         value = remove_none(value)
                     if key == "region":
-                        existing_region = existing_data.get("region", {}).get("region")
-                        incoming_region = value.get("region", {}).get("region") if isinstance(value, dict) else value
+                        # Handle Magento's region format
+                        existing_region_field = existing_data.get("region", {})
+                        if isinstance(existing_region_field, dict):
+                            existing_region = existing_region_field.get("region")
+                        else:
+                            existing_region = existing_region_field  # string fallback
+
+                        # Handle payload's region format
+                        if isinstance(value, dict):
+                            incoming_region = value.get("region")
+                        else:
+                            incoming_region = value  # string fallback
+
                         if existing_region != incoming_region:
                             return False
                     elif key == "email":
