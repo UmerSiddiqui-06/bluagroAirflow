@@ -65,4 +65,4 @@ with DAG(
     )
 
     # Set task dependencies
-    sync_custom_reference_task
+    sync_customer_group_task >> sync_customer_task >> sync_custom_reference_task >> store_success_time_task >> send_buffered_errors_task
