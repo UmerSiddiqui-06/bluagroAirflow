@@ -383,23 +383,38 @@ class Address(MagentoAPIBase):
                             customer_data["default_billing"] = target_id
                             break
                 else:
+                    # If only one exists, reuse it and make it both defaults
                     if not shipping_ids or not billing_ids:
-                        raise Exception("One of the default addresses is missing, cannot merge.")
-                    target_id = shipping_ids[0]
-                    customer_data["addresses"] = [
-                        addr for addr in addresses if addr.get("id") != billing_ids[0]
-                    ]
-                    for i, addr in enumerate(customer_data["addresses"]):
-                        if addr.get("id") == target_id:
-                            updated_address = addr.copy()
-                            updated_address.update(updated_address_payload)
-                            updated_address.pop("customer_id", None)
-                            updated_address["default_shipping"] = True
-                            updated_address["default_billing"] = True
-                            customer_data["addresses"][i] = updated_address
-                            customer_data["default_shipping"] = target_id
-                            customer_data["default_billing"] = target_id
-                            break
+                        target_id = (shipping_ids or billing_ids)[0]  # whichever exists
+                        for i, addr in enumerate(addresses):
+                            if addr.get("id") == target_id:
+                                updated_address = addr.copy()
+                                updated_address.update(updated_address_payload)
+                                updated_address.pop("customer_id", None)
+                                updated_address["default_shipping"] = True
+                                updated_address["default_billing"] = True
+                                customer_data["addresses"][i] = updated_address
+                                customer_data["default_shipping"] = target_id
+                                customer_data["default_billing"] = target_id
+                                break
+                    else:
+                        # Both exist but are different → merge into one and remove the other
+                        target_id = shipping_ids[0]
+                        customer_data["addresses"] = [
+                            addr for addr in addresses if addr.get("id") != billing_ids[0]
+                        ]
+                        for i, addr in enumerate(customer_data["addresses"]):
+                            if addr.get("id") == target_id:
+                                updated_address = addr.copy()
+                                updated_address.update(updated_address_payload)
+                                updated_address.pop("customer_id", None)
+                                updated_address["default_shipping"] = True
+                                updated_address["default_billing"] = True
+                                customer_data["addresses"][i] = updated_address
+                                customer_data["default_shipping"] = target_id
+                                customer_data["default_billing"] = target_id
+                                break
+
 
             # CASE 2: Only shipping OR only billing in the payload
             else:
