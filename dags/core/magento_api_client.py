@@ -187,15 +187,33 @@ class Customer(MagentoAPIBase):
 
     @classmethod
     def update(cls, updated_payload):
-        contact_id = cls._get_contact_id(updated_payload)
-        if not contact_id:
-            raise Exception("id_contact_ebp not found in customer payload.")
-        existing_customer_data = cls.get_by_id_contact_ebp(contact_id)
-        if not existing_customer_data:
-            raise Exception(f"No customer found for id_contact_ebp: {contact_id}")
-        customer_id = existing_customer_data.get("id")
-        if not customer_id:
-            raise Exception("Customer ID missing in returned customer data.")
+        magento_id = updated_payload.get("id")  # Magento customer ID if present
+        existing_customer_data = None
+        customer_id = None
+
+        # Try to fetch Magento customer by id if available
+        if magento_id is not None:
+            try:
+                existing_customer_data = MagentoAPIClient.Customer.get_by_id(magento_id)
+                customer_id = magento_id if existing_customer_data else None
+            except Exception:
+                existing_customer_data = None
+
+        # Fallback to contact_id lookup if Magento customer not found by id
+        if existing_customer_data is None:
+            contact_id = cls._get_contact_id(updated_payload)
+            if not contact_id:
+                raise Exception("id_contact_ebp not found in customer payload.")
+
+            existing_customer_data = cls.get_by_id_contact_ebp(contact_id)
+            if not existing_customer_data:
+                raise Exception(f"No customer found for id_contact_ebp: {contact_id}")
+
+            customer_id = existing_customer_data.get("id")
+            if not customer_id:
+                raise Exception("Customer ID missing in returned customer data.")
+
+        # Merge custom_attributes if present
         if "custom_attributes" in updated_payload:
             existing_custom_attrs = {
                 attr["attribute_code"]: attr["value"]
@@ -207,10 +225,11 @@ class Customer(MagentoAPIBase):
             }
             existing_custom_attrs.update(new_custom_attrs)
             existing_customer_data["custom_attributes"] = [
-                {"attribute_code": k, "value": v}
-                for k, v in existing_custom_attrs.items()
+                {"attribute_code": k, "value": v} for k, v in existing_custom_attrs.items()
             ]
             updated_payload.pop("custom_attributes", None)
+
+        # Update all other fields except 'id'
         for key, value in updated_payload.items():
             if key != "id":
                 existing_customer_data[key] = value
@@ -717,28 +736,54 @@ class MagentoAPIClient(MagentoAPIBase):
             raise ValueError("Payload cannot be empty")
 
         if payload_type == "customer":
-            try:
-                contact_id = Customer._get_contact_id(payload)
-            except Exception:
-                return -1
-            try:
-                existing_data = Customer.get_by_id_contact_ebp(contact_id)
-            except Exception:
-                return -1
-            for key, value in payload.items():
-                if key == "custom_attributes":
-                    existing_attrs = {attr["attribute_code"]: attr["value"]
-                                    for attr in existing_data.get("custom_attributes", [])}
-                    for attr in value:
-                        code = attr.get("attribute_code")
-                        val = attr.get("value")
-                        if existing_attrs.get(code) != val:
-                            return 1
-                else:
-                    if existing_data.get(key) != value:
-                        return 1
-            return 0
+            def has_differences(existing_data, payload):
+                for key, value in payload.items():
+                    if key == "custom_attributes":
+                        existing_attrs = {attr["attribute_code"]: attr["value"]
+                                        for attr in existing_data.get("custom_attributes", [])}
+                        for attr in value:
+                            code = attr.get("attribute_code")
+                            val = attr.get("value")
+                            if existing_attrs.get(code) != val:
+                                return True
+                    else:
+                        if existing_data.get(key) != value:
+                            return True
+                return False
 
+            def fallback_compare_by_contact_id(payload):
+                try:
+                    contact_id = Customer._get_contact_id(payload)
+                except Exception:
+                    return -1
+
+                try:
+                    existing_data = Customer.get_by_id_contact_ebp(contact_id)
+                except Exception:
+                    return -1
+
+                if has_differences(existing_data, payload):
+                    return 1
+                else:
+                    return 0
+
+            magento_id = payload.get("id")  # changed from "xx_customer_magento" to "id"
+
+            if magento_id:
+                try:
+                    magento_customer = MagentoAPIClient.Customer.get_by_id(magento_id)
+                except Exception:
+                    magento_customer = None
+
+                if magento_customer:
+                    if has_differences(magento_customer, payload):
+                        return 1
+                    else:
+                        return 0
+                else:
+                    return fallback_compare_by_contact_id(payload)
+            else:
+                return fallback_compare_by_contact_id(payload)
         elif payload_type == "address":
             customer_id = payload.get("customer_id")
             if not customer_id:
