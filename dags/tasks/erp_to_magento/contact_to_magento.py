@@ -82,7 +82,7 @@ def generate_billing_address_payload(record):
         erp_customer.get("MainInvoicingAddress_Address4"),
     ])
 
-    magento_customer = MagentoAPIClient.Customer.get_by_id_contact_edp(record["Id"]) or {}
+    magento_customer = MagentoAPIClient.Customer.get_by_id_contact_ebp(record["Id"]) or {}
     customer_id = magento_customer.get('id')
 
     custom_attributes = []
