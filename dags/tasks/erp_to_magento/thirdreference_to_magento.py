@@ -5,7 +5,7 @@ from utils.logger import logger
 
 def generate_third_reference_payload(record):
     return {
-        "id_client": MagentoAPIClient.Customer.get_by_id_contact_edp(record["ThirdId"])['Id'],
+        "id_client": MagentoAPIClient.Customer.get_by_id_contact_ebp(record["ThirdId"])['Id'],
         "sku_produit": record["ItemId"],
         "value": record["Reference"],
     }

@@ -52,7 +52,7 @@ def generate_shipping_address_payload(record):
         })
 
     payload = {
-        "customer_id": MagentoAPIClient.Customer.get_by_id_contact_edp(record["Id"])['id'],
+        "customer_id": MagentoAPIClient.Customer.get_by_id_contact_ebp(record["Id"])['id'],
         "firstname": record.get("ContactFields_FirstName"),
         "lastname": record.get("ContactFields_Name"),
         "prefix": record.get("ContactFields_Civility"),
