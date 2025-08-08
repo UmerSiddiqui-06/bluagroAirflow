@@ -19,6 +19,15 @@ def generate_company_payload(record):
             logger.warning(f"No Magento customer found for contact id {contact['Id']}")
             # skip missing customers
 
+    # Get super_user_id
+    super_user_contact = ERPDatabaseClient.Contact.get_main_by_customer(record["Id"], "delivery")
+    super_user = MagentoAPIClient.Customer.get_by_id_contact_ebp(super_user_contact['Id'])
+    super_user_id = super_user.get('id') if super_user else None
+
+    # Remove super_user_id from customer_ids if present
+    if super_user_id in customer_ids:
+        customer_ids.remove(super_user_id)
+
     # Build custom attributes dict, skipping keys with None values
     custom_attrs = {
         "_1747233074347_347": record.get("SIREN"),
@@ -48,9 +57,7 @@ def generate_company_payload(record):
         "extension_attributes": {
             "amcompany_custom_attributes": json.dumps(custom_attrs) if custom_attrs else None,
         },
-        "super_user_id": MagentoAPIClient.Customer.get_by_id_contact_ebp(
-            ERPDatabaseClient.Contact.get_main_by_customer(record["Id"], "delivery")['Id']
-        )['id'],
+        "super_user_id": super_user_id,
         "customer_ids": customer_ids,
     }
 
