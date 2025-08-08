@@ -257,6 +257,7 @@ class Customer(MagentoAPIBase):
                 existing_customer_data[key] = value
         url = f"{cls._get_base_url()}/rest/V1/customers/{customer_id}"
         payload = {"customer": existing_customer_data}
+        logger.info(f"Updating customer with payload: {payload}")
         response = requests.put(url, headers=cls._get_headers(), json=payload)
         if response.status_code == 200:
             return response.json()
