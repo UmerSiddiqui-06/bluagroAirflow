@@ -114,6 +114,7 @@ def generate_billing_address_payload(record):
     return payload
 
 def send_customer_payload(payload):
+    logger.info(f"Sending customer payload: {payload}")
     status = MagentoAPIClient.check_payload_status('customer', payload)
     logger.info(f"Customer payload status: {status}")
     if status == -1:
