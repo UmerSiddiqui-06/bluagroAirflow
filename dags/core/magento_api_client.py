@@ -99,32 +99,49 @@ class Company(MagentoAPIBase):#will update later
         id_client_ebp = cls._extract_id_client_ebp(updated_payload)
         if not id_client_ebp:
             raise Exception("id_client_ebp is required in extension_attributes to locate the company.")
+
         existing_company = cls.get_by_id_client_ebp(id_client_ebp)
-        company_id = existing_company.get("id")
+        company_id = existing_company.get("company_id") or existing_company.get("id")
         if not company_id:
             raise Exception("Company ID not found from matching company.")
 
-        # Now update the matching fields
         for key, value in updated_payload.items():
             if value is None:
                 continue
+
             if key == "extension_attributes":
-                existing_ext = existing_company.get("extension_attributes", {})
+                existing_ext = existing_company.get("extension_attributes", {}) or {}
                 new_ext = value or {}
+
                 if "amcompany_custom_attributes" in new_ext:
-                    existing_inner = existing_ext.get("amcompany_custom_attributes", {})
-                    new_inner = new_ext.get("amcompany_custom_attributes", {})
+                    existing_inner_str = existing_ext.get("amcompany_custom_attributes", "{}")
+                    new_inner_str = new_ext.get("amcompany_custom_attributes", "{}")
+
+                    try:
+                        existing_inner = json.loads(existing_inner_str) if isinstance(existing_inner_str, str) else existing_inner_str
+                    except Exception:
+                        existing_inner = {}
+
+                    try:
+                        new_inner = json.loads(new_inner_str) if isinstance(new_inner_str, str) else new_inner_str
+                    except Exception:
+                        new_inner = {}
+
                     existing_inner.update(new_inner)
-                    existing_ext["amcompany_custom_attributes"] = existing_inner
+                    existing_ext["amcompany_custom_attributes"] = json.dumps(existing_inner)
+
                 existing_company["extension_attributes"] = existing_ext
+
             elif key == "street":
-                if isinstance(value, list) and any(value):
-                    existing_company["street"] = value
+                # Replace street entirely with provided string
+                existing_company["street"] = value
+
             else:
                 existing_company[key] = value
 
         url = f"{cls._get_base_url()}/rest/V1/amcompany/company/{company_id}"
         payload = {"company": existing_company}
+
         response = requests.put(url, headers=cls._get_headers(), json=payload)
         if response.status_code == 200:
             return response.json()
@@ -867,19 +884,41 @@ class MagentoAPIClient(MagentoAPIBase):
                     if "amcompany_custom_attributes" in new_ext:
                         existing_str = existing_ext.get("amcompany_custom_attributes", "")
                         try:
-                            existing_custom_attrs = json.loads(existing_str) if existing_str else {}
+                            if isinstance(existing_str, str):
+                                existing_custom_attrs = json.loads(existing_str) if existing_str else {}
+                            else:
+                                existing_custom_attrs = existing_str or {}
                         except json.JSONDecodeError:
                             logger.error("Existing custom attributes JSON is corrupt or incompatible.")
-                            return 1  # Existing data is corrupt or incompatible
+                            return 1
 
-                        new_custom_attrs = new_ext.get("amcompany_custom_attributes", {})
+                        new_attrs_val = new_ext.get("amcompany_custom_attributes", {})
+                        if isinstance(new_attrs_val, str):
+                            try:
+                                new_custom_attrs = json.loads(new_attrs_val)
+                            except json.JSONDecodeError:
+                                new_custom_attrs = {}
+                        else:
+                            new_custom_attrs = new_attrs_val or {}
+
                         for attr_key, attr_val in new_custom_attrs.items():
                             if existing_custom_attrs.get(attr_key) != attr_val:
                                 return 1  # Mismatch found in custom attributes
 
                 elif key == "street":
-                    existing_street = existing_data.get("street", [])
-                    if [line for line in value if line] != [line for line in existing_street if line]:
+                    def normalize_street(val):
+                        if isinstance(val, list):
+                            return [line.strip() for line in val if line and line.strip()]
+                        elif isinstance(val, str):
+                            parts = [p.strip() for p in val.replace("\r", "").replace("\n", "\n").split("\n") if p.strip()]
+                            if len(parts) == 1 and "," in parts[0]:
+                                parts = [p.strip() for p in parts[0].split(",") if p.strip()]
+                            return parts
+                        return []
+
+                    existing_street = normalize_street(existing_data.get("street", []))
+                    new_street = normalize_street(value)
+                    if existing_street != new_street:
                         return 1  # Street mismatch
 
                 else:
