@@ -166,7 +166,7 @@ def sync_contact_to_magento(**kwargs):
 
                     logger.info(f"Processing billing address for contact {record['Id']}")
                     billing_address_payload = generate_billing_address_payload(record)
-                    if ERPDatabaseClient.Customer.get(record["AssociatedCustomerId"])["UseInvoicingAddressAsDeliveryAddress"]:
+                    if ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])["UseInvoicingAddressAsDeliveryAddress"]:
                         billing_address_payload['default_shipping'] = True
                         send_address_payload(
                             billing_address_payload
