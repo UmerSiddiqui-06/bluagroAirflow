@@ -217,14 +217,14 @@ class ThirdReference(ERPDatabaseBase):
         return rows[0] if rows else None
 
     @classmethod
-    def get_by_reference_and_third_id(cls, reference, third_id):
-        if not reference or third_id is None:
+    def get_by_item_id_and_third_id(cls, item_id, third_id):
+        if not item_id or third_id is None:
             return []
         query = """
             SELECT * FROM ThirdReference
-            WHERE Reference = ? AND ThirdId = ? AND ReferenceThirdType = 1
+            WHERE ItemId = ? AND ThirdId = ? AND ReferenceThirdType = 1
         """
-        rows = cls.execute_query(query, (reference, third_id))
+        rows = cls.execute_query(query, (item_id, third_id))
         return rows or []
 
 
