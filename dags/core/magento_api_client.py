@@ -184,6 +184,11 @@ class Customer(MagentoAPIBase):
             "login_type": os.getenv("LOGIN_TYPE"),
             "account_lock": os.getenv("ACCOUNT_LOCK"),
         }
+
+        # Remove 'id' if present to avoid Magento treating this as update
+        if "id" in customer_payload:
+            del customer_payload["id"]
+
         payload = {"customer": customer_payload}
         existing_attrs = {
             attr["attribute_code"]: attr["value"]
