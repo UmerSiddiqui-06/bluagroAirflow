@@ -976,9 +976,17 @@ class MagentoAPIClient(MagentoAPIBase):
                         return 1  # Street mismatch
 
                 else:
-                    if existing_data.get(key) != value:
-                        logger.info(f"Field mismatch for {key}: existing={existing_data.get(key)}, new={value}")
-                        return 1  # Other field mismatch
+                    if key == "customer_ids":
+                        existing_ids = sorted(existing_data.get("customer_ids", []))
+                        new_ids = sorted(value)
+                        if existing_ids != new_ids:
+                            logger.info(f"Customer IDs mismatch: existing={existing_ids}, new={new_ids}")
+                            return 1
+                    else:
+                        if existing_data.get(key) != value:
+                            logger.info(f"Field mismatch for {key}: existing={existing_data.get(key)}, new={value}")
+                            return 1
+
 
             return 0  # No differences found
 
