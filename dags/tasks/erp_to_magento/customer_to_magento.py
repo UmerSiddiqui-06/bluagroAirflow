@@ -96,8 +96,8 @@ def sync_customer_to_magento(**kwargs):
                     continue
 
                 logger.info(f"Processing customer {record['Id']}")
-                send_company_payload(generate_company_payload(record))
                 logger.debug(f"Payload for customer {record['Id']}: {generate_company_payload(record)}")
+                send_company_payload(generate_company_payload(record))
                 logger.info(f"Company for customer {record['Id']} processed successfully")
                 success_count += 1
 
