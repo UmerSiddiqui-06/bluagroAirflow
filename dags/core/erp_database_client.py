@@ -3,7 +3,6 @@ import pyodbc
 from time import time
 from functools import lru_cache
 from threading import Lock
-from typing import Optional, List, Dict, Any
 
 # ---------- Connection Pool Implementation ----------
 class ConnectionPool:
@@ -12,7 +11,7 @@ class ConnectionPool:
     _lock = Lock()
     
     @classmethod
-    def _create_connection(cls) -> pyodbc.Connection:
+    def _create_connection(cls):
         """Create a new database connection."""
         server = os.getenv("DB_SERVER")
         port = os.getenv("DB_PORT", "1433")
@@ -41,7 +40,7 @@ class ConnectionPool:
         return pyodbc.connect(conn_str, timeout=timeout)
 
     @classmethod
-    def get_connection(cls) -> pyodbc.Connection:
+    def get_connection(cls):
         """Get a connection from the pool or create a new one."""
         with cls._lock:
             if cls._pool:
@@ -49,7 +48,7 @@ class ConnectionPool:
             return cls._create_connection()
 
     @classmethod
-    def return_connection(cls, conn: pyodbc.Connection) -> None:
+    def return_connection(cls, conn):
         """Return a connection to the pool."""
         with cls._lock:
             if len(cls._pool) < cls._max_pool_size:
@@ -58,7 +57,7 @@ class ConnectionPool:
                 conn.close()
 
     @classmethod
-    def close_all(cls) -> None:
+    def close_all(cls):
         """Close all connections in the pool."""
         with cls._lock:
             for conn in cls._pool:
@@ -68,16 +67,12 @@ class ConnectionPool:
 # ---------- Base Database Handler with Pooling ----------
 class ERPDatabaseBase:
     @classmethod
-    def _get_connection(cls) -> pyodbc.Connection:
+    def _get_connection(cls):
         """Get a connection from the pool."""
         return ConnectionPool.get_connection()
 
     @classmethod
-    def execute_query(
-        cls, 
-        query: str, 
-        params: Optional[tuple] = None
-    ) -> Union[List[Dict[str, Any]], int]:
+    def execute_query(cls, query, params=None):
         """
         Execute a SQL query with parameters.
         Returns list of dicts for SELECT queries, rowcount for others.
