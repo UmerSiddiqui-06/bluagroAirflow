@@ -258,7 +258,9 @@ class ThirdReference(ERPDatabaseBase):
             WHERE ItemId = ? AND ThirdId = ? AND ReferenceThirdType = 1
         """
         rows = cls.execute_query(query, (item_id, third_id))
-        return rows or []
+        if len(rows) == 1:
+            return rows[0]
+        return None
 
 # ---------- Central Client Wrapper ----------
 class ERPDatabaseClient:
