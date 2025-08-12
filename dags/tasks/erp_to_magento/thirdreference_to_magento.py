@@ -12,11 +12,7 @@ def generate_third_reference_payload(record):
     }
 
 def send_third_reference_payload(payload):
-    status = MagentoAPIClient.check_payload_status("custom_references", payload)
-    if status == -1:
-        MagentoAPIClient.CustomReference.create(payload)
-    elif status == 1:
-        MagentoAPIClient.CustomReference.update(payload)
+    MagentoAPIClient.CustomReference.sync(payload)
 
 def process_third_reference(record):
     """Generate payload and send it, handling exceptions."""
