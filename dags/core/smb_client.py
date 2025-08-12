@@ -6,6 +6,8 @@ from core.erp_database_client import ERPDatabaseClient
 from dotenv import load_dotenv
 from utils.logger import logger
 from datetime import datetime
+from queue import Queue
+from threading import Lock
 load_dotenv()
 
 class _CustomerSubFamily:
@@ -13,18 +15,20 @@ class _CustomerSubFamily:
     KEYS = ['Id', 'Caption']
     CSV_FILE = os.getenv('SMB_CUSTOMER_SUBFAMILY_CSV', 'customer_subfamily.csv')
     _file_initialized = False
+    _init_lock = Lock()
 
     @classmethod
     def sync(cls, entry):
         """Synchronizes a customer subfamily entry with CSV"""
-        if not cls._file_initialized:
-            logger.info(f"Initializing CSV file: {cls.CSV_FILE}")
-            try:
-                SMBClient._create_csv(cls.CSV_FILE, cls.KEYS)
-            except Exception as e:
-                logger.error(f"Failed to initialize CSV: {e}")
-                raise
-            cls._file_initialized = True
+        with cls._init_lock:
+            if not cls._file_initialized:
+                logger.info(f"Initializing CSV file: {cls.CSV_FILE}")
+                try:
+                    SMBClient._create_csv(cls.CSV_FILE, cls.KEYS)
+                except Exception as e:
+                    logger.error(f"Failed to initialize CSV: {e}")
+                    raise
+                cls._file_initialized = True
 
         try:
             csv_df = SMBClient._read_csv(cls.CSV_FILE)
@@ -76,18 +80,20 @@ class _Contact:
     ]
     CSV_FILE = os.getenv('SMB_CONTACT_CSV', 'contact.csv')
     _file_initialized = False
+    _init_lock = Lock()
 
     @classmethod
     def sync(cls, entry):
         """Synchronizes a contact entry with CSV"""
-        if not cls._file_initialized:
-            logger.info(f"Initializing CSV file: {cls.CSV_FILE}")
-            try:
-                SMBClient._create_csv(cls.CSV_FILE, cls.KEYS)
-            except Exception as e:
-                logger.error(f"Failed to initialize CSV: {e}")
-                raise
-            cls._file_initialized = True
+        with cls._init_lock:
+            if not cls._file_initialized:
+                logger.info(f"Initializing CSV file: {cls.CSV_FILE}")
+                try:
+                    SMBClient._create_csv(cls.CSV_FILE, cls.KEYS)
+                except Exception as e:
+                    logger.error(f"Failed to initialize CSV: {e}")
+                    raise
+                cls._file_initialized = True
 
         try:
             csv_df = SMBClient._read_csv(cls.CSV_FILE)
@@ -132,18 +138,20 @@ class _ThirdReference:
     KEYS = ["ThirdId", "ItemId", "Reference"]
     CSV_FILE = os.getenv('SMB_THIRDREFERENCE_CSV', 'thirdreference.csv')
     _file_initialized = False
+    _init_lock = Lock()
 
     @classmethod
     def sync(cls, entry):
         """Synchronizes a ThirdReference entry with CSV"""
-        if not cls._file_initialized:
-            logger.info(f"Initializing CSV file: {cls.CSV_FILE}")
-            try:
-                SMBClient._create_csv(cls.CSV_FILE, cls.KEYS)
-            except Exception as e:
-                logger.error(f"Failed to initialize CSV: {e}")
-                raise
-            cls._file_initialized = True
+        with cls._init_lock:
+            if not cls._file_initialized:
+                logger.info(f"Initializing CSV file: {cls.CSV_FILE}")
+                try:
+                    SMBClient._create_csv(cls.CSV_FILE, cls.KEYS)
+                except Exception as e:
+                    logger.error(f"Failed to initialize CSV: {e}")
+                    raise
+                cls._file_initialized = True
 
         try:
             csv_df = SMBClient._read_csv(cls.CSV_FILE)
@@ -192,27 +200,35 @@ class _ThirdReference:
             raise
 
 class SMBClient:
-    """Main SMB client class with proper connection handling"""
+    """Main SMB client class with connection pooling"""
     CustomerSubFamily = _CustomerSubFamily
     Contact = _Contact
     ThirdReference = _ThirdReference
     
+    _connection_pool = Queue(maxsize=5)  # Adjust pool size as needed
+    _config = None
+    _config_lock = Lock()
+    _pool_lock = Lock()
+
     @classmethod
     def _get_smb_config(cls):
-        """Returns SMB configuration"""
-        return {
-            'server': os.getenv('SMB_SERVER'),
-            'share': os.getenv('SMB_SHARE'),
-            'username': os.getenv('SMB_USERNAME'),
-            'password': os.getenv('SMB_PASSWORD'),
-            'client_name': os.getenv('SMB_CLIENT_NAME', 'client'),
-            'server_name': os.getenv('SMB_SERVER_NAME', 'smbserver'),
-            'port': int(os.getenv('SMB_PORT', 445))
-        }
+        """Returns cached SMB configuration"""
+        with cls._config_lock:
+            if cls._config is None:
+                cls._config = {
+                    'server': os.getenv('SMB_SERVER'),
+                    'share': os.getenv('SMB_SHARE'),
+                    'username': os.getenv('SMB_USERNAME'),
+                    'password': os.getenv('SMB_PASSWORD'),
+                    'client_name': os.getenv('SMB_CLIENT_NAME', 'client'),
+                    'server_name': os.getenv('SMB_SERVER_NAME', 'smbserver'),
+                    'port': int(os.getenv('SMB_PORT', 445))
+                }
+            return cls._config
 
     @classmethod
     def _connect(cls):
-        """Establishes SMB connection"""
+        """Establishes new SMB connection"""
         config = cls._get_smb_config()
         conn = SMBConnection(
             username=config['username'],
@@ -227,24 +243,34 @@ class SMBClient:
         return conn
 
     @classmethod
-    def _get_latest_timestamped_file(cls, base_filename):
+    def _get_connection(cls):
+        """Gets connection from pool or creates new one"""
+        with cls._pool_lock:
+            try:
+                return cls._connection_pool.get_nowait()
+            except:
+                return cls._connect()
+
+    @classmethod
+    def _return_connection(cls, conn):
+        """Returns connection to pool"""
+        with cls._pool_lock:
+            try:
+                cls._connection_pool.put_nowait(conn)
+            except:
+                conn.close()  # Discard if pool is full
+
+    @classmethod
+    def _get_latest_timestamped_file(cls, conn, base_filename):
         """Finds latest timestamped file version"""
-        conn = None
-        try:
-            conn = cls._connect()
-            share = cls._get_smb_config()['share']
-            files = conn.listPath(share, '/')
-            matching_files = [f.filename for f in files 
-                            if f.filename.startswith(base_filename) and f.filename.endswith('.csv')]
-            
-            if not matching_files:
-                return None
-            return max(matching_files, key=lambda x: cls._extract_timestamp(x))
-        except Exception as e:
-            raise RuntimeError(f"Failed to find latest file: {str(e)}")
-        finally:
-            if conn:
-                conn.close()
+        share = cls._get_smb_config()['share']
+        files = conn.listPath(share, '/')
+        matching_files = [f.filename for f in files 
+                         if f.filename.startswith(base_filename) and f.filename.endswith('.csv')]
+        
+        if not matching_files:
+            return None
+        return max(matching_files, key=lambda x: cls._extract_timestamp(x))
 
     @staticmethod
     def _extract_timestamp(filename):
@@ -265,8 +291,8 @@ class SMBClient:
         """Creates empty CSV file with headers"""
         conn = None
         try:
+            conn = cls._get_connection()
             filename = cls._generate_timestamped_filename(base_filename)
-            conn = cls._connect()
             buffer = BytesIO()
             pd.DataFrame(columns=headers or []).to_csv(buffer, index=False)
             buffer.seek(0)
@@ -277,18 +303,18 @@ class SMBClient:
             raise RuntimeError(f"Failed to create CSV: {str(e)}")
         finally:
             if conn:
-                conn.close()
+                cls._return_connection(conn)
 
     @classmethod
     def _read_csv(cls, base_filename):
         """Reads latest CSV into DataFrame"""
         conn = None
         try:
-            filename = cls._get_latest_timestamped_file(base_filename)
+            conn = cls._get_connection()
+            filename = cls._get_latest_timestamped_file(conn, base_filename)
             if not filename:
                 raise FileNotFoundError(f"No files found matching: {base_filename}_*.csv")
                 
-            conn = cls._connect()
             buffer = BytesIO()
             conn.retrieveFile(cls._get_smb_config()['share'], filename, buffer)
             buffer.seek(0)
@@ -298,18 +324,18 @@ class SMBClient:
             raise RuntimeError(f"Failed to read CSV: {str(e)}")
         finally:
             if conn:
-                conn.close()
+                cls._return_connection(conn)
 
     @classmethod
     def _store_csv(cls, df, base_filename):
         """Stores DataFrame to CSV"""
         conn = None
         try:
-            filename = cls._get_latest_timestamped_file(base_filename)
+            conn = cls._get_connection()
+            filename = cls._get_latest_timestamped_file(conn, base_filename)
             if not filename:
                 raise FileNotFoundError(f"No files found matching: {base_filename}_*.csv")
             
-            conn = cls._connect()
             buffer = BytesIO()
             df.to_csv(buffer, index=False)
             buffer.seek(0)
@@ -320,4 +346,15 @@ class SMBClient:
             raise RuntimeError(f"Failed to store CSV: {str(e)}")
         finally:
             if conn:
-                conn.close()
+                cls._return_connection(conn)
+
+    @classmethod
+    def cleanup(cls):
+        """Clean up all connections in pool"""
+        with cls._pool_lock:
+            while not cls._connection_pool.empty():
+                try:
+                    conn = cls._connection_pool.get_nowait()
+                    conn.close()
+                except:
+                    pass
