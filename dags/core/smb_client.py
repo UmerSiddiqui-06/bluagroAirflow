@@ -6,40 +6,43 @@ from core.erp_database_client import ERPDatabaseClient
 from dotenv import load_dotenv
 from utils.logger import logger
 from datetime import datetime
+from functools import wraps
+
 load_dotenv()
 
-# Independent class definitions
+def smb_connection_handler(method):
+    """Decorator to handle SMB connection lifecycle"""
+    @wraps(method)
+    def wrapper(cls, *args, **kwargs):
+        conn = None
+        try:
+            conn = cls._get_connection()
+            return method(cls, conn, *args, **kwargs)
+        except Exception as e:
+            logger.error(f"Operation failed in {method.__name__}: {e}")
+            cls._close_connection()
+            raise
+    return wrapper
+
 class _CustomerSubFamily:
     """Handles customer subfamily data operations"""
     KEYS = ['Id', 'Caption']
     CSV_FILE = os.getenv('SMB_CUSTOMER_SUBFAMILY_CSV', 'customer_subfamily.csv')
-    _file_initialized = False  # Class-level flag to track if we've initialized the file
+    _file_initialized = False
 
     @classmethod
-    def sync(cls, entry):
-        """
-        Synchronizes a single customer subfamily entry with the existing CSV file.
-        - Creates the CSV on first sync call (regardless of file existence)
-        - Updates the entry if modified.
-        - Skips if no change is detected.
-        """
-        # Initialize file on first sync call
+    @smb_connection_handler
+    def sync(cls, conn, entry):
         if not cls._file_initialized:
-            logger.info(f"Initializing CSV file on first sync call: {cls.CSV_FILE}")
-            try:
-                SMBClient._create_csv(cls.CSV_FILE, cls.KEYS)
-            except Exception as e:
-                logger.error(f"Failed to initialize CSV file: {e}")
-                raise
+            logger.info(f"Initializing CSV file: {cls.CSV_FILE}")
+            SMBClient._create_csv(conn, cls.CSV_FILE, cls.KEYS)
             cls._file_initialized = True
 
         try:
-            csv_df = SMBClient._read_csv(cls.CSV_FILE)
-        except RuntimeError as e:
-            logger.error(f"Failed to read CSV file after initialization: {e}")
+            csv_df = SMBClient._read_csv(conn, cls.CSV_FILE)
+        except RuntimeError:
             csv_df = pd.DataFrame(columns=cls.KEYS)
 
-        # Locate existing record
         matched_rows = csv_df[csv_df["Id"] == entry["Id"]]
         existing_record = matched_rows.iloc[0].to_dict().copy() if not matched_rows.empty else None
 
@@ -48,32 +51,24 @@ class _CustomerSubFamily:
             if existing_record:
                 existing_record = existing_record.copy()
 
-        # Create or update
         if not existing_record:
-            # Keep full structure even if some fields are None
             synced_record = {key: entry.get(key) for key in cls.KEYS}
         else:
-            # Only compare fields where entry has a non-None value
             is_modified = any(
                 existing_record.get(field) != entry[field]
                 for field in entry if field in cls.KEYS and entry[field] is not None
             )
-
             if not is_modified:
                 return
 
-            # Merge: keep old value if new one is None
             synced_record = {
                 key: entry.get(key) if entry.get(key) is not None else existing_record.get(key)
                 for key in cls.KEYS
             }
 
-        # Replace existing record and save
         csv_df = csv_df[csv_df["Id"] != synced_record["Id"]]
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
-        SMBClient._store_csv(updated_df, cls.CSV_FILE)
-
-
+        SMBClient._store_csv(conn, updated_df, cls.CSV_FILE)
 
 class _Contact:
     """Handles contact data operations"""
@@ -86,28 +81,21 @@ class _Contact:
         "AddressFields_State", "AddressFields_CountryIsoCode","xx_customer_magento"
     ]
     CSV_FILE = os.getenv('SMB_CONTACT_CSV', 'contact.csv')
-    _file_initialized = False  # Class-level flag to track initialization
+    _file_initialized = False
 
     @classmethod
-    def sync(cls, entry):
-        """Synchronizes a single contact entry with the existing CSV file."""
-        # Initialize file on first sync call
+    @smb_connection_handler
+    def sync(cls, conn, entry):
         if not cls._file_initialized:
-            logger.info(f"Initializing CSV file on first sync call: {cls.CSV_FILE}")
-            try:
-                SMBClient._create_csv(cls.CSV_FILE, cls.KEYS)  # Will create empty file or overwrite existing
-            except Exception as e:
-                logger.error(f"Failed to initialize CSV file: {e}")
-                raise
+            logger.info(f"Initializing CSV file: {cls.CSV_FILE}")
+            SMBClient._create_csv(conn, cls.CSV_FILE, cls.KEYS)
             cls._file_initialized = True
 
         try:
-            csv_df = SMBClient._read_csv(cls.CSV_FILE)
-        except RuntimeError as e:
-            logger.error(f"Failed to read CSV file after initialization: {e}")
-            csv_df = pd.DataFrame(columns=cls.KEYS)  # Fallback to empty DataFrame
+            csv_df = SMBClient._read_csv(conn, cls.CSV_FILE)
+        except RuntimeError:
+            csv_df = pd.DataFrame(columns=cls.KEYS)
 
-        # Locate existing record
         matched_rows = csv_df[csv_df["Id"] == entry["Id"]]
         existing_record = matched_rows.iloc[0].to_dict().copy() if not matched_rows.empty else None
 
@@ -116,59 +104,44 @@ class _Contact:
             if existing_record:
                 existing_record = existing_record.copy()
 
-        # Determine sync action
         if not existing_record:
-            # On create, keep full structure even if some values are None
             synced_record = {key: entry.get(key) for key in cls.KEYS}
         else:
-            # Only compare non-None fields from entry
             is_modified = any(
                 existing_record.get(field) != entry[field]
                 for field in entry if field in cls.KEYS and entry[field] is not None
             )
-
             if not is_modified:
                 return
-            # Merge: keep old values if new value is None
+
             synced_record = {
                 key: entry.get(key) if entry.get(key) is not None else existing_record.get(key)
                 for key in cls.KEYS
             }
 
-        # Update and save CSV
         csv_df = csv_df[csv_df["Id"] != synced_record["Id"]]
-
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
-
-        SMBClient._store_csv(updated_df, cls.CSV_FILE)
+        SMBClient._store_csv(conn, updated_df, cls.CSV_FILE)
 
 class _ThirdReference:
     """Handles third party reference data operations"""
     KEYS = ["ThirdId", "ItemId", "Reference"]
     CSV_FILE = os.getenv('SMB_THIRDREFERENCE_CSV', 'thirdreference.csv')
-    _file_initialized = False  # Class-level flag to track initialization
+    _file_initialized = False
 
     @classmethod
-    def sync(cls, entry):
-        """Synchronizes a ThirdReference entry with the CSV file."""
-
-        # Initialize file on first sync call
+    @smb_connection_handler
+    def sync(cls, conn, entry):
         if not cls._file_initialized:
-            logger.info(f"Initializing CSV file on first sync call: {cls.CSV_FILE}")
-            try:
-                SMBClient._create_csv(cls.CSV_FILE, cls.KEYS)
-            except Exception as e:
-                logger.error(f"Failed to initialize CSV file: {e}")
-                raise
+            logger.info(f"Initializing CSV file: {cls.CSV_FILE}")
+            SMBClient._create_csv(conn, cls.CSV_FILE, cls.KEYS)
             cls._file_initialized = True
 
         try:
-            csv_df = SMBClient._read_csv(cls.CSV_FILE)
-        except RuntimeError as e:
-            logger.error(f"Failed to read CSV file after initialization: {e}")
+            csv_df = SMBClient._read_csv(conn, cls.CSV_FILE)
+        except RuntimeError:
             csv_df = pd.DataFrame(columns=cls.KEYS)
 
-        # Locate existing record
         matched_rows = csv_df[
             (csv_df["ItemId"] == entry["ItemId"]) &
             (csv_df["ThirdId"] == entry["ThirdId"])
@@ -182,62 +155,53 @@ class _ThirdReference:
             if existing_record:
                 existing_record = existing_record.copy()
 
-        # Create or update
         if not existing_record:
-            # Keep full structure even if some fields are None
             synced_record = {key: entry.get(key) for key in cls.KEYS}
         else:
-            # Only compare where entry has a non-None value
             is_modified = any(
                 existing_record.get(field) != entry[field]
                 for field in entry if field in cls.KEYS and entry[field] is not None
             )
-
             if not is_modified:
                 return
 
-            # Merge: keep old values if new value is None
             synced_record = {
                 key: entry.get(key) if entry.get(key) is not None else existing_record.get(key)
                 for key in cls.KEYS
             }
 
-        # Update CSV
         csv_df = csv_df[
             ~((csv_df["ItemId"] == synced_record["ItemId"]) &
               (csv_df["ThirdId"] == synced_record["ThirdId"]))
         ]
-
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
-
-        SMBClient._store_csv(updated_df, cls.CSV_FILE)
-
+        SMBClient._store_csv(conn, updated_df, cls.CSV_FILE)
 
 class SMBClient:
-    """
-    Main SMB client class that contains all subclasses for different data types and documents.
-    """
-    # Assign the independent classes as class variables
+    """Main SMB client class with optimized connection handling"""
     CustomerSubFamily = _CustomerSubFamily
     Contact = _Contact
     ThirdReference = _ThirdReference
     
+    _conn = None
+    _config = None
+
     @classmethod
     def _get_smb_config(cls):
-        """Returns SMB configuration from environment variables"""
-        return {
-            'server': os.getenv('SMB_SERVER'),
-            'share': os.getenv('SMB_SHARE'),
-            'username': os.getenv('SMB_USERNAME'),
-            'password': os.getenv('SMB_PASSWORD'),
-            'client_name': os.getenv('SMB_CLIENT_NAME', 'client'),
-            'server_name': os.getenv('SMB_SERVER_NAME', 'smbserver'),
-            'port': int(os.getenv('SMB_PORT', 445))
-        }
+        if cls._config is None:
+            cls._config = {
+                'server': os.getenv('SMB_SERVER'),
+                'share': os.getenv('SMB_SHARE'),
+                'username': os.getenv('SMB_USERNAME'),
+                'password': os.getenv('SMB_PASSWORD'),
+                'client_name': os.getenv('SMB_CLIENT_NAME', 'client'),
+                'server_name': os.getenv('SMB_SERVER_NAME', 'smbserver'),
+                'port': int(os.getenv('SMB_PORT', 445))
+            }
+        return cls._config
 
     @classmethod
     def _connect(cls):
-        """Establishes and returns SMB connection"""
         config = cls._get_smb_config()
         conn = SMBConnection(
             username=config['username'],
@@ -253,113 +217,70 @@ class SMBClient:
         return conn
 
     @classmethod
-    def _get_latest_timestamped_file(cls, base_filename):
-        """Finds the latest timestamped version of a file"""
-        conn = None
-        try:
-            conn = cls._connect()
-            share = cls._get_smb_config()['share']
+    def _get_connection(cls):
+        if cls._conn is None:
+            cls._conn = cls._connect()
+        return cls._conn
+
+    @classmethod
+    def _close_connection(cls):
+        if cls._conn:
+            cls._conn.close()
+            cls._conn = None
+
+    @classmethod
+    def _get_latest_timestamped_file(cls, conn, base_filename):
+        share = cls._get_smb_config()['share']
+        files = conn.listPath(share, '/')
+        matching_files = [f.filename for f in files 
+                        if f.filename.startswith(base_filename) and f.filename.endswith('.csv')]
+        
+        if not matching_files:
+            return None
             
-            # Get all files that match the pattern
-            files = conn.listPath(share, '/')
-            matching_files = [f.filename for f in files 
-                            if f.filename.startswith(base_filename) and f.filename.endswith('.csv')]
-            
-            if not matching_files:
-                return None
-                
-            # Extract timestamps and find the latest one
-            latest_file = max(matching_files, key=lambda x: cls._extract_timestamp(x))
-            return latest_file
-        except Exception as e:
-            raise RuntimeError(f"Failed to find latest file: {str(e)}")
-        finally:
-            if conn:
-                conn.close()
+        return max(matching_files, key=lambda x: cls._extract_timestamp(x))
 
     @classmethod
     def _extract_timestamp(cls, filename):
-        """Extracts timestamp from filename in format filename_YYYYMMDD_HHMMSS.csv"""
         try:
-            # Remove base filename and extension
             timestamp_str = filename.split('_')[-2] + '_' + filename.split('_')[-1].split('.')[0]
             return datetime.strptime(timestamp_str, "%Y%m%d_%H%M%S")
         except:
-            return datetime.min  # Return minimal datetime if parsing fails
+            return datetime.min
 
     @classmethod
     def _generate_timestamped_filename(cls, base_filename):
-        """Generates filename with current timestamp"""
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         return f"{base_filename}_{timestamp}.csv"
 
-    # Core SMB Operations
     @classmethod
-    def _create_csv(cls, base_filename, headers=None):
-        """Creates empty CSV file with headers on SMB share"""
-        conn = None
-        try:
-            filename = cls._generate_timestamped_filename(base_filename)
-            conn = cls._connect()
-            buffer = BytesIO()
-            pd.DataFrame(columns=headers or []).to_csv(buffer, index=False)
-            buffer.seek(0)
-            conn.storeFile(cls._get_smb_config()['share'], filename, buffer)
-            return filename
-        except Exception as e:
-            logger.error(f"Failed to create CSV file: {e}")
-            raise RuntimeError(f"Failed to create CSV: {str(e)}")
-        finally:
-            if conn:
-                conn.close()
+    def _create_csv(cls, conn, base_filename, headers=None):
+        filename = cls._generate_timestamped_filename(base_filename)
+        buffer = BytesIO()
+        pd.DataFrame(columns=headers or []).to_csv(buffer, index=False)
+        buffer.seek(0)
+        conn.storeFile(cls._get_smb_config()['share'], filename, buffer)
+        return filename
 
     @classmethod
-    def _read_csv(cls, base_filename):
-        """Reads latest CSV from SMB into DataFrame"""
-        conn = None
-        try:
-            filename = cls._get_latest_timestamped_file(base_filename)
-            if not filename:
-                logger.error(f"No files found matching pattern: {base_filename}_*.csv")
-                raise FileNotFoundError(f"No files found matching pattern: {base_filename}_*.csv")
-                
-            conn = cls._connect()
-            buffer = BytesIO()
-            conn.retrieveFile(cls._get_smb_config()['share'], filename, buffer)
-            buffer.seek(0)
-            return pd.read_csv(buffer)
-        except Exception as e:
-            logger.error(f"Failed to read CSV file: {e}")
-            raise RuntimeError(f"Failed to read CSV: {str(e)}")
-        finally:
-            if conn:
-                conn.close()
+    def _read_csv(cls, conn, base_filename):
+        filename = cls._get_latest_timestamped_file(conn, base_filename)
+        if not filename:
+            raise FileNotFoundError(f"No files found matching pattern: {base_filename}_*.csv")
+            
+        buffer = BytesIO()
+        conn.retrieveFile(cls._get_smb_config()['share'], filename, buffer)
+        buffer.seek(0)
+        return pd.read_csv(buffer)
 
     @classmethod
-    def _store_csv(cls, df, base_filename):
-        """
-        Stores DataFrame to CSV on SMB by OVERWRITING the latest version.
-        Only creates a new file if no existing version is found.
-        """
-        conn = None
-        try:
-            # Find the latest existing file
-            filename = cls._get_latest_timestamped_file(base_filename)
-            
-            # If no existing file, create a new timestamped one
-            if not filename:
-                logger.info(f"No existing file found, creating new file: {base_filename}_*.csv")
-                raise FileNotFoundError(f"No files found matching pattern: {base_filename}_*.csv")
-            
-            conn = cls._connect()
-            buffer = BytesIO()
-            df.to_csv(buffer, index=False)
-            buffer.seek(0)
-            conn.storeFile(cls._get_smb_config()['share'], filename, buffer)
-            return filename
-        except Exception as e:
-            logger.error(f"Failed to store CSV file: {e}")
-            raise RuntimeError(f"Failed to store CSV: {str(e)}")
-        finally:
-            if conn:
-                conn.close()
+    def _store_csv(cls, conn, df, base_filename):
+        filename = cls._get_latest_timestamped_file(conn, base_filename)
+        if not filename:
+            raise FileNotFoundError(f"No files found matching pattern: {base_filename}_*.csv")
+        
+        buffer = BytesIO()
+        df.to_csv(buffer, index=False)
+        buffer.seek(0)
+        conn.storeFile(cls._get_smb_config()['share'], filename, buffer)
+        return filename
