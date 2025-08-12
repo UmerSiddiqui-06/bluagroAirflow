@@ -767,11 +767,9 @@ class MagentoAPIClient(MagentoAPIBase):
                             code = attr.get("attribute_code")
                             val = attr.get("value")
                             if existing_attrs.get(code) != val:
-                                logger.warning(f"Custom attribute {code} has different value: {existing_attrs.get(code)} vs {val}")
                                 return True
                     else:
                         if key != 'id' and existing_data.get(key) != value:
-                            logger.warning(f"Field {key} has different value: {existing_data.get(key)} vs {value}")
                             return True
                 return False
 

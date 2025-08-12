@@ -1,28 +1,31 @@
 import os
 import pyodbc
 from time import time
-from utils.logger import logger
-# ---------- Base Database Handler ----------
-class ERPDatabaseBase:
+from functools import lru_cache
+from threading import Lock
+
+# ---------- Connection Pool Implementation ----------
+class ConnectionPool:
+    _pool = []
+    _max_pool_size = int(os.getenv("DB_MAX_POOL_SIZE", "5"))
+    _lock = Lock()
+    
     @classmethod
-    def _get_connection(cls):
-        """Establish a connection to SQL Server with improved error handling."""
-        # Get environment variables with fallbacks
+    def _create_connection(cls):
+        """Create a new database connection."""
         server = os.getenv("DB_SERVER")
-        port = os.getenv("DB_PORT", "1433")  # Default SQL Server port
+        port = os.getenv("DB_PORT", "1433")
         database = os.getenv("DB_NAME")
         username = os.getenv("DB_USER")
         password = os.getenv("DB_PASSWORD")
         driver = os.getenv("DB_DRIVER", "ODBC Driver 17 for SQL Server")
-        timeout = int(os.getenv("DB_TIMEOUT", "30"))  # Default timeout in seconds
+        timeout = int(os.getenv("DB_TIMEOUT", "30"))
 
-        # Validate required parameters
         if not all([server, database, username, password]):
             missing = [var for var in ["DB_SERVER", "DB_NAME", "DB_USER", "DB_PASSWORD"] 
                       if not os.getenv(var)]
             raise ValueError(f"Missing required DB environment variables: {', '.join(missing)}")
 
-        # Build connection string
         server_with_port = f"{server},{port}" if port and port != "1433" else server
         conn_str = (
             f"DRIVER={{{driver}}};"
@@ -32,39 +35,67 @@ class ERPDatabaseBase:
             f"PWD={password};"
             f"LoginTimeout={timeout};"
             "TrustServerCertificate=yes;"
-            "ApplicationIntent=ReadOnly;"  # If appropriate for your use case
         )
 
-        # Attempt connection with detailed error handling
-        start_time = time()
-        try:
-            connection = pyodbc.connect(conn_str, timeout=timeout)
-            return connection
-        except pyodbc.OperationalError as e:
-            error_msg = (f"Connection failed after {time()-start_time:.2f}s. "
-                       f"Server: {server_with_port}, Database: {database}. "
-                       f"Error: {str(e)}")
-            logger.error(error_msg)
-            raise ConnectionError(error_msg) from e
-        except pyodbc.Error as e:
-            logger.error(f"Database error: {str(e)}")
-            raise ConnectionError(error_msg) from e
+        return pyodbc.connect(conn_str, timeout=timeout)
+
+    @classmethod
+    def get_connection(cls):
+        """Get a connection from the pool or create a new one."""
+        with cls._lock:
+            if cls._pool:
+                return cls._pool.pop()
+            return cls._create_connection()
+
+    @classmethod
+    def return_connection(cls, conn):
+        """Return a connection to the pool."""
+        with cls._lock:
+            if len(cls._pool) < cls._max_pool_size:
+                cls._pool.append(conn)
+            else:
+                conn.close()
+
+    @classmethod
+    def close_all(cls):
+        """Close all connections in the pool."""
+        with cls._lock:
+            for conn in cls._pool:
+                conn.close()
+            cls._pool = []
+
+# ---------- Base Database Handler with Pooling ----------
+class ERPDatabaseBase:
+    @classmethod
+    def _get_connection(cls):
+        """Get a connection from the pool."""
+        return ConnectionPool.get_connection()
 
     @classmethod
     def execute_query(cls, query, params=None):
-        with cls._get_connection() as conn:
+        """
+        Execute a SQL query with parameters.
+        Returns list of dicts for SELECT queries, rowcount for others.
+        """
+        conn = None
+        try:
+            conn = cls._get_connection()
             cursor = conn.cursor()
+            
             if params:
                 cursor.execute(query, params)
             else:
                 cursor.execute(query)
-
+                
             if cursor.description:
                 columns = [col[0] for col in cursor.description]
                 return [dict(zip(columns, row)) for row in cursor.fetchall()]
             else:
                 conn.commit()
                 return cursor.rowcount
+        finally:
+            if conn:
+                ConnectionPool.return_connection(conn)
 
 # ---------- Customer ----------
 class Customer(ERPDatabaseBase):
@@ -76,14 +107,13 @@ class Customer(ERPDatabaseBase):
         return cls.execute_query("SELECT * FROM Customer") or []
 
     @classmethod
+    @lru_cache(maxsize=1024)
     def get_by_id(cls, id):
         if id is None:
             return None
-
         query = "SELECT * FROM Customer WHERE Id = ?"
         rows = cls.execute_query(query, (id,))
         return rows[0] if rows else None
-
 
 # ---------- CustomerSubFamily ----------
 class CustomerSubFamily(ERPDatabaseBase):
@@ -96,6 +126,7 @@ class CustomerSubFamily(ERPDatabaseBase):
         return cls.execute_query(query) or []
 
     @classmethod
+    @lru_cache(maxsize=512)
     def get_by_id(cls, id):
         if id is None:
             return None
@@ -104,13 +135,13 @@ class CustomerSubFamily(ERPDatabaseBase):
         return rows[0] if rows else None
 
     @classmethod
+    @lru_cache(maxsize=512)
     def get_by_caption(cls, caption):
         if caption is None:
             return []
         query = "SELECT * FROM CustomerSubFamily WHERE Caption = ?"
         rows = cls.execute_query(query, (caption,))
         return rows or []
-
 
 # ---------- Contact ----------
 class Contact(ERPDatabaseBase):
@@ -133,6 +164,7 @@ class Contact(ERPDatabaseBase):
         return cls.execute_query(query, params) or []
 
     @classmethod
+    @lru_cache(maxsize=2048)
     def get_by_id(cls, contact_id):
         if contact_id is None:
             return None        
@@ -149,22 +181,23 @@ class Contact(ERPDatabaseBase):
         return rows or []
 
     @classmethod
+    @lru_cache(maxsize=1024)
     def get_main_by_customer(cls, customer_id, contact_type):
         if customer_id is None or contact_type not in {"delivery", "invoicing"}:
             return None
 
         if contact_type == "delivery":
             query = "SELECT * FROM Contact WHERE AssociatedCustomerId = ? AND IsMainDelivery = 1"
-        else:  # contact_type == "invoicing"
+        else:
             query = "SELECT * FROM Contact WHERE AssociatedCustomerId = ? AND IsMainInvoicing = 1"
 
         rows = cls.execute_query(query, (customer_id,))
         return rows[0] if rows else None
 
-
 # ---------- Address ----------
 class Address(ERPDatabaseBase):
     @classmethod
+    @lru_cache(maxsize=2048)
     def get_by_id(cls, address_id):
         if address_id is None:
             return None
@@ -173,18 +206,18 @@ class Address(ERPDatabaseBase):
         return rows[0] if rows else None
 
     @classmethod
+    @lru_cache(maxsize=1024)
     def get_main_by_customer(cls, customer_id, address_type):
         if customer_id is None or address_type not in {"delivery", "invoicing"}:
             return None
 
         if address_type == "delivery":
             query = "SELECT * FROM Address WHERE AssociatedCustomerId = ? AND IsMainDelivery = 1"
-        else:  # invoicing
+        else:
             query = "SELECT * FROM Address WHERE AssociatedCustomerId = ? AND IsMainInvoicing = 1"
 
         rows = cls.execute_query(query, (customer_id,))
         return rows[0] if rows else None
-
 
 # ---------- ThirdReference ----------
 class ThirdReference(ERPDatabaseBase):
@@ -207,6 +240,7 @@ class ThirdReference(ERPDatabaseBase):
         return cls.execute_query(query, params) or []
 
     @classmethod
+    @lru_cache(maxsize=1024)
     def get_by_id(cls, id):
         if id is None:
             return None
@@ -215,6 +249,7 @@ class ThirdReference(ERPDatabaseBase):
         return rows[0] if rows else None
 
     @classmethod
+    @lru_cache(maxsize=2048)
     def get_by_item_id_and_third_id(cls, item_id, third_id):
         if not item_id or third_id is None:
             return []
@@ -223,8 +258,9 @@ class ThirdReference(ERPDatabaseBase):
             WHERE ItemId = ? AND ThirdId = ? AND ReferenceThirdType = 1
         """
         rows = cls.execute_query(query, (item_id, third_id))
-        return rows or []
-
+        if len(rows) == 1:
+            return rows[0]
+        return None
 
 # ---------- Central Client Wrapper ----------
 class ERPDatabaseClient:
@@ -233,3 +269,12 @@ class ERPDatabaseClient:
     Address = Address
     CustomerSubFamily = CustomerSubFamily
     ThirdReference = ThirdReference
+
+    @staticmethod
+    def close_all_connections():
+        """Close all connections in the connection pool."""
+        ConnectionPool.close_all()
+
+# Register cleanup on program exit
+import atexit
+atexit.register(ERPDatabaseClient.close_all_connections)
