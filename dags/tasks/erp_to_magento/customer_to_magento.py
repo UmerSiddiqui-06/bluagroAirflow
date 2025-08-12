@@ -30,7 +30,7 @@ def generate_company_payload(record):
 
     # Build custom attributes dict, skipping keys with None values
     custom_attrs = {
-        "_1747233074347_347": record.get("SIREN"),
+        "_1747233074347_347": record.get("Siren"),
         "_1754292691875_875": record.get("Id"),
     }
     custom_attrs = {k: v for k, v in custom_attrs.items() if v is not None}
@@ -96,7 +96,6 @@ def sync_customer_to_magento(**kwargs):
                     continue
 
                 logger.info(f"Processing customer {record['Id']}")
-                logger.debug(f"Payload for customer {record['Id']}: {generate_company_payload(record)}")
                 send_company_payload(generate_company_payload(record))
                 logger.info(f"Company for customer {record['Id']} processed successfully")
                 success_count += 1
