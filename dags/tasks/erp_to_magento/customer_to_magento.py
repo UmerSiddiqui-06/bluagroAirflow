@@ -1,12 +1,11 @@
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from core.magento_api_client import MagentoAPIClient
 from core.erp_database_client import ERPDatabaseClient
 from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
-from utils.list_utils import remove_none
 import json
 
 # --- Payload Generators ---
-
 def generate_company_payload(record):
     customer_ids = []
     contacts = ERPDatabaseClient.Contact.get_by_customer(record["Id"])
@@ -30,7 +29,7 @@ def generate_company_payload(record):
 
     # Build custom attributes dict, skipping keys with None values
     custom_attrs = {
-        "_1747233074347_347": record.get("SIREN"),
+        "_1747233074347_347": record.get("Siren"),
         "_1754292691875_875": record.get("Id"),
     }
     custom_attrs = {k: v for k, v in custom_attrs.items() if v is not None}
@@ -69,6 +68,25 @@ def send_company_payload(payload):
     elif status == 1:
         MagentoAPIClient.Company.update(payload)
 
+# --- Worker Function ---
+def process_customer(record):
+    """Handles one customer's company sync."""
+    try:
+        if record["IsCustomerAccount"] == 0:
+            logger.info(f"Skipping customer {record['Id']} as its syncing is disabled")
+            return "skipped"
+
+        logger.info(f"Processing customer {record['Id']}")
+        payload = generate_company_payload(record)
+        send_company_payload(payload)
+        logger.info(f"Company for customer {record['Id']} processed successfully")
+        return "success"
+
+    except Exception as e:
+        logger.error(f"Failed to process customer {record['Id']}: {str(e)}", exc_info=True)
+        return "failed"
+
+
 # --- Main Task Function for DAG ---
 def sync_customer_to_magento(**kwargs):
     try:
@@ -81,31 +99,34 @@ def sync_customer_to_magento(**kwargs):
         logger.info("Fetching customers...")
         rows = ERPDatabaseClient.Customer.get_all(last_run_date)
 
-        success_count = 0
-        failure_count = 0
-
         if not rows:
             logger.warning("No customers found")
             return
 
         logger.info(f"Found {len(rows)} customers to process")
-        for record in rows:
-            try:
-                if record["IsCustomerAccount"] == 0:
-                    logger.info(f"Skipping customer {record['Id']} as its syncing is disabled")
-                    continue
 
-                logger.info(f"Processing customer {record['Id']}")
-                send_company_payload(generate_company_payload(record))
-                logger.info(f"Company for customer {record['Id']} processed successfully")
-                success_count += 1
+        success_count = 0
+        failure_count = 0
+        skipped_count = 0
 
-            except Exception as e:
-                failure_count += 1
-                logger.error(f"Failed to process customer {record['Id']}: {str(e)}", exc_info=True)
-                continue
+        # ThreadPoolExecutor to parallelize within single task
+        max_workers = 10  # tune based on system and API limits
+        with ThreadPoolExecutor(max_workers=max_workers) as executor:
+            futures = [executor.submit(process_customer, record) for record in rows]
 
-        logger.info(f"✅ sync_customer_to_magento finished: {success_count} success, {failure_count} failed")
+            for future in as_completed(futures):
+                result = future.result()
+                if result == "success":
+                    success_count += 1
+                elif result == "failed":
+                    failure_count += 1
+                elif result == "skipped":
+                    skipped_count += 1
+
+        logger.info(
+            f"✅ sync_customer_to_magento finished: "
+            f"{success_count} success, {failure_count} failed, {skipped_count} skipped"
+        )
 
     except Exception as e:
         logger.error(f"Error in sync_customer_to_magento: {str(e)}", exc_info=True)
