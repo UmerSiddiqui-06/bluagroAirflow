@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from core.magento_api_client import MagentoAPIClient
 from core.erp_database_client import ERPDatabaseClient
 from utils.dag_run_time import get_last_dag_run_successful_date
@@ -12,43 +13,46 @@ def generate_third_reference_payload(record):
 
 def send_third_reference_payload(payload):
     status = MagentoAPIClient.check_payload_status("custom_references", payload)
-    
     if status == -1:
         MagentoAPIClient.CustomReference.create(payload)
     elif status == 1:
         MagentoAPIClient.CustomReference.update(payload)
 
+def process_third_reference(record):
+    """Generate payload and send it, handling exceptions."""
+    try:
+        payload = generate_third_reference_payload(record)
+        send_third_reference_payload(payload)
+        logger.info(f"Third reference ({record['Id']}) processed successfully")
+        return True
+    except Exception as e:
+        logger.error(f"Failed to process third reference {record['Id']}: {str(e)}", exc_info=True)
+        return False
+
+
 def sync_third_reference_to_magento(**kwargs):
     try:
         logger.info("DB connected successfully for third reference sync")
-        
-        # Get the last successful DAG run time
         dag_id = kwargs['dag'].dag_id
         last_run_date = get_last_dag_run_successful_date(dag_id)
         logger.info(f"Last successful run date: {last_run_date} in sync_third_reference_to_magento")
-        
-        # Fetch third references
-        logger.info("Fetching third references...")
         third_references = ERPDatabaseClient.ThirdReference.get_all(last_run_date, 1)
-        
-        success_count = 0
-        failure_count = 0
 
         if not third_references:
             logger.warning("No third references found")
             return
-            
         logger.info(f"Found {len(third_references)} third references to process")
-        
-        for record in third_references:
-            try:
-                logger.info(f"Processing third reference ({record['Id']})")
-                send_third_reference_payload(generate_third_reference_payload(record))
-                logger.info(f"Third reference ({record['Id']}) processed successfully")
-                success_count += 1
-            except Exception as e:
-                failure_count += 1
-                logger.error(f"Failed to process third reference {record['Id']}: {str(e)}", exc_info=True)
+        success_count = 0
+        failure_count = 0
+
+        with ThreadPoolExecutor(max_workers=5) as executor:
+            futures = {executor.submit(process_third_reference, record): record for record in third_references}
+
+            for future in as_completed(futures):
+                if future.result():
+                    success_count += 1
+                else:
+                    failure_count += 1
 
         logger.info(f"✅ sync_third_reference_to_magento completed: {success_count} success, {failure_count} failed")
     except Exception as e:

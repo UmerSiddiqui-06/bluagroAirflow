@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from core.magento_api_client import MagentoAPIClient
 from core.erp_database_client import ERPDatabaseClient
 from utils.dag_run_time import get_last_dag_run_successful_date
@@ -9,9 +10,7 @@ from utils.list_utils import remove_none
 def generate_customer_payload(record):
     customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"]) or {}
 
-    # Prepare the list, only add attributes if value is not None
     custom_attributes = []
-
     modalite_paiement = customer.get("modalite_paiement")
     if modalite_paiement is not None:
         custom_attributes.append({"attribute_code": "modalite_paiement","value": str(modalite_paiement)})
@@ -20,7 +19,6 @@ def generate_customer_payload(record):
     if franco_port is not None:
         custom_attributes.append({"attribute_code": "franco_port","value": str(franco_port)})
 
-    # This one is always included (assuming record["Id"] always exists)
     custom_attributes.append({"attribute_code": "id_contact_ebp","value": str(record["Id"])})
 
     return {
@@ -32,8 +30,6 @@ def generate_customer_payload(record):
         "gender": infer_gender(record.get("ContactFields_Civility")),
         "custom_attributes": custom_attributes,
     }
-
-  
 def generate_shipping_address_payload(record):
     street = remove_none([
         record.get("AddressFields_Address1"),
@@ -71,7 +67,6 @@ def generate_shipping_address_payload(record):
         "default_shipping": True
     }
     return payload
-
 
 def generate_billing_address_payload(record):
     erp_customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"]) or {}
@@ -127,6 +122,60 @@ def send_address_payload(payload):
         MagentoAPIClient.Address.create(payload)
     elif status == 1:
         MagentoAPIClient.Address.update(payload)
+def process_contact(record):
+    try:
+        if record["IsWebContact"] == 0 and record["IsMainDelivery"] == 0:
+            logger.info(f"Skipping contact {record['Id']} as syncing is disabled")
+            return True  # skip without failure
+
+        send_customer_payload(generate_customer_payload(record))
+
+        billing_address_payload = generate_billing_address_payload(record)
+        if ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])["UseInvoicingAddressAsDeliveryAddress"]:
+            billing_address_payload['default_shipping'] = True
+            send_address_payload(billing_address_payload)
+            logger.info(f"Billing address for contact {record['Id']} processed successfully and shipping set to billing address")
+            return True
+
+        send_address_payload(billing_address_payload)
+
+        send_address_payload(generate_shipping_address_payload(record))
+
+        logger.info(f"Contact {record['Id']} processed successfully")
+        return True
+    except Exception as e:
+        logger.error(f"Failed to process contact {record['Id']}: {str(e)}", exc_info=True)
+        return False
+
+def cleanup_customer(customer):
+    try:
+        logger.info(f"Processing Magento customer ID {customer['id']} for cleanup")
+        id_contact_ebp = extract_custom_attribute_value(customer.get("custom_attributes", []), "id_contact_ebp")
+
+        if not id_contact_ebp:
+            logger.warning(f"Skipping Magento customer ID {customer['id']} due to missing id_contact_ebp")
+            return True
+
+        erp_contact = None
+        try:
+            erp_contact = ERPDatabaseClient.Contact.get_by_id(id_contact_ebp)
+        except Exception as e:
+            logger.error(f"Failed to fetch ERP contact {id_contact_ebp}: {str(e)}", exc_info=True)
+            return False
+
+        if not erp_contact or not erp_contact["IsWebContact"]:
+            try:
+                MagentoAPIClient.Customer.delete(customer["id"])
+                logger.info(f"Deleted Magento customer ID {customer['id']}")
+            except Exception as e:
+                logger.error(f"Failed to delete Magento customer ID {customer['id']}: {str(e)}", exc_info=True)
+            return True
+        return True
+
+    except Exception as e:
+        logger.error(f"Error while processing Magento customer ID {customer.get('id', 'UNKNOWN')}: {str(e)}", exc_info=True)
+        return False
+
 def sync_contact_to_magento(**kwargs):
     try:
         logger.info("Starting contact sync to Magento")
@@ -137,53 +186,23 @@ def sync_contact_to_magento(**kwargs):
         logger.info("Fetching contacts...")
         rows = ERPDatabaseClient.Contact.get_all(last_run_date, 1)
 
+        if not rows:
+            logger.info("No new contacts to sync")
+            return
+            
+        logger.info(f"Found {len(rows)} contacts to process")
+
         success_count = 0
         failure_count = 0
 
-        if not rows:
-            logger.info("No new contacts to sync")
-        else:
-            logger.info(f"Found {len(rows)} contacts to process")
-            for record in rows:
-                try:
-                    logger.info(f"Processing contact {record['Id']}")
-                    if record["IsWebContact"] == 0 and record["IsMainDelivery"] == 0:
-                        logger.info(f"Skipping contact {record['Id']} as its syncing is disabled")
-                        continue
-                    
-                    send_customer_payload(
-                        generate_customer_payload(record)
-                        )
-                    logger.info(f"Contact {record['Id']} processed successfully")
+        with ThreadPoolExecutor(max_workers=5) as executor:
+            futures = {executor.submit(process_contact, record): record for record in rows}
 
-                    logger.info(f"Processing billing address for contact {record['Id']}")
-                    billing_address_payload = generate_billing_address_payload(record)
-                    if ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])["UseInvoicingAddressAsDeliveryAddress"]:
-                        billing_address_payload['default_shipping'] = True
-                        send_address_payload(
-                            billing_address_payload
-                            )
-                        logger.info(f"Billing address for contact {record['Id']} processed successfully and shipping address set to billing address")
-                        success_count += 1
-                        continue
-
-                    send_address_payload(
-                        billing_address_payload
-                        )
-                    logger.info(f"Billing address for contact {record['Id']} processed successfully")
-
-                    logger.info(f"Processing shipping address for contact {record['Id']}")
-                    send_address_payload(
-                        generate_shipping_address_payload(record)
-                        )
-                    logger.info(f"Shipping address for contact {record['Id']} processed successfully")
-
+            for future in as_completed(futures):
+                if future.result():
                     success_count += 1
-
-                except Exception as e:
+                else:
                     failure_count += 1
-                    logger.error(f"Failed to process contact {record['Id']}: {str(e)}", exc_info=True)
-                    continue
 
         logger.info(f"✅ Sync completed: {success_count} successful, {failure_count} failed")
 
@@ -195,33 +214,19 @@ def sync_contact_to_magento(**kwargs):
             logger.error(f"Failed to fetch Magento customers: {str(e)}", exc_info=True)
             raise
 
-        for customer in magento_customers:
-            try:
-                logger.info(f"Processing Magento customer ID {customer['id']} for cleanup")
-                id_contact_ebp = extract_custom_attribute_value(customer.get("custom_attributes", []), "id_contact_ebp")
+        cleanup_success = 0
+        cleanup_failure = 0
 
-                if not id_contact_ebp:
-                    logger.warning(f"Skipping Magento customer ID {customer['id']} due to missing id_contact_ebp")
-                    continue
-                erp_contact = None
-                try:
-                    erp_contact = ERPDatabaseClient.Contact.get_by_id(id_contact_ebp)
-                except Exception as e:
-                    logger.error(f"Failed to fetch ERP contact {id_contact_ebp}: {str(e)}", exc_info=True)
-                    continue
+        with ThreadPoolExecutor(max_workers=5) as executor:
+            futures = {executor.submit(cleanup_customer, customer): customer for customer in magento_customers}
 
-                if not erp_contact or not erp_contact["IsWebContact"]:
-                    try:
-                        MagentoAPIClient.Customer.delete(customer["id"])
-                        logger.info(f"Deleted Magento customer ID {customer['id']}")
-                    except Exception as e:
-                        logger.error(f"Failed to delete Magento customer ID {customer['id']}: {str(e)}", exc_info=True)
-                    continue
+            for future in as_completed(futures):
+                if future.result():
+                    cleanup_success += 1
+                else:
+                    cleanup_failure += 1
 
-            except Exception as e:
-                logger.error(f"Error while processing Magento customer ID {customer.get('id', 'UNKNOWN')}: {str(e)}", exc_info=True)
-
-        logger.info("Magento customer cleanup completed")
+        logger.info(f"✅ Cleanup completed: {cleanup_success} successful, {cleanup_failure} failed")
 
     except Exception as e:
         logger.error(f"Error during contact sync: {str(e)}", exc_info=True)
