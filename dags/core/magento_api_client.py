@@ -95,17 +95,49 @@ class Company(MagentoAPIBase):#will update later
 
 
     @classmethod
-    def update(cls, updated_payload):
-        id_client_ebp = cls._extract_id_client_ebp(updated_payload)
-        if not id_client_ebp:
-            raise Exception("id_client_ebp is required in extension_attributes to locate the company.")
-
-        existing_company = cls.get_by_id_client_ebp(id_client_ebp)
-        company_id = existing_company.get("company_id") or existing_company.get("id")
+    def update(cls, company_id, final_payload):
+        """
+        Sends the updated company payload to Magento without doing any comparison logic.
+        """
         if not company_id:
-            raise Exception("Company ID not found from matching company.")
+            raise ValueError("company_id is required for update.")
+        if not final_payload:
+            raise ValueError("final_payload cannot be empty.")
 
-        for key, value in updated_payload.items():
+        url = f"{cls._get_base_url()}/rest/V1/amcompany/company/{company_id}"
+        payload = {"company": final_payload}
+
+        response = requests.put(url, headers=cls._get_headers(), json=payload)
+        if response.status_code == 200:
+            logger.info(f"Company {company_id} updated successfully.")
+            return response.json()
+        else:
+            raise Exception(f"Failed to update company: {response.status_code} - {response.text}")
+
+    @classmethod
+    def sync(cls, payload):
+        try:
+            id_client_ebp = cls._extract_id_client_ebp(payload)
+            if not id_client_ebp:
+                raise ValueError("Missing id_client_ebp in company payload.")
+        except Exception:
+            logger.info("Invalid company payload, cannot extract id_client_ebp. Creating new.")
+            return cls.create(payload)
+
+        try:
+            existing_company = cls.get_by_id_client_ebp(id_client_ebp)
+            company_id = existing_company.get("company_id") or existing_company.get("id")
+            if not company_id:
+                logger.warning(f"Company found for id_client_ebp={id_client_ebp} but missing ID. Creating new.")
+                return cls.create(payload)
+        except Exception:
+            logger.info(f"No existing company found for id_client_ebp={id_client_ebp}, creating...")
+            return cls.create(payload)
+
+        needs_update = False
+
+        # --- merge & compare logic (same as before) ---
+        for key, value in payload.items():
             if value is None:
                 continue
 
@@ -127,26 +159,51 @@ class Company(MagentoAPIBase):#will update later
                     except Exception:
                         new_inner = {}
 
-                    existing_inner.update(new_inner)
+                    for attr_key, attr_val in new_inner.items():
+                        if existing_inner.get(attr_key) != attr_val:
+                            needs_update = True
+                        existing_inner[attr_key] = attr_val
+
                     existing_ext["amcompany_custom_attributes"] = json.dumps(existing_inner)
 
                 existing_company["extension_attributes"] = existing_ext
 
             elif key == "street":
-                # Replace street entirely with provided string
-                existing_company["street"] = value
+                def normalize_street(val):
+                    if isinstance(val, list):
+                        return [line.strip() for line in val if line and line.strip()]
+                    elif isinstance(val, str):
+                        parts = [p.strip() for p in val.replace("\r", "").replace("\n", "\n").split("\n") if p.strip()]
+                        if len(parts) == 1 and "," in parts[0]:
+                            parts = [p.strip() for p in parts[0].split(",") if p.strip()]
+                        return parts
+                    return []
+
+                existing_street = normalize_street(existing_company.get("street", []))
+                new_street = normalize_street(value)
+                if existing_street != new_street:
+                    needs_update = True
+                    existing_company["street"] = value
 
             else:
-                existing_company[key] = value
+                if key == "customer_ids":
+                    existing_ids = sorted(existing_company.get("customer_ids", []))
+                    new_ids = sorted(value)
+                    if existing_ids != new_ids:
+                        needs_update = True
+                        existing_company[key] = value
+                else:
+                    if existing_company.get(key) != value:
+                        needs_update = True
+                        existing_company[key] = value
 
-        url = f"{cls._get_base_url()}/rest/V1/amcompany/company/{company_id}"
-        payload = {"company": existing_company}
+        # --- decision ---
+        if not needs_update:
+            logger.info(f"Company {company_id} is already up-to-date. Skipping update.")
+            return existing_company
 
-        response = requests.put(url, headers=cls._get_headers(), json=payload)
-        if response.status_code == 200:
-            return response.json()
-        else:
-            raise Exception(f"Failed to update company: {response.status_code} - {response.text}")
+        # Call minimal update
+        return cls.update(company_id, existing_company)
 
 
     @classmethod
@@ -208,60 +265,105 @@ class Customer(MagentoAPIBase):
             raise Exception(f"Failed to create customer: {response.status_code} - {response.text}")
 
     @classmethod
-    def update(cls, updated_payload):
-        magento_id = updated_payload.get("id")  # Magento customer ID if present
+    def update(cls, customer_id, final_payload):
+        """
+        Sends the updated customer payload to Magento without doing any comparison logic.
+        """
+        if not customer_id:
+            raise ValueError("customer_id is required for update.")
+        if not final_payload:
+            raise ValueError("final_payload cannot be empty.")
+
+        url = f"{cls._get_base_url()}/rest/V1/customers/{customer_id}"
+        payload = {"customer": final_payload}
+
+        response = requests.put(url, headers=cls._get_headers(), json=payload)
+        if response.status_code == 200:
+            logger.info(f"Customer {customer_id} updated successfully.")
+            return response.json()
+        else:
+            raise Exception(f"Failed to update customer: {response.status_code} - {response.text}")
+    
+    @classmethod
+    def sync(cls, payload):
+        """
+        Syncs a customer with Magento.
+        - If customer does not exist → create
+        - If exists but no changes → skip
+        - If exists and has changes → update directly
+        """
         existing_customer_data = None
         customer_id = None
 
-        # Try to fetch Magento customer by id if available
+        # 1. Try fetch by Magento customer ID
+        magento_id = payload.get("id")
         if magento_id is not None:
             try:
-                existing_customer_data = MagentoAPIClient.Customer.get_by_id(magento_id)
+                existing_customer_data = cls.get_by_id(magento_id)
                 customer_id = magento_id if existing_customer_data else None
             except Exception:
                 existing_customer_data = None
 
-        # Fallback to contact_id lookup if Magento customer not found by id
+        # 2. Fallback: fetch by id_contact_ebp
         if existing_customer_data is None:
-            contact_id = cls._get_contact_id(updated_payload)
-            if not contact_id:
-                raise Exception("id_contact_ebp not found in customer payload.")
+            try:
+                contact_id = cls._get_contact_id(payload)
+            except Exception:
+                logger.info("Customer payload missing id_contact_ebp, creating new customer.")
+                return cls.create(payload)
 
-            existing_customer_data = cls.get_by_id_contact_ebp(contact_id)
-            if not existing_customer_data:
-                raise Exception(f"No customer found for id_contact_ebp: {contact_id}")
+            try:
+                existing_customer_data = cls.get_by_id_contact_ebp(contact_id)
+            except Exception:
+                logger.info(f"No existing customer found for id_contact_ebp={contact_id}, creating new.")
+                return cls.create(payload)
 
             customer_id = existing_customer_data.get("id")
             if not customer_id:
-                raise Exception("Customer ID missing in returned customer data.")
+                logger.warning(f"Customer found for id_contact_ebp={contact_id} but missing Magento ID. Creating new.")
+                return cls.create(payload)
 
-        # Merge custom_attributes if present
-        if "custom_attributes" in updated_payload:
+        # 3. Compare & merge
+        needs_update = False
+
+        # Merge custom_attributes
+        if "custom_attributes" in payload:
             existing_custom_attrs = {
                 attr["attribute_code"]: attr["value"]
                 for attr in existing_customer_data.get("custom_attributes", [])
             }
             new_custom_attrs = {
                 attr["attribute_code"]: attr["value"]
-                for attr in updated_payload.get("custom_attributes", [])
+                for attr in payload.get("custom_attributes", [])
             }
-            existing_custom_attrs.update(new_custom_attrs)
+
+            for code, val in new_custom_attrs.items():
+                if existing_custom_attrs.get(code) != val:
+                    needs_update = True
+                existing_custom_attrs[code] = val
+
             existing_customer_data["custom_attributes"] = [
                 {"attribute_code": k, "value": v} for k, v in existing_custom_attrs.items()
             ]
-            updated_payload.pop("custom_attributes", None)
 
-        # Update all other fields except 'id'
-        for key, value in updated_payload.items():
-            if key != "id":
+        # Merge other fields
+        for key, value in payload.items():
+            if key == "id":
+                continue  # skip ID
+            if key == "custom_attributes":
+                continue  # already handled
+            if existing_customer_data.get(key) != value:
+                needs_update = True
                 existing_customer_data[key] = value
-        url = f"{cls._get_base_url()}/rest/V1/customers/{customer_id}"
-        payload = {"customer": existing_customer_data}
-        response = requests.put(url, headers=cls._get_headers(), json=payload)
-        if response.status_code == 200:
-            return response.json()
-        else:
-            raise Exception(f"Failed to update customer: {response.status_code} - {response.text}")
+
+        # 4. Decide
+        if not needs_update:
+            logger.info(f"Customer {customer_id} is already up-to-date. Skipping update.")
+            return existing_customer_data
+
+        # 5. Perform update
+        return cls.update(customer_id, existing_customer_data)
+
 
     @classmethod
     def get_by_id(cls, customer_id):
@@ -369,13 +471,13 @@ class Address(MagentoAPIBase):
         address_data.pop("customer_id", None)
         customer_data["addresses"].append(address_data)
         try:
-            response = cls._update_helper(customer_data)
+            response = cls.update(customer_data)
             return response
         except Exception as e:
             raise Exception(f"Failed to update customer with new address: {e}")
 
     @classmethod
-    def update(cls, updated_address_payload):
+    def sync(cls, updated_address_payload):
         customer_id = updated_address_payload.get("customer_id")
         if not customer_id:
             raise Exception("Customer ID is required in the payload.")
@@ -383,10 +485,12 @@ class Address(MagentoAPIBase):
         try:
             customer_data = Customer.get_by_id(customer_id)
         except Exception as e:
-            raise Exception(f"Failed to retrieve customer profile: {e}")
+            logger.info(f"Customer {customer_id} not found, cannot sync address.")
+            return None
 
         if not customer_data:
-            raise Exception(f"Customer with ID {customer_id} not found.")
+            logger.info(f"Customer with ID {customer_id} not found.")
+            return None
 
         default_types = []
         if updated_address_payload.get("default_shipping"):
@@ -400,6 +504,8 @@ class Address(MagentoAPIBase):
         shipping_ids = [addr.get("id") for addr in addresses if addr.get("default_shipping")]
         billing_ids = [addr.get("id") for addr in addresses if addr.get("default_billing")]
 
+        needs_update = False
+
         try:
             # CASE 1: Both shipping and billing in the same request
             if set(default_types) == {"shipping", "billing"}:
@@ -409,6 +515,7 @@ class Address(MagentoAPIBase):
                     new_address["default_shipping"] = True
                     new_address["default_billing"] = True
                     customer_data["addresses"].append(new_address)
+                    needs_update = True
                 elif shipping_ids and billing_ids and shipping_ids[0] == billing_ids[0]:
                     target_id = shipping_ids[0]
                     for i, addr in enumerate(addresses):
@@ -421,6 +528,7 @@ class Address(MagentoAPIBase):
                             customer_data["addresses"][i] = updated_address
                             customer_data["default_shipping"] = target_id
                             customer_data["default_billing"] = target_id
+                            needs_update = True
                             break
                 else:
                     # If only one exists, reuse it and make it both defaults
@@ -436,6 +544,7 @@ class Address(MagentoAPIBase):
                                 customer_data["addresses"][i] = updated_address
                                 customer_data["default_shipping"] = target_id
                                 customer_data["default_billing"] = target_id
+                                needs_update = True
                                 break
                     else:
                         # Both exist but are different → merge into one and remove the other
@@ -453,8 +562,8 @@ class Address(MagentoAPIBase):
                                 customer_data["addresses"][i] = updated_address
                                 customer_data["default_shipping"] = target_id
                                 customer_data["default_billing"] = target_id
+                                needs_update = True
                                 break
-
 
             # CASE 2: Only shipping OR only billing in the payload
             else:
@@ -467,6 +576,7 @@ class Address(MagentoAPIBase):
                         new_address.pop("customer_id", None)
                         new_address[f"default_{default_type}"] = True
                         customer_data["addresses"].append(new_address)
+                        needs_update = True
                     else:
                         target_id = match_ids[0]
                         existing_addr = next((a for a in customer_data["addresses"] if a.get("id") == target_id), None)
@@ -484,6 +594,7 @@ class Address(MagentoAPIBase):
                                 new_address["default_shipping"] = True
                                 new_address.pop("default_billing", None)
                                 customer_data["addresses"].append(new_address)
+                                needs_update = True
                                 continue
                             elif default_type == "billing":
                                 existing_addr.pop("default_billing", None)
@@ -496,6 +607,7 @@ class Address(MagentoAPIBase):
                                 new_address["default_billing"] = True
                                 new_address.pop("default_shipping", None)
                                 customer_data["addresses"].append(new_address)
+                                needs_update = True
                                 continue
 
                         # Remove extra IDs if present
@@ -504,6 +616,7 @@ class Address(MagentoAPIBase):
                             customer_data["addresses"] = [
                                 addr for addr in customer_data["addresses"] if addr.get("id") not in extra_ids
                             ]
+
                         # Update existing address
                         for i, addr in enumerate(customer_data["addresses"]):
                             if addr.get("id") == target_id:
@@ -513,12 +626,17 @@ class Address(MagentoAPIBase):
                                 updated_address[f"default_{default_type}"] = True
                                 customer_data[f"default_{default_type}"] = target_id
                                 customer_data["addresses"][i] = updated_address
+                                needs_update = True
                                 break
 
         except Exception as e:
             raise Exception(f"Error while updating customer address: {e}")
 
-        return cls._update_helper(customer_data)
+        if not needs_update:
+            logger.info(f"Address for customer {customer_id} is already up-to-date.")
+            return customer_data
+
+        return cls.update(customer_data)
 
     @classmethod
     def get_by_id(cls, address_id):
@@ -537,7 +655,7 @@ class Address(MagentoAPIBase):
             raise Exception(f"Failed to delete address: {response.status_code} - {response.text}")
         
     @classmethod
-    def _update_helper(cls, updated_payload):
+    def update(cls, updated_payload):
         customer_id = updated_payload.get("id")
         if not customer_id:
             raise Exception("customer_id is required but missing in payload.")
@@ -581,39 +699,77 @@ class CustomerGroup(MagentoAPIBase):
             raise Exception(f"Failed to create customer group: {response.status_code} - {response.text}")
 
     @classmethod
-    def update(cls, updated_payload):
-        full_code = updated_payload["code"]
-        if not full_code or "-" not in full_code:
-            raise Exception("Customer group 'code' must be in 'id-name' format (e.g., '123-B2B').")
-
-        id_part, _ = full_code.split("-", 1)
-
-        # Find the group where code starts with "id_part-"
-        all_groups = cls.get_all()  # [{'id': ..., 'code': '123-B2B'}, ...]
-
-        matched_group = None
-        for group in all_groups:
-            group_code = group["code"]
-            if group_code.startswith(f"{id_part}-"):
-                matched_group = group
-                break
-
-        if not matched_group:
-            raise Exception(f"No customer group found with ID part '{id_part}'.")
-
-        group_id = matched_group["id"]
-        updated_payload["id"] = group_id
+    def update(cls, group_id, final_payload):
+        """
+        Sends the updated customer group payload to Magento without any comparison logic.
+        """
+        if not group_id:
+            raise ValueError("group_id is required for update.")
+        if not final_payload:
+            raise ValueError("final_payload cannot be empty.")
 
         url = f"{cls._get_base_url()}/rest/V1/customerGroups/{group_id}"
-        wrapped_payload = {"group": updated_payload}
+        wrapped_payload = {"group": final_payload}
 
         response = requests.put(url, headers=cls._get_headers(), json=wrapped_payload)
-
         if response.status_code == 200:
+            logger.info(f"Customer group {group_id} updated successfully.")
             return response.json()
         else:
             raise Exception(f"Failed to update group: {response.status_code} - {response.text}")
 
+    @classmethod
+    def sync(cls, payload):
+        """
+        Syncs a customer group with Magento.
+        - If no matching group exists → create
+        - If exists but is identical → skip
+        - If exists and different → update directly
+        """
+        full_code = payload.get("code")
+        if not full_code or "-" not in full_code:
+            raise ValueError("Customer group 'code' must be in 'id-name' format (e.g., '123-B2B').")
+
+        id_part, _ = full_code.split("-", 1)
+
+        # Fetch all customer groups once
+        try:
+            all_groups = cls.get_all()
+        except Exception as e:
+            raise Exception(f"Failed to fetch customer groups: {e}")
+
+        matched_group = None
+        for group in all_groups:
+            group_code = group.get("code", "")
+            if "-" not in group_code:
+                continue
+            group_id_part, _ = group_code.split("-", 1)
+            if group_id_part == id_part:
+                matched_group = group
+                break
+
+        # No existing group → create
+        if not matched_group:
+            logger.info(f"No customer group found for ID part '{id_part}', creating new.")
+            return cls.create(payload)
+
+        group_id = matched_group["id"]
+
+        # Compare fields
+        needs_update = False
+        for key, value in payload.items():
+            if key not in matched_group or matched_group[key] != value:
+                needs_update = True
+                break
+
+        if not needs_update:
+            logger.info(f"Customer group {group_id} is already up-to-date. Skipping update.")
+            return matched_group
+
+        # Perform update
+        return cls.update(group_id, payload)
+    
+   
 
     @classmethod
     def get_by_id_subfamily_ebp(cls, id_subfamily_ebp):
@@ -660,21 +816,63 @@ class CustomReference(MagentoAPIBase):
             raise Exception(f"Failed to create customer reference: {response.status_code} - {response.text}")
 
     @classmethod
-    def update(cls, payload):
-        product_sku = payload.get("sku_produit")
-        client_id = payload.get("id_client")
-        reference = payload.get("value")
-        if not all([client_id, product_sku, reference]):
-            raise ValueError("Payload must include 'sku_produit', 'id_client', and 'value'")
+    def update(cls, client_id, product_sku, reference_value):
+        """
+        Sends an update request for a customer reference to Magento.
+        No comparison logic here — just the request.
+        """
+        if not all([client_id, product_sku, reference_value]):
+            raise ValueError("'client_id', 'product_sku', and 'reference_value' are required for update.")
+
         handle = f"{client_id}-{product_sku}"
-        url = f"{cls._get_base_url()}/rest/V1/bleuagro/reference/update/{handle}/{reference}"
+        url = f"{cls._get_base_url()}/rest/V1/bleuagro/reference/update/{handle}/{reference_value}"
+
         response = requests.post(url, headers=cls._get_headers())
         if response.status_code == 200:
+            logger.info(f"Custom reference {handle} updated successfully.")
             return response.json()
         elif response.status_code == 404:
             raise Exception("Reference not found for update.")
         else:
             raise Exception(f"Failed to update customer reference: {response.status_code} - {response.text}")
+    
+    @classmethod
+    def sync(cls, payload):
+        """
+        Syncs a custom reference with Magento.
+        - If no existing reference → create
+        - If exists and identical → skip
+        - If exists and different → update
+        """
+        client_id = payload.get("id_client")
+        product_sku = payload.get("sku_produit")
+        value = payload.get("value")
+
+        if not all([client_id, product_sku, value]):
+            raise ValueError("'id_client', 'sku_produit', and 'value' are required in payload.")
+
+        # Try fetching the reference
+        try:
+            existing_data = cls.get(payload)
+            if "error" in existing_data and existing_data.get("status_code") == 404:
+                logger.info(f"No existing reference for {client_id}-{product_sku}, creating new.")
+                return cls.create(payload)
+        except Exception:
+            logger.info(f"Reference fetch failed for {client_id}-{product_sku}, creating new.")
+            return cls.create(payload)
+
+        # Compare
+        expected_handle = f"{client_id}-{product_sku}"
+        existing_handle = existing_data.get("handle")
+        existing_value = existing_data.get("value")
+
+        if existing_handle == expected_handle and existing_value == value:
+            logger.info(f"Custom reference {expected_handle} is already up-to-date. Skipping update.")
+            return existing_data
+
+        # Perform update
+        return cls.update(client_id, product_sku, value)
+
 
     @classmethod
     def delete(cls, payload):
@@ -749,264 +947,3 @@ class MagentoAPIClient(MagentoAPIBase):
     Address = Address
     CustomerGroup = CustomerGroup
     CustomReference = CustomReference
-
-    @classmethod
-    def check_payload_status(cls, payload_type, payload):
-        if not payload_type:
-            raise ValueError("Payload type cannot be empty")
-        if not payload:
-            raise ValueError("Payload cannot be empty")
-
-        if payload_type == "customer":
-            def has_differences(existing_data, payload):
-                for key, value in payload.items():
-                    if key == "custom_attributes":
-                        existing_attrs = {attr["attribute_code"]: attr["value"]
-                                        for attr in existing_data.get("custom_attributes", [])}
-                        for attr in value:
-                            code = attr.get("attribute_code")
-                            val = attr.get("value")
-                            if existing_attrs.get(code) != val:
-                                logger.warning(f"Custom attribute {code} has different value: {existing_attrs.get(code)} vs {val}")
-                                return True
-                    else:
-                        if key != 'id' and existing_data.get(key) != value:
-                            logger.warning(f"Field {key} has different value: {existing_data.get(key)} vs {value}")
-                            return True
-                return False
-
-            def fallback_compare_by_contact_id(payload):
-                try:
-                    contact_id = Customer._get_contact_id(payload)
-                except Exception:
-                    return -1
-
-                try:
-                    existing_data = Customer.get_by_id_contact_ebp(contact_id)
-                except Exception:
-                    return -1
-
-                if has_differences(existing_data, payload):
-                    return 1
-                else:
-                    return 0
-
-            magento_id = payload.get("id")  # changed from "xx_customer_magento" to "id"
-
-            if magento_id:
-                try:
-                    magento_customer = MagentoAPIClient.Customer.get_by_id(magento_id)
-                except Exception:
-                    magento_customer = None
-
-                if magento_customer:
-                    if has_differences(magento_customer, payload):
-                        return 1
-                    else:
-                        return 0
-                else:
-                    return fallback_compare_by_contact_id(payload)
-            else:
-                return fallback_compare_by_contact_id(payload)
-        elif payload_type == "address":
-            customer_id = payload.get("customer_id")
-            if not customer_id:
-                raise ValueError("Address payload missing customer_id")
-
-            try:
-                customer_data = Customer.get_by_id(customer_id)
-            except Exception:
-                return -1
-
-            # Detect address type(s)
-            types = []
-            if payload.get("default_shipping"):
-                types.append("default_shipping")
-            if payload.get("default_billing"):
-                types.append("default_billing")
-
-            if not types:
-                raise ValueError("Address must specify at least default_shipping or default_billing")
-
-            # Collect matching default addresses
-            matching_addresses = []
-            for addr in customer_data.get("addresses", []):
-                for t in types:
-                    if addr.get(t):
-                        matching_addresses.append(addr)
-                        break  # avoid duplicates if address is both shipping and billing
-
-            if not matching_addresses:
-                return -1  # No matching default address found
-
-            # Compare with each matching address; if any is exactly equal → return 0
-            def addresses_match(existing_data, payload):
-                for key, value in payload.items():
-                    if key == "customer_id":
-                        continue  # Not part of address object
-                    if isinstance(value, list):
-                        value = remove_none(value)
-                    if key == "region":
-                        # Handle Magento's region format
-                        existing_region_field = existing_data.get("region", {})
-                        if isinstance(existing_region_field, dict):
-                            existing_region = existing_region_field.get("region")
-                        else:
-                            existing_region = existing_region_field  # string fallback
-
-                        # Handle payload's region format
-                        if isinstance(value, dict):
-                            incoming_region = value.get("region")
-                        else:
-                            incoming_region = value  # string fallback
-
-                        if existing_region != incoming_region:
-                            return False
-                    elif key == "email":
-                        continue  # skip
-                    elif key == "custom_attributes":
-                        existing_attrs = {
-                            attr["attribute_code"]: attr["value"]
-                            for attr in existing_data.get("custom_attributes", [])
-                        }
-                        for attr in value:
-                            code = attr.get("attribute_code")
-                            val = attr.get("value")
-                            if existing_attrs.get(code) != val:
-                                return False
-                    elif existing_data.get(key) != value:
-                        return False
-                return True
-
-            for addr in matching_addresses:
-                if addresses_match(addr, payload):
-                    return 0  # Match found
-
-            return 1  # Found address(es), but none matched exactly
-
-
-        elif payload_type == "customer_group":
-            full_code = payload.get("code")
-            if not full_code or "-" not in full_code:
-                raise ValueError("customer_group payload 'code' must be in 'id-code' format")
-
-            id_part, _ = full_code.split("-", 1)
-
-            all_groups = CustomerGroup.get_all()  # [{'id': ..., 'code': '123-ABC', 'tax_class_id': ...}, ...]
-
-            for group in all_groups:
-                group_code = group.get("code", "")
-                if "-" not in group_code:
-                    continue
-
-                group_id_part, _ = group_code.split("-", 1)
-                if group_id_part == id_part:
-                    # Compare all keys in payload with the matched group
-                    for key, value in payload.items():
-                        if key not in group:
-                            return 1
-                        if group[key] != value:
-                            return 1
-
-                    return 0  # All fields match exactly
-
-            return -1  # No matching ID part found
-
-        elif payload_type == "company":
-            try:
-                id_client_ebp = Company._extract_id_client_ebp(payload)
-                if not id_client_ebp:
-                    raise ValueError("Missing id_client_ebp in company payload.")
-            except Exception:
-                return -1  # Payload is not valid or id_client_ebp is missing
-
-            try:
-                existing_data = Company.get_by_id_client_ebp(id_client_ebp)
-            except Exception:
-                return -1  # Company not found in Magento
-
-            for key, value in payload.items():
-                if value is None:
-                    continue
-
-                if key == "extension_attributes":
-                    existing_ext = existing_data.get("extension_attributes", {})
-                    new_ext = value or {}
-
-                    if "amcompany_custom_attributes" in new_ext:
-                        existing_str = existing_ext.get("amcompany_custom_attributes", "")
-                        try:
-                            if isinstance(existing_str, str):
-                                existing_custom_attrs = json.loads(existing_str) if existing_str else {}
-                            else:
-                                existing_custom_attrs = existing_str or {}
-                        except json.JSONDecodeError:
-                            logger.error("Existing custom attributes JSON is corrupt or incompatible.")
-                            return 1
-
-                        new_attrs_val = new_ext.get("amcompany_custom_attributes", {})
-                        if isinstance(new_attrs_val, str):
-                            try:
-                                new_custom_attrs = json.loads(new_attrs_val)
-                            except json.JSONDecodeError:
-                                new_custom_attrs = {}
-                        else:
-                            new_custom_attrs = new_attrs_val or {}
-
-                        for attr_key, attr_val in new_custom_attrs.items():
-                            if existing_custom_attrs.get(attr_key) != attr_val:
-                                logger.info(f"Custom attribute mismatch for {attr_key}: existing={existing_custom_attrs.get(attr_key)}, new={attr_val}")
-                                return 1  # Mismatch found in custom attributes
-
-                elif key == "street":
-                    def normalize_street(val):
-                        if isinstance(val, list):
-                            return [line.strip() for line in val if line and line.strip()]
-                        elif isinstance(val, str):
-                            parts = [p.strip() for p in val.replace("\r", "").replace("\n", "\n").split("\n") if p.strip()]
-                            if len(parts) == 1 and "," in parts[0]:
-                                parts = [p.strip() for p in parts[0].split(",") if p.strip()]
-                            return parts
-                        return []
-
-                    existing_street = normalize_street(existing_data.get("street", []))
-                    new_street = normalize_street(value)
-                    if existing_street != new_street:
-                        logger.info(f"Street mismatch: existing={existing_street}, new={new_street}")
-                        return 1  # Street mismatch
-
-                else:
-                    if key == "customer_ids":
-                        existing_ids = sorted(existing_data.get("customer_ids", []))
-                        new_ids = sorted(value)
-                        if existing_ids != new_ids:
-                            logger.info(f"Customer IDs mismatch: existing={existing_ids}, new={new_ids}")
-                            return 1
-                    else:
-                        if existing_data.get(key) != value:
-                            logger.info(f"Field mismatch for {key}: existing={existing_data.get(key)}, new={value}")
-                            return 1
-
-
-            return 0  # No differences found
-
-        elif payload_type == "custom_references":
-            try:
-                existing_data = CustomReference.get(payload)
-                if "error" in existing_data and existing_data["status_code"] == 404:
-                    return -1
-            except Exception:
-                return -1
-            expected_handle = f"{payload.get('id_client')}-{payload.get('sku_produit')}"
-            existing_handle = existing_data.get("handle")
-            if existing_handle != expected_handle:
-                return 1
-            if existing_data.get("value") != payload.get("value"):
-                return 1
-            return 0
-
-        else:
-            raise ValueError(f"Unknown payload type: {payload_type}")
-        
-
-    
