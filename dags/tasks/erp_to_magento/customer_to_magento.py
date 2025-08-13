@@ -62,11 +62,7 @@ def generate_company_payload(record):
 
 # --- Send Functions ---
 def send_company_payload(payload):
-    status = MagentoAPIClient.check_payload_status('company', payload)
-    if status == -1:
-        MagentoAPIClient.Company.create(payload)
-    elif status == 1:
-        MagentoAPIClient.Company.update(payload)
+    MagentoAPIClient.Company.sync(payload)
 
 # --- Worker Function ---
 def process_customer(record):

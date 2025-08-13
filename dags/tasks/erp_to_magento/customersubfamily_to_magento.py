@@ -13,11 +13,7 @@ def generate_customer_group_payload(record):
     }
 
 def send_customer_group_payload(payload):
-    status = MagentoAPIClient.check_payload_status("customer_group", payload)
-    if status == -1:
-        MagentoAPIClient.CustomerGroup.create(payload)
-    elif status == 1:
-        MagentoAPIClient.CustomerGroup.update(payload)
+    MagentoAPIClient.CustomerGroup.sync(payload)
 
 def process_customer_subfamily(record):
     """Process a single CustomerSubFamily → Magento Customer Group."""
