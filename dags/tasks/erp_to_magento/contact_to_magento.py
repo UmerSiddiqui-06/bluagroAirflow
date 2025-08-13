@@ -110,18 +110,11 @@ def generate_billing_address_payload(record):
     return payload
 
 def send_customer_payload(payload):
-    status = MagentoAPIClient.check_payload_status('customer', payload)
-    if status == -1:
-        MagentoAPIClient.Customer.create(payload)
-    elif status == 1:
-        MagentoAPIClient.Customer.update(payload)
+    MagentoAPIClient.Customer.sync(payload)
 
 def send_address_payload(payload):
-    status = MagentoAPIClient.check_payload_status("address", payload)
-    if status == -1:
-        MagentoAPIClient.Address.create(payload)
-    elif status == 1:
-        MagentoAPIClient.Address.update(payload)
+    MagentoAPIClient.Address.sync(payload)
+    
 def process_contact(record):
     try:
         if record["IsWebContact"] == 0 and record["IsMainDelivery"] == 0:
