@@ -3,6 +3,7 @@ version: '3.8'
 services:
   postgres:
     image: postgres:13
+    container_name: airflow_postgres
     environment:
       POSTGRES_USER: airflow
       POSTGRES_PASSWORD: airflow
@@ -20,14 +21,14 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.airflow
+    container_name: airflow_webserver
     environment:
-      - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql+psycopg2://airflow:airflow@postgres/airflow
-      - AIRFLOW__CORE__EXECUTOR=LocalExecutor
-      - AIRFLOW__CORE__LOAD_EXAMPLES=False
-      - AIRFLOW__WEBSERVER__SECRET_KEY=your-secret-key-here
-      - AIRFLOW__LOGGING__LOGGING_CONFIG_CLASS=airflow.config_templates.airflow_local_settings.DEFAULT_LOGGING_CONFIG
-      - AIRFLOW__WEBSERVER__DAG_DISCOVERY_SAFE_MODE=False
-      - AIRFLOW__CORE__STORE_SERIALIZED_DAGS=True
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__WEBSERVER__SECRET_KEY: your-secret-key-here
+      AIRFLOW__WEBSERVER__DAG_DISCOVERY_SAFE_MODE: "False"
+      AIRFLOW__CORE__STORE_SERIALIZED_DAGS: "True"
     volumes:
       - ./dags:/opt/airflow/dags
       - ./logs:/opt/airflow/logs
@@ -39,7 +40,7 @@ services:
     command: >
       bash -c "
       pip install --upgrade pip &&
-      pip install --user --no-deps -r /requirements.txt &&
+      pip install --no-deps -r /requirements.txt &&
       airflow db upgrade &&
       airflow users create --username admin --firstname Admin --lastname User --role Admin --email admin@example.com --password admin || true &&
       airflow webserver
@@ -58,11 +59,12 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.airflow
+    container_name: airflow_scheduler
     environment:
-      - AIRFLOW__DATABASE__SQL_ALCHEMY_CONN=postgresql+psycopg2://airflow:airflow@postgres/airflow
-      - AIRFLOW__CORE__EXECUTOR=LocalExecutor
-      - AIRFLOW__SCHEDULER__DAG_DIR_LIST_INTERVAL=30
-      - AIRFLOW__DATABASE__SQL_ALCHEMY_POOL_SIZE=5
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__SCHEDULER__DAG_DIR_LIST_INTERVAL: 30
+      AIRFLOW__DATABASE__SQL_ALCHEMY_POOL_SIZE: 5
     volumes:
       - ./dags:/opt/airflow/dags
       - ./logs:/opt/airflow/logs
@@ -71,7 +73,7 @@ services:
     command: >
       bash -c "
       pip install --upgrade pip &&
-      pip install --user --no-deps -r /requirements.txt &&
+      pip install --no-deps -r /requirements.txt &&
       airflow scheduler
       "
     depends_on:
