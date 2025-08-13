@@ -1,15 +1,17 @@
 import os
 import pyodbc
+from queue import Queue
 from time import time
 from functools import lru_cache
 from threading import Lock
 
 # ---------- Connection Pool Implementation ----------
 class ConnectionPool:
-    _pool = []
     _max_pool_size = int(os.getenv("DB_MAX_POOL_SIZE", "5"))
+    _pool = Queue(maxsize=_max_pool_size)
     _lock = Lock()
-    
+    _initialized = False
+
     @classmethod
     def _create_connection(cls):
         """Create a new database connection."""
@@ -22,8 +24,7 @@ class ConnectionPool:
         timeout = int(os.getenv("DB_TIMEOUT", "30"))
 
         if not all([server, database, username, password]):
-            missing = [var for var in ["DB_SERVER", "DB_NAME", "DB_USER", "DB_PASSWORD"] 
-                      if not os.getenv(var)]
+            missing = [var for var in ["DB_SERVER", "DB_NAME", "DB_USER", "DB_PASSWORD"] if not os.getenv(var)]
             raise ValueError(f"Missing required DB environment variables: {', '.join(missing)}")
 
         server_with_port = f"{server},{port}" if port and port != "1433" else server
@@ -36,57 +37,59 @@ class ConnectionPool:
             f"LoginTimeout={timeout};"
             "TrustServerCertificate=yes;"
         )
-
         return pyodbc.connect(conn_str, timeout=timeout)
 
     @classmethod
-    def get_connection(cls):
-        """Get a connection from the pool or create a new one."""
+    def initialize_pool(cls):
+        """Fill the pool with the maximum number of connections."""
         with cls._lock:
-            if cls._pool:
-                return cls._pool.pop()
-            return cls._create_connection()
+            if cls._initialized:
+                return
+            for _ in range(cls._max_pool_size):
+                cls._pool.put(cls._create_connection())
+            cls._initialized = True
+
+    @classmethod
+    def get_connection(cls):
+        """
+        Get a connection from the pool.
+        Blocks until a connection is available.
+        """
+        cls.initialize_pool()  # Ensure pool is pre-filled once
+        return cls._pool.get(block=True)  # block=True waits for connection
 
     @classmethod
     def return_connection(cls, conn):
         """Return a connection to the pool."""
-        with cls._lock:
-            if len(cls._pool) < cls._max_pool_size:
-                cls._pool.append(conn)
-            else:
-                conn.close()
+        if conn:
+            cls._pool.put(conn)
 
     @classmethod
     def close_all(cls):
         """Close all connections in the pool."""
-        with cls._lock:
-            for conn in cls._pool:
-                conn.close()
-            cls._pool = []
+        while not cls._pool.empty():
+            conn = cls._pool.get()
+            conn.close()
+
 
 # ---------- Base Database Handler with Pooling ----------
 class ERPDatabaseBase:
     @classmethod
     def _get_connection(cls):
-        """Get a connection from the pool."""
         return ConnectionPool.get_connection()
 
     @classmethod
     def execute_query(cls, query, params=None):
-        """
-        Execute a SQL query with parameters.
-        Returns list of dicts for SELECT queries, rowcount for others.
-        """
         conn = None
         try:
             conn = cls._get_connection()
             cursor = conn.cursor()
-            
+
             if params:
                 cursor.execute(query, params)
             else:
                 cursor.execute(query)
-                
+
             if cursor.description:
                 columns = [col[0] for col in cursor.description]
                 return [dict(zip(columns, row)) for row in cursor.fetchall()]
@@ -96,6 +99,7 @@ class ERPDatabaseBase:
         finally:
             if conn:
                 ConnectionPool.return_connection(conn)
+
 
 # ---------- Customer ----------
 class Customer(ERPDatabaseBase):
