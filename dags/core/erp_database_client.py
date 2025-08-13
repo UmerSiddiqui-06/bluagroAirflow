@@ -4,6 +4,10 @@ from queue import Queue
 from time import time
 from functools import lru_cache
 from threading import Lock
+import contextlib
+import logging
+from typing import Optional, List, Dict, Any, Union, Iterator
+from utils.logger import logger
 
 # ---------- Connection Pool Implementation ----------
 class ConnectionPool:
@@ -13,7 +17,7 @@ class ConnectionPool:
     _initialized = False
 
     @classmethod
-    def _create_connection(cls):
+    def _create_connection(cls) -> pyodbc.Connection:
         """Create a new database connection."""
         server = os.getenv("DB_SERVER")
         port = os.getenv("DB_PORT", "1433")
@@ -37,74 +41,198 @@ class ConnectionPool:
             f"LoginTimeout={timeout};"
             "TrustServerCertificate=yes;"
         )
-        return pyodbc.connect(conn_str, timeout=timeout)
+        
+        try:
+            conn = pyodbc.connect(conn_str, timeout=timeout)
+            logger.info("Created new database connection")
+            return conn
+        except pyodbc.Error as e:
+            logger.error(f"Failed to create database connection: {str(e)}")
+            raise
 
     @classmethod
-    def initialize_pool(cls):
+    def _is_connection_valid(cls, conn: pyodbc.Connection) -> bool:
+        """Check if a connection is still valid."""
+        try:
+            with conn.cursor() as cursor:
+                cursor.execute("SELECT 1")
+                return True
+        except pyodbc.Error as e:
+            logger.warning(f"Connection validation failed: {str(e)}")
+            return False
+
+    @classmethod
+    def initialize_pool(cls) -> None:
         """Fill the pool with the maximum number of connections."""
         with cls._lock:
             if cls._initialized:
                 return
+                
+            logger.info(f"Initializing connection pool with {cls._max_pool_size} connections")
             for _ in range(cls._max_pool_size):
-                cls._pool.put(cls._create_connection())
+                try:
+                    cls._pool.put(cls._create_connection())
+                except Exception as e:
+                    logger.error(f"Failed to initialize connection pool: {str(e)}")
+                    raise
+                    
             cls._initialized = True
+            logger.info("Connection pool initialized successfully")
 
     @classmethod
-    def get_connection(cls):
+    def get_connection(cls, timeout: int = 30) -> pyodbc.Connection:
         """
         Get a connection from the pool.
-        Blocks until a connection is available.
+        
+        Args:
+            timeout: Maximum time to wait for a connection (in seconds)
+            
+        Returns:
+            A valid database connection
+            
+        Raises:
+            TimeoutError: If no connection becomes available within timeout
+            pyodbc.Error: If there's an issue with the connection
         """
         cls.initialize_pool()  # Ensure pool is pre-filled once
-        return cls._pool.get(block=True)  # block=True waits for connection
+        
+        try:
+            conn = cls._pool.get(block=True, timeout=timeout)
+            
+            # Verify connection is still valid
+            if not cls._is_connection_valid(conn):
+                logger.warning("Retrieved invalid connection, creating new one")
+                conn.close()
+                conn = cls._create_connection()
+                
+            logger.debug("Successfully retrieved connection from pool")
+            return conn
+        except Exception as e:
+            logger.error(f"Failed to get connection: {str(e)}")
+            raise
 
     @classmethod
-    def return_connection(cls, conn):
-        """Return a connection to the pool."""
-        if conn:
+    def return_connection(cls, conn: Optional[pyodbc.Connection]) -> None:
+        """Return a connection to the pool after validating it."""
+        if not conn:
+            return
+            
+        try:
+            if not cls._is_connection_valid(conn):
+                logger.warning("Returning invalid connection, replacing with new one")
+                conn.close()
+                conn = cls._create_connection()
+                
             cls._pool.put(conn)
+            logger.debug("Successfully returned connection to pool")
+        except Exception as e:
+            logger.error(f"Error returning connection to pool: {str(e)}")
+            if conn:
+                conn.close()
 
     @classmethod
-    def close_all(cls):
+    @contextlib.contextmanager
+    def connection_context(cls, timeout: int = 30) -> Iterator[pyodbc.Connection]:
+        """
+        Context manager for connection handling.
+        
+        Example:
+            with ConnectionPool.connection_context() as conn:
+                cursor = conn.cursor()
+                cursor.execute("SELECT 1")
+        """
+        conn = None
+        try:
+            conn = cls.get_connection(timeout)
+            yield conn
+        finally:
+            if conn:
+                cls.return_connection(conn)
+
+    @classmethod
+    def close_all(cls) -> None:
         """Close all connections in the pool."""
+        logger.info("Closing all connections in the pool")
         while not cls._pool.empty():
-            conn = cls._pool.get()
-            conn.close()
+            try:
+                conn = cls._pool.get()
+                conn.close()
+            except Exception as e:
+                logger.error(f"Error closing connection: {str(e)}")
+
+    @classmethod
+    def get_pool_status(cls) -> Dict[str, Any]:
+        """Get current pool status metrics."""
+        return {
+            "max_size": cls._max_pool_size,
+            "current_size": cls._pool.qsize(),
+            "available": cls._pool.qsize(),
+            "initialized": cls._initialized
+        }
 
 
 # ---------- Base Database Handler with Pooling ----------
 class ERPDatabaseBase:
     @classmethod
-    def _get_connection(cls):
+    def _get_connection(cls) -> pyodbc.Connection:
         return ConnectionPool.get_connection()
 
     @classmethod
-    def execute_query(cls, query, params=None):
-        conn = None
-        try:
-            conn = cls._get_connection()
+    def execute_query(
+        cls,
+        query: str,
+        params: Optional[Union[tuple, dict]] = None,
+        timeout: int = 30
+    ) -> Union[List[Dict[str, Any]], int]:
+        """
+        Execute a SQL query and return results.
+        
+        Args:
+            query: SQL query to execute
+            params: Parameters for parameterized query
+            timeout: Query timeout in seconds
+            
+        Returns:
+            For SELECT: List of dictionaries representing rows
+            For INSERT/UPDATE/DELETE: Number of affected rows
+        """
+        with ConnectionPool.connection_context(timeout) as conn:
             cursor = conn.cursor()
+            
+            try:
+                if params:
+                    cursor.execute(query, params)
+                else:
+                    cursor.execute(query)
 
-            if params:
-                cursor.execute(query, params)
-            else:
-                cursor.execute(query)
-
-            if cursor.description:
-                columns = [col[0] for col in cursor.description]
-                return [dict(zip(columns, row)) for row in cursor.fetchall()]
-            else:
-                conn.commit()
-                return cursor.rowcount
-        finally:
-            if conn:
-                ConnectionPool.return_connection(conn)
+                if cursor.description:  # SELECT query
+                    columns = [col[0] for col in cursor.description]
+                    return [dict(zip(columns, row)) for row in cursor.fetchall()]
+                else:  # INSERT/UPDATE/DELETE
+                    conn.commit()
+                    return cursor.rowcount
+                    
+            except pyodbc.Error as e:
+                logger.error(f"Query failed: {query[:100]}... Error: {str(e)}")
+                conn.rollback()
+                raise
+            finally:
+                cursor.close()
 
 
 # ---------- Customer ----------
 class Customer(ERPDatabaseBase):
     @classmethod
-    def get_all(cls, since_datetime=None):
+    def get_all(cls, since_datetime: Optional[str] = None) -> List[Dict[str, Any]]:
+        """
+        Get all customers optionally filtered by modification date.
+        
+        Args:
+            since_datetime: Only return customers modified after this datetime
+            
+        Returns:
+            List of customer records
+        """
         if since_datetime:
             query = "SELECT * FROM Customer WHERE sysModifiedDate > ?"
             return cls.execute_query(query, (since_datetime,)) or []
@@ -112,17 +240,27 @@ class Customer(ERPDatabaseBase):
 
     @classmethod
     @lru_cache(maxsize=1024)
-    def get_by_id(cls, id):
+    def get_by_id(cls, id: int) -> Optional[Dict[str, Any]]:
+        """
+        Get customer by ID with caching.
+        
+        Args:
+            id: Customer ID
+            
+        Returns:
+            Customer record if found, None otherwise
+        """
         if id is None:
             return None
         query = "SELECT * FROM Customer WHERE Id = ?"
         rows = cls.execute_query(query, (id,))
         return rows[0] if rows else None
 
+
 # ---------- CustomerSubFamily ----------
 class CustomerSubFamily(ERPDatabaseBase):
     @classmethod
-    def get_all(cls, since_datetime=None):
+    def get_all(cls, since_datetime: Optional[str] = None) -> List[Dict[str, Any]]:
         query = "SELECT * FROM CustomerSubFamily"
         if since_datetime:
             query += " WHERE sysModifiedDate > ?"
@@ -131,7 +269,7 @@ class CustomerSubFamily(ERPDatabaseBase):
 
     @classmethod
     @lru_cache(maxsize=512)
-    def get_by_id(cls, id):
+    def get_by_id(cls, id: int) -> Optional[Dict[str, Any]]:
         if id is None:
             return None
         query = "SELECT * FROM CustomerSubFamily WHERE Id = ?"
@@ -140,17 +278,22 @@ class CustomerSubFamily(ERPDatabaseBase):
 
     @classmethod
     @lru_cache(maxsize=512)
-    def get_by_caption(cls, caption):
+    def get_by_caption(cls, caption: str) -> List[Dict[str, Any]]:
         if caption is None:
             return []
         query = "SELECT * FROM CustomerSubFamily WHERE Caption = ?"
         rows = cls.execute_query(query, (caption,))
         return rows or []
 
+
 # ---------- Contact ----------
 class Contact(ERPDatabaseBase):
     @classmethod
-    def get_all(cls, since_datetime=None, is_web_contact=None):
+    def get_all(
+        cls,
+        since_datetime: Optional[str] = None,
+        is_web_contact: Optional[bool] = None
+    ) -> List[Dict[str, Any]]:
         query = "SELECT * FROM Contact"
         params = []
 
@@ -169,7 +312,7 @@ class Contact(ERPDatabaseBase):
 
     @classmethod
     @lru_cache(maxsize=2048)
-    def get_by_id(cls, contact_id):
+    def get_by_id(cls, contact_id: int) -> Optional[Dict[str, Any]]:
         if contact_id is None:
             return None        
         query = "SELECT * FROM Contact WHERE Id = ?"
@@ -177,7 +320,7 @@ class Contact(ERPDatabaseBase):
         return rows[0] if rows else None
 
     @classmethod
-    def get_by_customer(cls, customer_id):
+    def get_by_customer(cls, customer_id: int) -> List[Dict[str, Any]]:
         if customer_id is None:
             return []
         query = "SELECT * FROM Contact WHERE AssociatedCustomerId = ?"
@@ -186,7 +329,11 @@ class Contact(ERPDatabaseBase):
 
     @classmethod
     @lru_cache(maxsize=1024)
-    def get_main_by_customer(cls, customer_id, contact_type):
+    def get_main_by_customer(
+        cls,
+        customer_id: int,
+        contact_type: str
+    ) -> Optional[Dict[str, Any]]:
         if customer_id is None or contact_type not in {"delivery", "invoicing"}:
             return None
 
@@ -198,11 +345,12 @@ class Contact(ERPDatabaseBase):
         rows = cls.execute_query(query, (customer_id,))
         return rows[0] if rows else None
 
+
 # ---------- Address ----------
 class Address(ERPDatabaseBase):
     @classmethod
     @lru_cache(maxsize=2048)
-    def get_by_id(cls, address_id):
+    def get_by_id(cls, address_id: int) -> Optional[Dict[str, Any]]:
         if address_id is None:
             return None
         query = "SELECT * FROM Address WHERE Id = ?"
@@ -211,7 +359,11 @@ class Address(ERPDatabaseBase):
 
     @classmethod
     @lru_cache(maxsize=1024)
-    def get_main_by_customer(cls, customer_id, address_type):
+    def get_main_by_customer(
+        cls,
+        customer_id: int,
+        address_type: str
+    ) -> Optional[Dict[str, Any]]:
         if customer_id is None or address_type not in {"delivery", "invoicing"}:
             return None
 
@@ -223,10 +375,15 @@ class Address(ERPDatabaseBase):
         rows = cls.execute_query(query, (customer_id,))
         return rows[0] if rows else None
 
+
 # ---------- ThirdReference ----------
 class ThirdReference(ERPDatabaseBase):
     @classmethod
-    def get_all(cls, since_datetime=None, third_type=None):
+    def get_all(
+        cls,
+        since_datetime: Optional[str] = None,
+        third_type: Optional[int] = None
+    ) -> List[Dict[str, Any]]:
         query = "SELECT * FROM ThirdReference"
         params = []
 
@@ -245,7 +402,7 @@ class ThirdReference(ERPDatabaseBase):
 
     @classmethod
     @lru_cache(maxsize=1024)
-    def get_by_id(cls, id):
+    def get_by_id(cls, id: int) -> Optional[Dict[str, Any]]:
         if id is None:
             return None
         query = "SELECT * FROM ThirdReference WHERE Id = ?"
@@ -254,7 +411,11 @@ class ThirdReference(ERPDatabaseBase):
 
     @classmethod
     @lru_cache(maxsize=2048)
-    def get_by_item_id_and_third_id(cls, item_id, third_id):
+    def get_by_item_id_and_third_id(
+        cls,
+        item_id: int,
+        third_id: int
+    ) -> Optional[Dict[str, Any]]:
         if not item_id or third_id is None:
             return []
         query = """
@@ -275,7 +436,7 @@ class ERPDatabaseClient:
     ThirdReference = ThirdReference
 
     @staticmethod
-    def close_all_connections():
+    def close_all_connections() -> None:
         """Close all connections in the connection pool."""
         ConnectionPool.close_all()
 
