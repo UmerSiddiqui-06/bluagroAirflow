@@ -11,7 +11,7 @@ def generate_customer_payload(record):
     customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"]) or {}
 
     custom_attributes = []
-    modalite_paiement = customer.get("modalite_paiement")
+    modalite_paiement = customer.get("SettlementModeId")
     if modalite_paiement is not None:
         custom_attributes.append({"attribute_code": "modalite_paiement","value": str(modalite_paiement)})
 
