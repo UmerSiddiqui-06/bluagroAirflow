@@ -8,16 +8,24 @@ from core.core_utils.infer_gender import infer_gender
 from utils.list_utils import remove_none
 
 def generate_customer_payload(record):
-    customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"]) or {}
-
     custom_attributes = []
-    modalite_paiement = customer.get("SettlementModeId")
-    if modalite_paiement is not None:
-        custom_attributes.append({"attribute_code": "modalite_paiement","value": str(modalite_paiement)})
 
-    franco_port = customer.get("xx_Seuil_frais_de_port_gratuit_web")
-    if franco_port is not None:
-        custom_attributes.append({"attribute_code": "franco_port","value": str(franco_port)})
+    erp_customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])
+    if not erp_customer:
+        logger.warning(f"Customer with ID {record['AssociatedCustomerId']} not found while processing contact {record['Id']}")
+        erp_customer = {}
+    else:
+        modalite_paiement = erp_customer.get("SettlementModeId")
+        if not modalite_paiement:
+            logger.warning(f"Modalite de paiement not found for ERP customer {record['AssociatedCustomerId']}")
+        else:
+            custom_attributes.append({"attribute_code": "modalite_paiement","value": str(modalite_paiement)})
+
+        franco_port = erp_customer.get("xx_Seuil_frais_de_port_gratuit_web")
+        if not franco_port:
+            logger.warning(f"Franco port not found for ERP customer {record['AssociatedCustomerId']}")
+        else:
+            custom_attributes.append({"attribute_code": "franco_port","value": str(franco_port)})
 
     custom_attributes.append({"attribute_code": "id_contact_ebp","value": str(record["Id"])})
 
@@ -37,9 +45,11 @@ def generate_shipping_address_payload(record):
         record.get("AddressFields_Address3"),
         record.get("AddressFields_Address4"),
     ])
-
-    erp_customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"]) or {}
-
+    
+    erp_customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])
+    if not erp_customer:
+        logger.warning(f"Customer with ID {record['AssociatedCustomerId']} not found while processing shipping address for contact {record['Id']}")
+        erp_customer = {}
     custom_attributes = []
     email_contact = record.get("ContactFields_Email")
     if email_contact is not None:
@@ -69,7 +79,10 @@ def generate_shipping_address_payload(record):
     return payload
 
 def generate_billing_address_payload(record):
-    erp_customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"]) or {}
+    erp_customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])
+    if not erp_customer:
+        logger.warning(f"Customer with ID {record['AssociatedCustomerId']} not found while processing billing address for contact {record['Id']}")
+        erp_customer = {}
 
     street = remove_none([
         erp_customer.get("MainInvoicingAddress_Address1"),
