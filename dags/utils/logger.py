@@ -2,6 +2,8 @@ import logging
 import os
 from airflow.utils.email import send_email
 from dotenv import load_dotenv
+from airflow.models import DagRun
+from airflow.operators.python import get_current_context
 
 load_dotenv()
 
@@ -54,7 +56,7 @@ def setup_logger(log_file_name: str = "app.log"):
 
 logger = setup_logger()
 
-def send_buffered_alerts(subject: str = "Airflow DAG - Alert Log", to_emails: list = None):
+def send_buffered_alerts(subject: str = None, to_emails: list = None):
     recipients = to_emails or email_recipients
     if not recipients:
         logger.warning("Cannot send alert email: recipient list is empty.")
@@ -71,6 +73,23 @@ def send_buffered_alerts(subject: str = "Airflow DAG - Alert Log", to_emails: li
         logger.error(f"Failed to read alert log file: {e}", exc_info=True)
         return
 
+    # Get DAG context information
+    try:
+        context = get_current_context()
+        dag_id = context['dag'].dag_id
+        dag_description = context['dag'].description
+        execution_date = context['execution_date']
+        task_id = context['task'].task_id
+    except Exception as e:
+        logger.warning(f"Could not get DAG context: {e}")
+        dag_id = "Unknown DAG"
+        dag_description = "No description available"
+        execution_date = "Unknown execution time"
+        task_id = "Unknown task"
+
+    # Use custom subject if provided, otherwise generate one
+    email_subject = subject or f"Airflow Alert - {dag_id} - {execution_date}"
+
     if not alerts:
         logger.info("Alert log file is empty. Nothing to send.")
         try:
@@ -79,8 +98,20 @@ def send_buffered_alerts(subject: str = "Airflow DAG - Alert Log", to_emails: li
             pass
         return
 
-    # Create HTML content maintaining original order
-    html_content = "<h3>Alerts occurred during execution (in chronological order):</h3><ul>"
+    # Create HTML content with DAG info and alerts
+    html_content = f"""
+    <h2>DAG Execution Details</h2>
+    <table border="1" cellpadding="5" cellspacing="0">
+        <tr><th>DAG ID</th><td>{dag_id}</td></tr>
+        <tr><th>Description</th><td>{dag_description or 'No description'}</td></tr>
+        <tr><th>Execution Time</th><td>{execution_date}</td></tr>
+        <tr><th>Task ID</th><td>{task_id}</td></tr>
+    </table>
+    
+    <h2>Alerts (in chronological order):</h2>
+    <ul>
+    """
+
     for msg in alerts:
         # Color code based on level but maintain order
         if " - ERROR - " in msg:
@@ -92,7 +123,7 @@ def send_buffered_alerts(subject: str = "Airflow DAG - Alert Log", to_emails: li
     html_content += "</ul>"
 
     try:
-        send_email(to=recipients, subject=subject, html_content=html_content)
+        send_email(to=recipients, subject=email_subject, html_content=html_content)
         logger.info(f"Alert email sent successfully to {recipients}")
         os.remove(ALERT_FILE)
     except Exception as e:
