@@ -19,7 +19,12 @@ def generate_customer_payload(record):
         if not modalite_paiement:
             logger.warning(f"Modalite de paiement not found for ERP customer {record['AssociatedCustomerId']}")
         else:
-            custom_attributes.append({"attribute_code": "modalite_paiement","value": str(modalite_paiement)})
+            _, label_to_value = MagentoAPIClient.CustomerAttributes.get_all_modalite_paiement()
+            modalite_paiement_value = label_to_value.get(modalite_paiement)
+            if modalite_paiement_value is None:
+                logger.warning(f"Modalite de paiement '{modalite_paiement}' not found in Magento attributes")
+            else:
+                custom_attributes.append({"attribute_code": "modalite_paiement","value": modalite_paiement_value})
 
         franco_port = erp_customer.get("xx_Seuil_frais_de_port_gratuit_web")
         if not franco_port:
