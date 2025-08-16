@@ -51,6 +51,7 @@ def sync_customer_to_erp(**kwargs):
 
         if not customers:
             logger.warning("No customers found")
+            logger.info(f"✅ Customer Sync Summary: Success = 0, Failures = 0")
             return
 
         logger.info(f"Processing {len(customers)} customers")
@@ -58,21 +59,17 @@ def sync_customer_to_erp(**kwargs):
         for customer in customers:
             try:
                 customer_id = customer["id"]
-                logger.info(f"Processing customer ID: {customer_id}")
-
                 SMBClient.Contact.sync(generate_contact_entry(customer))
-
-                logger.info(f"Successfully synced customer {customer_id}")
+                logger.info(f"✅ Successfully synced customer {customer_id}")
                 success_count += 1
 
             except Exception as e:
-                logger.error(f"Error processing customer {customer['id']}: {str(e)}", exc_info=True)
+                logger.error(f"❌ Error processing customer {customer['id']}: {str(e)}", exc_info=True)
                 failure_count += 1
 
     except Exception as e:
-        logger.error(f"Customer sync failed: {str(e)}", exc_info=True)
+        logger.error(f"❌ Customer sync failed: {str(e)}", exc_info=True)
         raise
 
     finally:
-        logger.info(f"Customer Sync Summary: Success = {success_count}, Failures = {failure_count}")
-        logger.info("Customer sync completed")
+        logger.info(f"✅ Customer Sync Summary: Success = {success_count}, Failures = {failure_count}")
