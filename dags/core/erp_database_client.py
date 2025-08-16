@@ -44,7 +44,6 @@ class ConnectionPool:
         
         try:
             conn = pyodbc.connect(conn_str, timeout=timeout)
-            logger.info("Created new database connection")
             return conn
         except pyodbc.Error as e:
             logger.error(f"Failed to create database connection: {str(e)}")
@@ -68,7 +67,6 @@ class ConnectionPool:
             if cls._initialized:
                 return
                 
-            logger.info(f"Initializing connection pool with {cls._max_pool_size} connections")
             for _ in range(cls._max_pool_size):
                 try:
                     cls._pool.put(cls._create_connection())
@@ -105,7 +103,6 @@ class ConnectionPool:
                 conn.close()
                 conn = cls._create_connection()
                 
-            logger.debug("Successfully retrieved connection from pool")
             return conn
         except Exception as e:
             logger.error(f"Failed to get connection: {str(e)}")
@@ -124,7 +121,6 @@ class ConnectionPool:
                 conn = cls._create_connection()
                 
             cls._pool.put(conn)
-            logger.debug("Successfully returned connection to pool")
         except Exception as e:
             logger.error(f"Error returning connection to pool: {str(e)}")
             if conn:

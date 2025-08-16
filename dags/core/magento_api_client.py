@@ -3,7 +3,6 @@ import json
 import requests
 from dotenv import load_dotenv
 from utils.list_utils import remove_none
-from utils.logger import logger
 # Load environment variables
 load_dotenv()
 
@@ -109,7 +108,6 @@ class Company(MagentoAPIBase):#will update later
 
         response = requests.put(url, headers=cls._get_headers(), json=payload)
         if response.status_code == 200:
-            logger.info(f"Company {company_id} updated successfully.")
             return response.json()
         else:
             raise Exception(f"Failed to update company: {response.status_code} - {response.text}")
@@ -121,17 +119,14 @@ class Company(MagentoAPIBase):#will update later
             if not id_client_ebp:
                 raise ValueError("Missing id_client_ebp in company payload.")
         except Exception:
-            logger.info("Invalid company payload, cannot extract id_client_ebp. Creating new.")
             return cls.create(payload)
 
         try:
             existing_company = cls.get_by_id_client_ebp(id_client_ebp)
             company_id = existing_company.get("company_id") or existing_company.get("id")
             if not company_id:
-                logger.warning(f"Company found for id_client_ebp={id_client_ebp} but missing ID. Creating new.")
                 return cls.create(payload)
         except Exception:
-            logger.info(f"No existing company found for id_client_ebp={id_client_ebp}, creating...")
             return cls.create(payload)
 
         needs_update = False
@@ -199,7 +194,6 @@ class Company(MagentoAPIBase):#will update later
 
         # --- decision ---
         if not needs_update:
-            logger.info(f"Company {company_id} is already up-to-date. Skipping update.")
             return existing_company
 
         # Call minimal update
@@ -279,7 +273,6 @@ class Customer(MagentoAPIBase):
 
         response = requests.put(url, headers=cls._get_headers(), json=payload)
         if response.status_code == 200:
-            logger.info(f"Customer {customer_id} updated successfully.")
             return response.json()
         else:
             raise Exception(f"Failed to update customer: {response.status_code} - {response.text}")
@@ -309,18 +302,15 @@ class Customer(MagentoAPIBase):
             try:
                 contact_id = cls._get_contact_id(payload)
             except Exception:
-                logger.info("Customer payload missing id_contact_ebp, creating new customer.")
                 return cls.create(payload)
 
             try:
                 existing_customer_data = cls.get_by_id_contact_ebp(contact_id)
             except Exception:
-                logger.info(f"No existing customer found for id_contact_ebp={contact_id}, creating new.")
                 return cls.create(payload)
 
             customer_id = existing_customer_data.get("id")
             if not customer_id:
-                logger.warning(f"Customer found for id_contact_ebp={contact_id} but missing Magento ID. Creating new.")
                 return cls.create(payload)
 
         # 3. Compare & merge
@@ -358,7 +348,6 @@ class Customer(MagentoAPIBase):
 
         # 4. Decide
         if not needs_update:
-            logger.info(f"Customer {customer_id} is already up-to-date. Skipping update.")
             return existing_customer_data
 
         # 5. Perform update
@@ -485,12 +474,10 @@ class Address(MagentoAPIBase):
         try:
             customer_data = Customer.get_by_id(customer_id)
         except Exception as e:
-            logger.info(f"Customer {customer_id} not found, cannot sync address.")
-            return None
+            raise Exception(f"Failed to fetch customer data: {e}")
 
         if not customer_data:
-            logger.info(f"Customer with ID {customer_id} not found.")
-            return None
+            raise Exception(f"No customer found with ID {customer_id}")
 
         default_types = []
         if updated_address_payload.get("default_shipping"):
@@ -633,7 +620,6 @@ class Address(MagentoAPIBase):
             raise Exception(f"Error while updating customer address: {e}")
 
         if not needs_update:
-            logger.info(f"Address for customer {customer_id} is already up-to-date.")
             return customer_data
 
         return cls.update(customer_data)
@@ -713,7 +699,6 @@ class CustomerGroup(MagentoAPIBase):
 
         response = requests.put(url, headers=cls._get_headers(), json=wrapped_payload)
         if response.status_code == 200:
-            logger.info(f"Customer group {group_id} updated successfully.")
             return response.json()
         else:
             raise Exception(f"Failed to update group: {response.status_code} - {response.text}")
@@ -750,7 +735,6 @@ class CustomerGroup(MagentoAPIBase):
 
         # No existing group → create
         if not matched_group:
-            logger.info(f"No customer group found for ID part '{id_part}', creating new.")
             return cls.create(payload)
 
         group_id = matched_group["id"]
@@ -763,7 +747,6 @@ class CustomerGroup(MagentoAPIBase):
                 break
 
         if not needs_update:
-            logger.info(f"Customer group {group_id} is already up-to-date. Skipping update.")
             return matched_group
 
         # Perform update
@@ -829,7 +812,6 @@ class CustomReference(MagentoAPIBase):
 
         response = requests.post(url, headers=cls._get_headers())
         if response.status_code == 200:
-            logger.info(f"Custom reference {handle} updated successfully.")
             return response.json()
         elif response.status_code == 404:
             raise Exception("Reference not found for update.")
@@ -855,10 +837,8 @@ class CustomReference(MagentoAPIBase):
         try:
             existing_data = cls.get(payload)
             if "error" in existing_data and existing_data.get("status_code") == 404:
-                logger.info(f"No existing reference for {client_id}-{product_sku}, creating new.")
                 return cls.create(payload)
         except Exception:
-            logger.info(f"Reference fetch failed for {client_id}-{product_sku}, creating new.")
             return cls.create(payload)
 
         # Compare
@@ -867,7 +847,6 @@ class CustomReference(MagentoAPIBase):
         existing_value = existing_data.get("value")
 
         if existing_handle == expected_handle and existing_value == value:
-            logger.info(f"Custom reference {expected_handle} is already up-to-date. Skipping update.")
             return existing_data
 
         # Perform update

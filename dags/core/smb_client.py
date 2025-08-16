@@ -8,12 +8,8 @@ from datetime import datetime
 from queue import Queue
 from threading import Lock
 import contextlib
-import logging
 from typing import Optional, Dict, List, Any, Iterator
-
-# Configure logging
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+from utils.logger import logger
 
 load_dotenv()
 
@@ -53,10 +49,7 @@ class SMBConnectionPool:
         )
         
         if not conn.connect(config['server'], config['port']):
-            logger.error("Failed to connect to SMB server")
-            raise ConnectionError("Failed to connect to SMB server")
-        
-        logger.info("Created new SMB connection")
+            raise ConnectionError("Failed to connect to SMB server")        
         return conn
 
     @classmethod
@@ -77,13 +70,11 @@ class SMBConnectionPool:
             if cls._initialized:
                 return
                 
-            logger.info(f"Initializing SMB connection pool with {cls._max_pool_size} connections")
             for _ in range(cls._max_pool_size):
                 try:
                     cls._pool.put(cls._create_connection())
-                except Exception as e:
-                    logger.error(f"Failed to initialize connection pool: {str(e)}")
-                    raise
+                except Exception as e:         
+                    raise ConnectionError(f"Failed to create initial connection: {str(e)}")
                     
             cls._initialized = True
             logger.info("SMB connection pool initialized successfully")
@@ -110,15 +101,12 @@ class SMBConnectionPool:
             
             # Verify connection is still valid
             if not cls._is_connection_valid(conn):
-                logger.warning("Retrieved invalid connection, creating new one")
                 conn.close()
                 conn = cls._create_connection()
                 
-            logger.debug("Successfully retrieved connection from pool")
             return conn
         except Exception as e:
-            logger.error(f"Failed to get connection: {str(e)}")
-            raise
+            raise ConnectionError(f"Could not get a valid SMB connection: {str(e)}")
 
     @classmethod
     def return_connection(cls, conn: Optional[SMBConnection]) -> None:
@@ -128,16 +116,14 @@ class SMBConnectionPool:
             
         try:
             if not cls._is_connection_valid(conn):
-                logger.warning("Returning invalid connection, replacing with new one")
                 conn.close()
                 conn = cls._create_connection()
                 
             cls._pool.put(conn)
-            logger.debug("Successfully returned connection to pool")
         except Exception as e:
-            logger.error(f"Error returning connection to pool: {str(e)}")
             if conn:
                 conn.close()
+            raise ConnectionError(f"Failed to return connection to pool: {str(e)}")
 
     @classmethod
     @contextlib.contextmanager
@@ -191,19 +177,17 @@ class _CustomerSubFamily:
         """Synchronizes a customer subfamily entry with CSV"""
         with cls._init_lock:
             if not cls._file_initialized:
-                logger.info(f"Initializing CSV file: {cls.CSV_FILE}")
                 try:
                     SMBClient._create_csv(cls.CSV_FILE, cls.KEYS)
+                    cls._file_initialized = True
+                    logger.info(f"CSV file {cls.CSV_FILE} initialized successfully")
                 except Exception as e:
-                    logger.error(f"Failed to initialize CSV: {e}")
-                    raise
-                cls._file_initialized = True
+                    raise ConnectionError(f"Failed to initialize CSV: {e}")
 
         try:
             csv_df = SMBClient._read_csv(cls.CSV_FILE)
         except Exception as e:
-            logger.error(f"Failed to read CSV: {e}")
-            csv_df = pd.DataFrame(columns=cls.KEYS)
+            raise ConnectionError(f"Failed to read CSV: {e}")
 
         matched_rows = csv_df[csv_df["Id"] == entry["Id"]]
         existing_record = matched_rows.iloc[0].to_dict().copy() if not matched_rows.empty else None
@@ -234,8 +218,7 @@ class _CustomerSubFamily:
         try:
             SMBClient._store_csv(updated_df, cls.CSV_FILE)
         except Exception as e:
-            logger.error(f"Failed to store CSV: {e}")
-            raise
+            raise ConnectionError(f"Failed to store CSV: {e}")
 
 
 class _Contact:
@@ -257,19 +240,17 @@ class _Contact:
         """Synchronizes a contact entry with CSV"""
         with cls._init_lock:
             if not cls._file_initialized:
-                logger.info(f"Initializing CSV file: {cls.CSV_FILE}")
                 try:
                     SMBClient._create_csv(cls.CSV_FILE, cls.KEYS)
+                    cls._file_initialized = True
+                    logger.info(f"CSV file {cls.CSV_FILE} initialized successfully")
                 except Exception as e:
-                    logger.error(f"Failed to initialize CSV: {e}")
-                    raise
-                cls._file_initialized = True
+                    raise ConnectionError(f"Failed to initialize CSV: {e}")
 
         try:
             csv_df = SMBClient._read_csv(cls.CSV_FILE)
         except Exception as e:
-            logger.error(f"Failed to read CSV: {e}")
-            csv_df = pd.DataFrame(columns=cls.KEYS)
+            raise ConnectionError(f"Failed to read CSV: {e}")
 
         matched_rows = csv_df[csv_df["Id"] == entry["Id"]]
         existing_record = matched_rows.iloc[0].to_dict().copy() if not matched_rows.empty else None
@@ -300,8 +281,7 @@ class _Contact:
         try:
             SMBClient._store_csv(updated_df, cls.CSV_FILE)
         except Exception as e:
-            logger.error(f"Failed to store CSV: {e}")
-            raise
+            raise ConnectionError(f"Failed to store CSV: {e}")
 
 
 class _ThirdReference:
@@ -316,19 +296,17 @@ class _ThirdReference:
         """Synchronizes a ThirdReference entry with CSV"""
         with cls._init_lock:
             if not cls._file_initialized:
-                logger.info(f"Initializing CSV file: {cls.CSV_FILE}")
                 try:
                     SMBClient._create_csv(cls.CSV_FILE, cls.KEYS)
+                    cls._file_initialized = True
+                    logger.info(f"CSV file {cls.CSV_FILE} initialized successfully")
                 except Exception as e:
-                    logger.error(f"Failed to initialize CSV: {e}")
-                    raise
-                cls._file_initialized = True
+                    raise ConnectionError(f"Failed to initialize CSV: {e}")
 
         try:
             csv_df = SMBClient._read_csv(cls.CSV_FILE)
         except Exception as e:
-            logger.error(f"Failed to read CSV: {e}")
-            csv_df = pd.DataFrame(columns=cls.KEYS)
+            raise ConnectionError(f"Failed to read CSV: {e}")
 
         matched_rows = csv_df[
             (csv_df["ItemId"] == entry["ItemId"]) &
@@ -367,8 +345,7 @@ class _ThirdReference:
         try:
             SMBClient._store_csv(updated_df, cls.CSV_FILE)
         except Exception as e:
-            logger.error(f"Failed to store CSV: {e}")
-            raise
+            raise ConnectionError(f"Failed to store CSV: {e}")
 
 
 class SMBClient:
