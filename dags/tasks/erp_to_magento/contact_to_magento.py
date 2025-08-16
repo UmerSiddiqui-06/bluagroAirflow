@@ -155,11 +155,11 @@ def process_contact(record):
                 logger.info(f"✅ Billing address for contact {record['Id']} processed successfully and set as default shipping address")
                 return True
 
-        send_address_payload(billing_address_payload)
+        send_address_payload(generate_billing_address_payload(record))
         logger.info(f"✅ Billing address for contact {record['Id']} processed successfully")
         send_address_payload(generate_shipping_address_payload(record))
         logger.info(f"✅ Shipping address for contact {record['Id']} processed successfully")
-        
+
         logger.info(f"✅ Contact {record['Id']} processed successfully")
         return True
     except Exception as e:
