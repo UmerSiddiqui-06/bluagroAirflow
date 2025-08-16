@@ -365,21 +365,19 @@ class Contact(ERPDatabaseBase):
         customer_id: int,
         contact_type: str
     ) -> Optional[Dict[str, Any]]:
-        logging=False
-        if customer_id == '00000000-0000-0000-0000-000000000012':
-            logging=True
-        logger.debug(f"Fetching main contact for customer {customer_id} with type {contact_type}") if logging else None
+
         if customer_id is None or contact_type not in {"delivery", "invoicing"}:
             return None
-        logger.debug(f"Fetching main contact for customer {customer_id} with type {contact_type}") if logging else None
         if contact_type == "delivery":
             query = "SELECT * FROM Contact WHERE AssociatedCustomerId = ? AND IsMainDelivery = 1"
         else:
             query = "SELECT * FROM Contact WHERE AssociatedCustomerId = ? AND IsMainInvoicing = 1"
-        logger.debug(f"Executing query: {query}") if logging else None
-        rows = cls.execute_query(query, (customer_id,))
-        logger.debug(f"Query returned {len(rows)} rows") if logging else None
-        return rows[0] if rows else None
+        try:
+            rows = cls.execute_query(query, (customer_id,))
+            return rows[0] if rows else None
+        except pyodbc.Error as e:
+            logger.error(f"Failed to fetch main {contact_type} contact for customer {customer_id}: {str(e)}")
+            return None
 
 
 
