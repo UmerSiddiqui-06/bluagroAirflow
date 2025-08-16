@@ -18,7 +18,6 @@ def send_customer_group_payload(payload):
 def process_customer_subfamily(record):
     """Process a single CustomerSubFamily → Magento Customer Group."""
     try:
-        logger.info(f"Processing subfamily ({record['Id']})")
         payload = generate_customer_group_payload(record)
         send_customer_group_payload(payload)
         logger.info(f"✅ Subfamily ({record['Id']}) processed successfully")
