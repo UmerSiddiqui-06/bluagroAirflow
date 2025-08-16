@@ -11,7 +11,6 @@ def generate_company_payload(record):
     super_user_id = None
     super_user_contact = ERPDatabaseClient.Contact.get_main_by_customer(record["Id"], "delivery")
     if not super_user_contact:
-        logger.warning(f"No main delivery contact found for customer {record['Id']}")
         raise ValueError(f"No main delivery contact found for customer {record['Id']}")
     else:
         # Fetch the super user from Magento
