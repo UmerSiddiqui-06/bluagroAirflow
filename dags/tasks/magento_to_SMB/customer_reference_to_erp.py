@@ -7,11 +7,13 @@ from core.core_utils.field_extractors import extract_custom_attribute_value
 
 def generate_third_reference_entry(record):
     customer = MagentoAPIClient.Customer.get_by_id(record["id_client"])
+    if not customer:
+        raise ValueError(f"No Magento customer found for id_client {record['id_client']}")
     id_contact_ebp = extract_custom_attribute_value(customer['custom_attributes'], 'id_contact_ebp')
+    if not id_contact_ebp:
+        raise ValueError(f"No id_contact_ebp found for customer {record['id_client']}")
     return {
-        "ThirdId": extract_custom_attribute_value(
-                MagentoAPIClient.Customer.get_by_id(record["id_client"])['custom_attributes'], 'id_contact_ebp'
-            ),
+        "ThirdId": id_contact_ebp,
         "ItemId": record["sku_produit"],
         "Reference": record["value"]
     }
@@ -32,22 +34,20 @@ def sync_custom_reference_to_erp(**kwargs):
 
         if not custom_references:
             logger.warning("No custom references found")
-            logger.info(f"Custom Reference Sync Summary: Success = 0, Failures = 0")
+            logger.info(f"✅ Custom Reference Sync Summary: Success = 0, Failures = 0")
             return
 
         logger.info(f"Found {len(custom_references)} custom references to process")
         for reference in custom_references:
             try:
-                logger.info(f"Processing custom reference with ID: {reference['id']}")
                 SMBClient.ThirdReference.sync(generate_third_reference_entry(reference))
-                logger.info(f"Custom reference {reference['id']} synced to SMB successfully")
+                logger.info(f"✅ Custom reference {reference['id']} synced to SMB successfully")
                 success_count += 1
             except Exception as e:
-                logger.error(f"Error processing custom reference {reference['id']}: {e}")
+                logger.error(f"❌ Error processing custom reference {reference['id']}: {e}")
                 failure_count += 1
     except Exception as e:
-        logger.error(f"Error in sync_custom_reference_to_erp: {e}", exc_info=True)
+        logger.error(f"❌ Error in sync_custom_reference_to_erp: {e}", exc_info=True)
         raise
     finally:
-        logger.info(f"Custom Reference Sync Summary: Success = {success_count}, Failures = {failure_count}")
-        logger.info("Completed sync for custom references to SMB")
+        logger.info(f"✅ Custom Reference Sync Summary: Success = {success_count}, Failures = {failure_count}")

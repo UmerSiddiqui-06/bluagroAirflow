@@ -7,6 +7,21 @@ import json
 
 # --- Payload Generators ---
 def generate_company_payload(record):
+    # Get super_user_id
+    super_user_id = None
+    super_user_contact = ERPDatabaseClient.Contact.get_main_by_customer(record["Id"], "delivery")
+    if not super_user_contact:
+        logger.warning(f"No main delivery contact found for customer {record['Id']}")
+        raise ValueError(f"No main delivery contact found for customer {record['Id']}")
+    else:
+        # Fetch the super user from Magento
+        try:
+            super_user = MagentoAPIClient.Customer.get_by_id_contact_ebp(super_user_contact['Id'])
+            super_user_id = super_user.get('id') if super_user else None
+        except ValueError as e:
+            raise ValueError(f"Failed to fetch super user for contact {super_user_contact['Id']}: {e}")
+
+    # Get customer_ids
     customer_ids = []
     contacts = ERPDatabaseClient.Contact.get_by_customer(record["Id"])
     for contact in contacts:
@@ -18,10 +33,6 @@ def generate_company_payload(record):
             logger.warning(f"No Magento customer found for contact id {contact['Id']}")
             # skip missing customers
 
-    # Get super_user_id
-    super_user_contact = ERPDatabaseClient.Contact.get_main_by_customer(record["Id"], "delivery")
-    super_user = MagentoAPIClient.Customer.get_by_id_contact_ebp(super_user_contact['Id'])
-    super_user_id = super_user.get('id') if super_user else None
 
     # Remove super_user_id from customer_ids if present
     if super_user_id in customer_ids:
@@ -72,14 +83,13 @@ def process_customer(record):
             logger.info(f"Skipping customer {record['Id']} as its syncing is disabled")
             return "skipped"
 
-        logger.info(f"Processing customer {record['Id']}")
         payload = generate_company_payload(record)
         send_company_payload(payload)
-        logger.info(f"Company for customer {record['Id']} processed successfully")
+        logger.info(f"✅ Company for customer {record['Id']} processed successfully")
         return "success"
 
     except Exception as e:
-        logger.error(f"Failed to process customer {record['Id']}: {str(e)}", exc_info=True)
+        logger.error(f"❌ Failed to process customer {record['Id']}: {str(e)}", exc_info=True)
         return "failed"
 
 
@@ -97,6 +107,7 @@ def sync_customer_to_magento(**kwargs):
 
         if not rows:
             logger.warning("No customers found")
+            logger.info("✅ Customer Sync Summary: Success = 0, Failures = 0")
             return
 
         logger.info(f"Found {len(rows)} customers to process")
