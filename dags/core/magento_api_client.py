@@ -940,6 +940,31 @@ class CustomReference(MagentoAPIBase):
 
         return references
 
+# ----------------------------- Customer Attributes -----------------------------
+class CustomerAttributes(MagentoAPIBase):
+    @classmethod
+    def get_all_modalite_paiement(cls):
+        """
+        Returns the options for the 'modalite_paiement' customer attribute
+        as a list of {"label": "...", "value": "..."}.
+        """
+        url = f"{cls._get_base_url()}/rest/V1/attributeMetadata/customer"
+        response = requests.get(url, headers=cls._get_headers())
+        response.raise_for_status()
+
+        attributes = response.json()
+        modalite = next((a for a in attributes if a.get("attribute_code") == "modalite_paiement"), None)
+
+        if not modalite:
+            return []
+
+        options = modalite.get("options", []) or []
+        # drop the empty one if present
+        return [
+            {"label": o.get("label", ""), "value": str(o.get("value", ""))}
+            for o in options
+            if o.get("label") and o.get("value")
+        ]
 
 class MagentoAPIClient(MagentoAPIBase):
     Company = Company
@@ -947,3 +972,4 @@ class MagentoAPIClient(MagentoAPIBase):
     Address = Address
     CustomerGroup = CustomerGroup
     CustomReference = CustomReference
+    CustomerAttributes=CustomerAttributes
