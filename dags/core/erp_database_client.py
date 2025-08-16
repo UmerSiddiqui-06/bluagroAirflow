@@ -209,9 +209,8 @@ class ERPDatabaseBase:
                     return cursor.rowcount
                     
             except pyodbc.Error as e:
-                logger.error(f"Query failed: {query[:100]}... Error: {str(e)}")
                 conn.rollback()
-                raise
+                raise RuntimeError(f"Query failed: {query[:100]}... Error: {str(e)}")
             finally:
                 cursor.close()
 
