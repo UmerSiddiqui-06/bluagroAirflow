@@ -40,6 +40,7 @@ def sync_third_reference_to_magento(**kwargs):
 
         if not third_references:
             logger.warning("No third references found")
+            logger.info("✅ Third Reference Sync Summary: Success = 0, Failures = 0")
             return
         logger.info(f"Found {len(third_references)} third references to process")
         success_count = 0

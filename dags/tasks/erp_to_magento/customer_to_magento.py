@@ -107,6 +107,7 @@ def sync_customer_to_magento(**kwargs):
 
         if not rows:
             logger.warning("No customers found")
+            logger.info("✅ Customer Sync Summary: Success = 0, Failures = 0")
             return
 
         logger.info(f"Found {len(rows)} customers to process")

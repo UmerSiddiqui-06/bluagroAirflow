@@ -193,6 +193,7 @@ def sync_contact_to_magento(**kwargs):
 
         if not rows:
             logger.info("No new contacts to sync")
+            logger.info("✅ Contact Sync Summary: Success = 0, Failures = 0")
             return
             
         logger.info(f"Found {len(rows)} contacts to process")
@@ -215,6 +216,7 @@ def sync_contact_to_magento(**kwargs):
         logger.info("Starting cleanup of stale Magento customers...")
         try:
             magento_customers = MagentoAPIClient.Customer.get_all()
+            logger.info(f"Found {len(magento_customers)} Magento customers for cleanup")
         except Exception as e:
             logger.error(f"❌ Failed to fetch Magento customers: {str(e)}", exc_info=True)
             raise
