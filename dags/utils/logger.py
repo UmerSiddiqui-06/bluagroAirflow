@@ -113,13 +113,13 @@ def send_buffered_alerts(subject: str = None, to_emails: list = None):
     """
 
     for msg in alerts:
-        # Color code based on level but maintain order
         if " - ERROR - " in msg:
             html_content += f'<li style="color: red;">{msg.strip()}</li>'
         elif " - WARNING - " in msg:
             html_content += f'<li style="color: orange;">{msg.strip()}</li>'
         else:
             html_content += f'<li>{msg.strip()}</li>'
+        html_content += "<hr>"
     html_content += "</ul>"
 
     try:
