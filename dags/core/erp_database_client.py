@@ -449,7 +449,6 @@ class ThirdReference(ERPDatabaseBase):
 class ERPDatabaseClient:
     Customer = Customer
     Contact = Contact
-    Address = Address
     CustomerSubFamily = CustomerSubFamily
     ThirdReference = ThirdReference
 
