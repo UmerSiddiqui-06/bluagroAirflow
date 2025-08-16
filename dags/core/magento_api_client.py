@@ -945,8 +945,9 @@ class CustomerAttributes(MagentoAPIBase):
     @classmethod
     def get_all_modalite_paiement(cls):
         """
-        Returns the options for the 'modalite_paiement' customer attribute
-        as a list of {"label": "...", "value": "..."}.
+        Returns two dictionaries for the 'modalite_paiement' customer attribute:
+        - value_to_label: { "189": "VIR50N", "190": "VIR601", ... }
+        - label_to_value: { "VIR50N": "189", "VIR601": "190", ... }
         """
         url = f"{cls._get_base_url()}/rest/V1/attributeMetadata/customer"
         response = requests.get(url, headers=cls._get_headers())
@@ -956,15 +957,19 @@ class CustomerAttributes(MagentoAPIBase):
         modalite = next((a for a in attributes if a.get("attribute_code") == "modalite_paiement"), None)
 
         if not modalite:
-            return []
+            return {}, {}
 
         options = modalite.get("options", []) or []
-        # drop the empty one if present
-        return [
+        filtered = [
             {"label": o.get("label", ""), "value": str(o.get("value", ""))}
             for o in options
             if o.get("label") and o.get("value")
         ]
+
+        value_to_label = {item["value"]: item["label"] for item in filtered}
+        label_to_value = {item["label"]: item["value"] for item in filtered}
+
+        return value_to_label, label_to_value
 
 class MagentoAPIClient(MagentoAPIBase):
     Company = Company
