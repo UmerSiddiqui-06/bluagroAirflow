@@ -14,7 +14,7 @@ from tasks.magento_to_SMB.customer_group_to_erp import sync_customer_group_to_er
 from tasks.magento_to_SMB.customer_to_erp import sync_customer_to_erp
 from tasks.magento_to_SMB.customer_reference_to_erp import sync_custom_reference_to_erp
 from utils.dag_run_time import store_successful_run_time
-from utils.logger import send_buffered_errors
+from utils.logger import send_buffered_alerts
 
 # --- Airflow DAG Configuration ---
 default_args = {
@@ -58,11 +58,11 @@ with DAG(
         trigger_rule='all_success',
     )
 
-    send_buffered_errors_task = PythonOperator(
-        task_id='send_buffered_errors',
-        python_callable=send_buffered_errors,
+    send_buffered_alerts_task = PythonOperator(
+        task_id='send_buffered_alerts',
+        python_callable=send_buffered_alerts,
         trigger_rule='all_success',
     )
 
     # Set task dependencies
-    sync_customer_group_task >> sync_customer_task >> sync_custom_reference_task >> store_success_time_task >> send_buffered_errors_task
+    sync_customer_group_task >> sync_customer_task >> sync_custom_reference_task >> store_success_time_task >> send_buffered_alerts_task

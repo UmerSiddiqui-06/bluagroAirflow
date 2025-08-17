@@ -18,7 +18,6 @@ def send_customer_group_payload(payload):
 def process_customer_subfamily(record):
     """Process a single CustomerSubFamily → Magento Customer Group."""
     try:
-        logger.info(f"Processing subfamily ({record['Id']})")
         payload = generate_customer_group_payload(record)
         send_customer_group_payload(payload)
         logger.info(f"✅ Subfamily ({record['Id']}) processed successfully")
@@ -40,6 +39,7 @@ def sync_customersubfamily_to_magento(**kwargs):
         subfamilies = ERPDatabaseClient.CustomerSubFamily.get_all(last_run_date)
         if not subfamilies:
             logger.warning("No customer subfamilies found")
+            logger.info("✅ Customer Subfamily Sync Summary: Success = 0, Failures = 0")
             return
 
         logger.info(f"Found {len(subfamilies)} customer subfamilies to process")
@@ -59,7 +59,7 @@ def sync_customersubfamily_to_magento(**kwargs):
         logger.info(f"✅ sync_customersubfamily_to_magento completed: {success_count} success, {failure_count} failed")
 
     except Exception as e:
-        logger.error(f"Error in sync_customersubfamily_to_magento: {str(e)}", exc_info=True)
+        logger.error(f"❌ Error in sync_customersubfamily_to_magento: {str(e)}", exc_info=True)
         raise
     finally:
         logger.info("DB disconnected for customer subfamilies sync")

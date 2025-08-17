@@ -8,16 +8,29 @@ from core.core_utils.infer_gender import infer_gender
 from utils.list_utils import remove_none
 
 def generate_customer_payload(record):
-    customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"]) or {}
-
     custom_attributes = []
-    modalite_paiement = customer.get("modalite_paiement")
-    if modalite_paiement is not None:
-        custom_attributes.append({"attribute_code": "modalite_paiement","value": str(modalite_paiement)})
 
-    franco_port = customer.get("xx_Seuil_frais_de_port_gratuit_web")
-    if franco_port is not None:
-        custom_attributes.append({"attribute_code": "franco_port","value": str(franco_port)})
+    erp_customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])
+    if not erp_customer:
+        logger.warning(f"Customer with ID {record['AssociatedCustomerId']} not found while processing contact {record['Id']}")
+        erp_customer = {}
+    else:
+        modalite_paiement = erp_customer.get("SettlementModeId")
+        if not modalite_paiement:
+            logger.warning(f"Modalite de paiement not found for ERP customer {record['AssociatedCustomerId']}")
+        else:
+            _, label_to_value = MagentoAPIClient.CustomerAttributes.get_all_modalite_paiement()
+            modalite_paiement_value = label_to_value.get(modalite_paiement)
+            if modalite_paiement_value is None:
+                logger.warning(f"Modalite de paiement '{modalite_paiement}' not found in Magento attributes")
+            else:
+                custom_attributes.append({"attribute_code": "modalite_paiement","value": modalite_paiement_value})
+
+        franco_port = erp_customer.get("xx_Seuil_frais_de_port_gratuit_web")
+        if not franco_port:
+            logger.warning(f"Franco port not found for ERP customer {record['AssociatedCustomerId']}")
+        else:
+            custom_attributes.append({"attribute_code": "franco_port","value": str(franco_port)})
 
     custom_attributes.append({"attribute_code": "id_contact_ebp","value": str(record["Id"])})
 
@@ -37,9 +50,11 @@ def generate_shipping_address_payload(record):
         record.get("AddressFields_Address3"),
         record.get("AddressFields_Address4"),
     ])
-
-    erp_customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"]) or {}
-
+    
+    erp_customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])
+    if not erp_customer:
+        logger.warning(f"Customer with ID {record['AssociatedCustomerId']} not found while processing shipping address for contact {record['Id']}")
+        erp_customer = {}
     custom_attributes = []
     email_contact = record.get("ContactFields_Email")
     if email_contact is not None:
@@ -69,7 +84,10 @@ def generate_shipping_address_payload(record):
     return payload
 
 def generate_billing_address_payload(record):
-    erp_customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"]) or {}
+    erp_customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])
+    if not erp_customer:
+        logger.warning(f"Customer with ID {record['AssociatedCustomerId']} not found while processing billing address for contact {record['Id']}")
+        erp_customer = {}
 
     street = remove_none([
         erp_customer.get("MainInvoicingAddress_Address1"),
@@ -124,25 +142,29 @@ def process_contact(record):
         send_customer_payload(generate_customer_payload(record))
 
         billing_address_payload = generate_billing_address_payload(record)
-        if ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])["UseInvoicingAddressAsDeliveryAddress"]:
-            billing_address_payload['default_shipping'] = True
-            send_address_payload(billing_address_payload)
-            logger.info(f"Billing address for contact {record['Id']} processed successfully and shipping set to billing address")
-            return True
+        erp_customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])
+        if not erp_customer:
+            logger.warning(f"Customer with ID {record['AssociatedCustomerId']} not found while processing contact {record['Id']}")
+        else:
+            UseInvoicingAddressAsDeliveryAddress = erp_customer.get("UseInvoicingAddressAsDeliveryAddress", False)
+            if UseInvoicingAddressAsDeliveryAddress:
+                billing_address_payload['default_shipping'] = True
+                send_address_payload(billing_address_payload)
+                logger.info(f"✅ Billing address for contact {record['Id']} processed successfully and set as default shipping address")
+                return True
 
         send_address_payload(billing_address_payload)
 
         send_address_payload(generate_shipping_address_payload(record))
 
-        logger.info(f"Contact {record['Id']} processed successfully")
+        logger.info(f"✅ Contact {record['Id']} processed successfully")
         return True
     except Exception as e:
-        logger.error(f"Failed to process contact {record['Id']}: {str(e)}", exc_info=True)
+        logger.error(f"❌ Failed to process contact {record['Id']}: {str(e)}", exc_info=True)
         return False
 
 def cleanup_customer(customer):
     try:
-        logger.info(f"Processing Magento customer ID {customer['id']} for cleanup")
         id_contact_ebp = extract_custom_attribute_value(customer.get("custom_attributes", []), "id_contact_ebp")
 
         if not id_contact_ebp:
@@ -153,20 +175,20 @@ def cleanup_customer(customer):
         try:
             erp_contact = ERPDatabaseClient.Contact.get_by_id(id_contact_ebp)
         except Exception as e:
-            logger.error(f"Failed to fetch ERP contact {id_contact_ebp}: {str(e)}", exc_info=True)
+            logger.error(f"❌ Failed to fetch ERP contact {id_contact_ebp}: {str(e)}", exc_info=True)
             return False
 
         if not erp_contact or not erp_contact["IsWebContact"]:
             try:
                 MagentoAPIClient.Customer.delete(customer["id"])
-                logger.info(f"Deleted Magento customer ID {customer['id']}")
+                logger.info(f"✅ Deleted Magento customer ID {customer['id']}")
             except Exception as e:
-                logger.error(f"Failed to delete Magento customer ID {customer['id']}: {str(e)}", exc_info=True)
+                logger.error(f"❌ Failed to delete Magento customer ID {customer['id']}: {str(e)}", exc_info=True)
             return True
         return True
 
     except Exception as e:
-        logger.error(f"Error while processing Magento customer ID {customer.get('id', 'UNKNOWN')}: {str(e)}", exc_info=True)
+        logger.error(f"❌ Error while processing Magento customer ID {customer.get('id', 'UNKNOWN')}: {str(e)}", exc_info=True)
         return False
 
 def sync_contact_to_magento(**kwargs):
@@ -181,6 +203,7 @@ def sync_contact_to_magento(**kwargs):
 
         if not rows:
             logger.info("No new contacts to sync")
+            logger.info("✅ Contact Sync Summary: Success = 0, Failures = 0")
             return
             
         logger.info(f"Found {len(rows)} contacts to process")
@@ -203,8 +226,9 @@ def sync_contact_to_magento(**kwargs):
         logger.info("Starting cleanup of stale Magento customers...")
         try:
             magento_customers = MagentoAPIClient.Customer.get_all()
+            logger.info(f"Found {len(magento_customers)} Magento customers for cleanup")
         except Exception as e:
-            logger.error(f"Failed to fetch Magento customers: {str(e)}", exc_info=True)
+            logger.error(f"❌ Failed to fetch Magento customers: {str(e)}", exc_info=True)
             raise
 
         cleanup_success = 0

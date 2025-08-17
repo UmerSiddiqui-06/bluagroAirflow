@@ -14,7 +14,6 @@ def generate_customer_subfamily_entry(record):
     return {
         "Id": id_part,
         "Caption": caption_part,
-        # "Caption": record["code"],  # original line, now replaced
     }
 
 
@@ -34,23 +33,22 @@ def sync_customer_group_to_erp(**kwargs):
 
         if not customer_groups:
             logger.info("No customer groups found")
-            logger.info("Customer Group Sync Summary: Success = 0, Failures = 0")
+            logger.info("✅ Customer Group Sync Summary: Success = 0, Failures = 0")
             return
 
         logger.info(f"Found {len(customer_groups)} customer groups to process")
         for group in customer_groups:
             try:
-                logger.info(f"Processing customer group: {group['code']}")
                 customer_subfamily_entry = generate_customer_subfamily_entry(group)
                 SMBClient.CustomerSubFamily.sync(customer_subfamily_entry)
-                logger.info(f"Customer group {group['code']} synced to SMB successfully")
+                logger.info(f"✅ Customer group {group['code']} synced to SMB successfully")
                 success_count += 1
             except Exception as e:
-                logger.error(f"Error processing customer group {group['code']}: {e}")
+                logger.error(f"❌ Error processing customer group {group['code']}: {e}")
                 failure_count += 1
 
     except Exception as e:
-        logger.error(f"Error in sync_customer_group_to_erp: {e}", exc_info=True)
+        logger.error(f"❌ Error in sync_customer_group_to_erp: {e}", exc_info=True)
         raise
     finally:
-        logger.info(f"Customer Group Sync Summary: Success = {success_count}, Failures = {failure_count}")
+        logger.info(f"✅ Customer Group Sync Summary: Success = {success_count}, Failures = {failure_count}")
