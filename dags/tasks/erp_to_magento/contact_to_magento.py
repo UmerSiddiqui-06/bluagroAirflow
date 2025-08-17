@@ -141,21 +141,24 @@ def process_contact(record):
 
         send_customer_payload(generate_customer_payload(record))
 
-        billing_address_payload = generate_billing_address_payload(record)
         erp_customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])
         if not erp_customer:
             logger.warning(f"Customer with ID {record['AssociatedCustomerId']} not found while processing contact {record['Id']}")
+            send_address_payload(generate_shipping_address_payload(record))
+            return True  # skip without failure
         else:
             UseInvoicingAddressAsDeliveryAddress = erp_customer.get("UseInvoicingAddressAsDeliveryAddress", False)
             if UseInvoicingAddressAsDeliveryAddress:
+                billing_address_payload = generate_billing_address_payload(record)
                 billing_address_payload['default_shipping'] = True
                 send_address_payload(billing_address_payload)
                 logger.info(f"✅ Billing address for contact {record['Id']} processed successfully and set as default shipping address")
                 return True
 
-        send_address_payload(billing_address_payload)
-
+        send_address_payload(generate_billing_address_payload(record))
+        logger.info(f"✅ Billing address for contact {record['Id']} processed successfully")
         send_address_payload(generate_shipping_address_payload(record))
+        logger.info(f"✅ Shipping address for contact {record['Id']} processed successfully")
 
         logger.info(f"✅ Contact {record['Id']} processed successfully")
         return True

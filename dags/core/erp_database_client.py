@@ -209,9 +209,8 @@ class ERPDatabaseBase:
                     return cursor.rowcount
                     
             except pyodbc.Error as e:
-                logger.error(f"Query failed: {query[:100]}... Error: {str(e)}")
                 conn.rollback()
-                raise
+                raise RuntimeError(f"Query failed: {query[:100]}... Error: {str(e)}")
             finally:
                 cursor.close()
 
@@ -231,8 +230,16 @@ class Customer(ERPDatabaseBase):
         """
         if since_datetime:
             query = "SELECT * FROM Customer WHERE sysModifiedDate > ?"
-            return cls.execute_query(query, (since_datetime,)) or []
-        return cls.execute_query("SELECT * FROM Customer") or []
+            try:
+                return cls.execute_query(query, (since_datetime,)) or []
+            except pyodbc.Error as e:
+                logger.error(f"Failed to fetch customers: {str(e)}")
+                return []
+        try:
+            return cls.execute_query("SELECT * FROM Customer") or []
+        except pyodbc.Error as e:
+            logger.error(f"Failed to fetch customers: {str(e)}")
+            return []
 
     @classmethod
     @lru_cache(maxsize=1024)
@@ -249,8 +256,12 @@ class Customer(ERPDatabaseBase):
         if id is None:
             return None
         query = "SELECT * FROM Customer WHERE Id = ?"
-        rows = cls.execute_query(query, (id,))
-        return rows[0] if rows else None
+        try:
+            rows = cls.execute_query(query, (id,))
+            return rows[0] if rows else None
+        except pyodbc.Error as e:
+            logger.error(f"Failed to fetch customer by ID {id}: {str(e)}")
+            return None
 
 
 # ---------- CustomerSubFamily ----------
@@ -260,8 +271,15 @@ class CustomerSubFamily(ERPDatabaseBase):
         query = "SELECT * FROM CustomerSubFamily"
         if since_datetime:
             query += " WHERE sysModifiedDate > ?"
-            return cls.execute_query(query, (since_datetime,)) or []
-        return cls.execute_query(query) or []
+            try: 
+                return cls.execute_query(query, (since_datetime,)) or []
+            except pyodbc.Error as e:
+                logger.error(f"Failed to fetch CustomerSubFamily: {str(e)}")
+        try:
+            return cls.execute_query(query) or []
+        except pyodbc.Error as e:
+            logger.error(f"Failed to fetch CustomerSubFamily: {str(e)}")
+            return []
 
     @classmethod
     @lru_cache(maxsize=512)
@@ -269,8 +287,12 @@ class CustomerSubFamily(ERPDatabaseBase):
         if id is None:
             return None
         query = "SELECT * FROM CustomerSubFamily WHERE Id = ?"
-        rows = cls.execute_query(query, (id,))
-        return rows[0] if rows else None
+        try:
+            rows = cls.execute_query(query, (id,))
+            return rows[0] if rows else None
+        except pyodbc.Error as e:
+            logger.error(f"Failed to fetch CustomerSubFamily by ID {id}: {str(e)}")
+            return None
 
     @classmethod
     @lru_cache(maxsize=512)
@@ -278,8 +300,11 @@ class CustomerSubFamily(ERPDatabaseBase):
         if caption is None:
             return []
         query = "SELECT * FROM CustomerSubFamily WHERE Caption = ?"
-        rows = cls.execute_query(query, (caption,))
-        return rows or []
+        try:
+            return cls.execute_query(query, (caption,)) or []
+        except pyodbc.Error as e:
+            logger.error(f"Failed to fetch CustomerSubFamily: {str(e)}")
+            return []
 
 
 # ---------- Contact ----------
@@ -303,8 +328,11 @@ class Contact(ERPDatabaseBase):
 
         if conditions:
             query += " WHERE " + " AND ".join(conditions)
-
-        return cls.execute_query(query, params) or []
+        try:
+            return cls.execute_query(query, tuple(params)) or []
+        except pyodbc.Error as e:
+            logger.error(f"Failed to fetch contacts: {str(e)}")
+            return []
 
     @classmethod
     @lru_cache(maxsize=2048)
@@ -312,16 +340,23 @@ class Contact(ERPDatabaseBase):
         if contact_id is None:
             return None        
         query = "SELECT * FROM Contact WHERE Id = ?"
-        rows = cls.execute_query(query, (contact_id,))
-        return rows[0] if rows else None
+        try:   
+            rows = cls.execute_query(query, (contact_id,))
+            return None if not rows else rows[0]
+        except pyodbc.Error as e:
+            logger.error(f"Failed to fetch contact by ID {contact_id}: {str(e)}")
+            return None
 
     @classmethod
     def get_by_customer(cls, customer_id: int) -> List[Dict[str, Any]]:
         if customer_id is None:
             return []
         query = "SELECT * FROM Contact WHERE AssociatedCustomerId = ?"
-        rows = cls.execute_query(query, (customer_id,))
-        return rows or []
+        try:
+            return cls.execute_query(query, (customer_id,)) or []
+        except pyodbc.Error as e:
+            logger.error(f"Failed to fetch contacts for customer {customer_id}: {str(e)}")
+            return []
 
     @classmethod
     @lru_cache(maxsize=1024)
@@ -330,46 +365,20 @@ class Contact(ERPDatabaseBase):
         customer_id: int,
         contact_type: str
     ) -> Optional[Dict[str, Any]]:
+
         if customer_id is None or contact_type not in {"delivery", "invoicing"}:
             return None
-
         if contact_type == "delivery":
             query = "SELECT * FROM Contact WHERE AssociatedCustomerId = ? AND IsMainDelivery = 1"
         else:
             query = "SELECT * FROM Contact WHERE AssociatedCustomerId = ? AND IsMainInvoicing = 1"
-
-        rows = cls.execute_query(query, (customer_id,))
-        return rows[0] if rows else None
-
-
-# ---------- Address ----------
-class Address(ERPDatabaseBase):
-    @classmethod
-    @lru_cache(maxsize=2048)
-    def get_by_id(cls, address_id: int) -> Optional[Dict[str, Any]]:
-        if address_id is None:
-            return None
-        query = "SELECT * FROM Address WHERE Id = ?"
-        rows = cls.execute_query(query, (address_id,))
-        return rows[0] if rows else None
-
-    @classmethod
-    @lru_cache(maxsize=1024)
-    def get_main_by_customer(
-        cls,
-        customer_id: int,
-        address_type: str
-    ) -> Optional[Dict[str, Any]]:
-        if customer_id is None or address_type not in {"delivery", "invoicing"}:
+        try:
+            rows = cls.execute_query(query, (customer_id,))
+            return rows[0] if rows else None
+        except pyodbc.Error as e:
+            logger.error(f"Failed to fetch main {contact_type} contact for customer {customer_id}: {str(e)}")
             return None
 
-        if address_type == "delivery":
-            query = "SELECT * FROM Address WHERE AssociatedCustomerId = ? AND IsMainDelivery = 1"
-        else:
-            query = "SELECT * FROM Address WHERE AssociatedCustomerId = ? AND IsMainInvoicing = 1"
-
-        rows = cls.execute_query(query, (customer_id,))
-        return rows[0] if rows else None
 
 
 # ---------- ThirdReference ----------
@@ -393,8 +402,11 @@ class ThirdReference(ERPDatabaseBase):
 
         if conditions:
             query += " WHERE " + " AND ".join(conditions)
-
-        return cls.execute_query(query, params) or []
+        try:
+            return cls.execute_query(query, tuple(params)) or []
+        except pyodbc.Error as e:
+            logger.error(f"Failed to fetch ThirdReference: {str(e)}")
+            return []
 
     @classmethod
     @lru_cache(maxsize=1024)
@@ -402,8 +414,12 @@ class ThirdReference(ERPDatabaseBase):
         if id is None:
             return None
         query = "SELECT * FROM ThirdReference WHERE Id = ?"
-        rows = cls.execute_query(query, (id,))
-        return rows[0] if rows else None
+        try:
+            rows = cls.execute_query(query, (id,))
+            return None if not rows else rows[0]
+        except pyodbc.Error as e:
+            logger.error(f"Failed to fetch ThirdReference by ID {id}: {str(e)}")
+            return None
 
     @classmethod
     @lru_cache(maxsize=2048)
@@ -418,16 +434,18 @@ class ThirdReference(ERPDatabaseBase):
             SELECT * FROM ThirdReference
             WHERE ItemId = ? AND ThirdId = ? AND ReferenceThirdType = 1
         """
-        rows = cls.execute_query(query, (item_id, third_id))
-        if len(rows) == 1:
-            return rows[0]
-        return None
+        try:
+            rows = cls.execute_query(query, (item_id, third_id))
+            if len(rows) == 1:
+                return rows[0]
+        except pyodbc.Error as e:
+            logger.error(f"Failed to fetch ThirdReference by ItemId {item_id} and ThirdId {third_id}: {str(e)}")
+            return None
 
 # ---------- Central Client Wrapper ----------
 class ERPDatabaseClient:
     Customer = Customer
     Contact = Contact
-    Address = Address
     CustomerSubFamily = CustomerSubFamily
     ThirdReference = ThirdReference
 
