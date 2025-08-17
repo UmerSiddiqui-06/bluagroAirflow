@@ -39,12 +39,16 @@ def setup_logger(log_file_name: str = "app.log"):
         # Ensure alert log directory exists
         os.makedirs(os.path.dirname(ALERT_FILE), exist_ok=True)
 
-        # Alert handler appends warnings and errors to /tmp/alert_logs
         def emit_alert(record):
             if record.levelno >= logging.WARNING:
+                # format() already includes traceback if exc_info=True
                 msg = formatter.format(record)
+
+                # Write whole record (message + traceback) as ONE block
                 with open(ALERT_FILE, 'a', encoding='utf-8') as af:
-                    af.write(msg + "\n")
+                    af.write(msg)
+                    af.write("\n\n")  # separator only once per record
+
 
         alert_handler = logging.Handler()
         alert_handler.setLevel(logging.WARNING)
@@ -68,7 +72,8 @@ def send_buffered_alerts(subject: str = None, to_emails: list = None):
 
     try:
         with open(ALERT_FILE, 'r', encoding='utf-8') as af:
-            alerts = af.readlines()
+            content = af.read().strip()
+            entries = content.split("\n\n")  # split into blocks
     except Exception as e:
         logger.error(f"Failed to read alert log file: {e}", exc_info=True)
         return
@@ -90,7 +95,7 @@ def send_buffered_alerts(subject: str = None, to_emails: list = None):
     # Use custom subject if provided, otherwise generate one
     email_subject = subject or f"Airflow Alert - {dag_id} - {execution_date}"
 
-    if not alerts:
+    if not content:
         logger.info("Alert log file is empty. Nothing to send.")
         try:
             os.remove(ALERT_FILE)
@@ -112,14 +117,16 @@ def send_buffered_alerts(subject: str = None, to_emails: list = None):
     <ul>
     """
 
-    for msg in alerts:
-        if " - ERROR - " in msg:
-            html_content += f'<li style="color: red;">{msg.strip()}</li>'
-        elif " - WARNING - " in msg:
-            html_content += f'<li style="color: orange;">{msg.strip()}</li>'
+    for entry in entries:
+        if not entry.strip():
+            continue
+        if " - ERROR - " in entry:
+            html_content += f'<li style="color: red;"><pre>{entry.strip()}</pre></li><hr>'
+        elif " - WARNING - " in entry:
+            html_content += f'<li style="color: orange;"><pre>{entry.strip()}</pre></li><hr>'
         else:
-            html_content += f'<li>{msg.strip()}</li>'
-        html_content += "<hr>"
+            html_content += f'<li><pre>{entry.strip()}</pre></li><hr>'
+
     html_content += "</ul>"
 
     try:
