@@ -4,8 +4,6 @@ from datetime import datetime, timedelta
 import os
 from dotenv import load_dotenv
 
-from utils.logger import logger
-
 # Load environment variables
 load_dotenv()
 
