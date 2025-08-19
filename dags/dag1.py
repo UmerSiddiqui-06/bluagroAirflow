@@ -3,16 +3,9 @@ from airflow.operators.python import PythonOperator
 from datetime import datetime, timedelta
 import os
 from dotenv import load_dotenv
-from airflow.models import DagRun
 
-from utils.logger import logger
 # Load environment variables
 load_dotenv()
-
-# --- App Code Imports ---
-from core.core_utils.infer_gender import infer_gender
-from core.erp_database_client import ERPDatabaseClient
-from core.magento_api_client import MagentoAPIClient
 
 # --- Task Imports ---
 from tasks.erp_to_magento.customersubfamily_to_magento import sync_customersubfamily_to_magento
