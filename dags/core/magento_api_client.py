@@ -221,7 +221,18 @@ class Company(MagentoAPIBase):#will update later
         return response.json().get("items", [])
 
 
+    @classmethod
+    def delete(cls, company_id):
+        if not company_id:
+            raise ValueError("Company ID cannot be empty.")
 
+        url = f"{cls._get_base_url()}/rest/V1/amcompany/company/{company_id}"
+        response = requests.delete(url, headers=cls._get_headers())
+
+        if response.status_code == 200:
+            return {"message": f"✅ Company with ID {company_id} deleted successfully."}
+        else:
+            raise Exception(f"❌ Failed to delete company: {response.status_code} - {response.text}")
 
 
 # ---------------------------------------------- Customer------------------------------------
