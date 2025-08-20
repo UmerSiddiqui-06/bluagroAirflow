@@ -6,54 +6,34 @@ import logging
 from typing import Optional, List, Dict, Any, Union, Iterator
 from utils.logger import logger
 
-# Import Airflow MSSQL Hook instead of MySQL
+# Import Airflow MSSQL Hook
 from airflow.providers.microsoft.mssql.hooks.mssql import MsSqlHook
 
 # ---------- MSSQL Connection Management ----------
 class MSSQLConnectionManager:
     _lock = Lock()
-    _connection_params = None
+    _conn_id = None
 
     @classmethod
-    def _get_connection_params(cls) -> Dict[str, Any]:
-        """Get MSSQL connection parameters from environment variables."""
+    def _get_connection_id(cls) -> str:
+        """Get MSSQL connection ID from environment variable."""
         with cls._lock:
-            if cls._connection_params is None:
-                cls._connection_params = {
-                    'host': os.getenv("DB_SERVER"),
-                    'port': int(os.getenv("DB_PORT", "1433")),  # Default to 1433 for MSSQL
-                    'database': os.getenv("DB_NAME"),
-                    'user': os.getenv("DB_USER"),
-                    'password': os.getenv("DB_PASSWORD"),
-                    'conn_id': os.getenv("DB_CONN_ID", "mssql_default")  # Changed to mssql_default
-                }
+            if cls._conn_id is None:
+                cls._conn_id = os.getenv("DB_CONN_ID", "mssql_default")
                 
-                # Validate required parameters
-                missing = []
-                for key in ['host', 'database', 'user', 'password']:
-                    if not cls._connection_params[key]:
-                        missing.append(f"DB_{key.upper()}")
-                
-                if missing:
-                    raise ValueError(f"Missing required DB environment variables: {', '.join(missing)}")
+                if not cls._conn_id:
+                    raise ValueError("Missing required DB_CONN_ID environment variable")
             
-            return cls._connection_params
+            return cls._conn_id
 
     @classmethod
     def create_thread_hook(cls) -> MsSqlHook:
         """
         Create a new MsSqlHook instance for the current thread.
-        Each thread gets its own independent connection.
+        Each thread gets its own independent connection using the Airflow connection ID.
         """
-        params = cls._get_connection_params()
-        return MsSqlHook(
-            mssql_conn_id=params['conn_id'],
-            host=params['host'],
-            port=params['port'],
-            database=params['database'],
-            login=params['user'],
-            password=params['password']
-        )
+        conn_id = cls._get_connection_id()
+        return MsSqlHook(mssql_conn_id=conn_id)
 
 # ---------- Base Database Handler with Thread-local MSSQL Hooks ----------
 class ERPDatabaseBase:
