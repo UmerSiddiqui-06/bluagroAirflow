@@ -55,20 +55,6 @@ class MySQLConnectionManager:
             password=params['password']
         )
 
-    @classmethod
-    @contextlib.contextmanager
-    def connection_context(cls) -> Iterator[MySqlHook]:
-        """
-        Context manager for thread-safe MySQL connection handling.
-        Creates a new hook for each usage.
-        """
-        hook = cls.create_thread_hook()
-        try:
-            yield hook
-        finally:
-            # MySqlHook connections are managed internally and closed appropriately
-            pass
-
 # ---------- Base Database Handler with Thread-local MySQL Hooks ----------
 class ERPDatabaseBase:
     
