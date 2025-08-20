@@ -1,15 +1,25 @@
-FROM apache/airflow:2.7.3
+FROM apache/airflow:2.9.1-python3.12
 
 USER root
 
-# Install ODBC dependencies, Microsoft SQL Server driver, and network tools
-RUN apt-get update && \
-    apt-get install -y gnupg2 curl iputils-ping netcat && \
-    curl https://packages.microsoft.com/keys/microsoft.asc | apt-key add - && \
-    curl https://packages.microsoft.com/config/debian/11/prod.list > /etc/apt/sources.list.d/mssql-release.list && \
+# Install required system dependencies
+RUN apt-get update && apt-get install -y \
+    curl \
+    gnupg2 \
+    apt-transport-https \
+    iputils-ping \
+    netcat-openbsd \
+    unixodbc \
+    unixodbc-dev \
+    software-properties-common \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Microsoft ODBC Driver for SQL Server (msodbcsql17) manually
+RUN curl -sSL https://packages.microsoft.com/keys/microsoft.asc | apt-key add - && \
+    curl -sSL https://packages.microsoft.com/config/debian/11/prod.list -o /etc/apt/sources.list.d/mssql-release.list && \
     apt-get update && \
-    ACCEPT_EULA=Y apt-get install -y msodbcsql17 unixodbc-dev && \
-    apt-get clean && \
+    ACCEPT_EULA=Y apt-get install -y msodbcsql17 && \
+    apt-mark hold msodbcsql17 && \
     rm -rf /var/lib/apt/lists/*
 
 USER airflow
