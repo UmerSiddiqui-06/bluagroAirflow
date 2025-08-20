@@ -229,7 +229,7 @@ class _Contact:
         "ContactFields_Phone", "ContactFields_CellPhone", "IsMainDelivery",
         "AddressFields_Address1", "AddressFields_Address2", "AddressFields_Address3",
         "AddressFields_Address4", "AddressFields_ZipCode", "AddressFields_City",
-        "AddressFields_State", "AddressFields_CountryIsoCode","xx_customer_magento"
+        "AddressFields_State", "AddressFields_CountryIsoCode"
     ]
     CSV_FILE = os.getenv('SMB_CONTACT_CSV', 'contact.csv')
     _file_initialized = False
