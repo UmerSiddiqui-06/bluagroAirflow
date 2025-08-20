@@ -6,26 +6,26 @@ import logging
 from typing import Optional, List, Dict, Any, Union, Iterator
 from utils.logger import logger
 
-# Import Airflow MySQL Hook
-from airflow.providers.mysql.hooks.mysql import MySqlHook
+# Import Airflow MSSQL Hook instead of MySQL
+from airflow.providers.microsoft.mssql.hooks.mssql import MsSqlHook
 
-# ---------- MySQL Connection Management ----------
-class MySQLConnectionManager:
+# ---------- MSSQL Connection Management ----------
+class MSSQLConnectionManager:
     _lock = Lock()
     _connection_params = None
 
     @classmethod
     def _get_connection_params(cls) -> Dict[str, Any]:
-        """Get MySQL connection parameters from environment variables."""
+        """Get MSSQL connection parameters from environment variables."""
         with cls._lock:
             if cls._connection_params is None:
                 cls._connection_params = {
                     'host': os.getenv("DB_SERVER"),
-                    'port': int(os.getenv("DB_PORT", "3306")),
+                    'port': int(os.getenv("DB_PORT", "1433")),  # Default to 1433 for MSSQL
                     'database': os.getenv("DB_NAME"),
                     'user': os.getenv("DB_USER"),
                     'password': os.getenv("DB_PASSWORD"),
-                    'conn_id': os.getenv("DB_CONN_ID", "mysql_default")
+                    'conn_id': os.getenv("DB_CONN_ID", "mssql_default")  # Changed to mssql_default
                 }
                 
                 # Validate required parameters
@@ -40,14 +40,14 @@ class MySQLConnectionManager:
             return cls._connection_params
 
     @classmethod
-    def create_thread_hook(cls) -> MySqlHook:
+    def create_thread_hook(cls) -> MsSqlHook:
         """
-        Create a new MySqlHook instance for the current thread.
+        Create a new MsSqlHook instance for the current thread.
         Each thread gets its own independent connection.
         """
         params = cls._get_connection_params()
-        return MySqlHook(
-            mysql_conn_id=params['conn_id'],
+        return MsSqlHook(
+            mssql_conn_id=params['conn_id'],
             host=params['host'],
             port=params['port'],
             database=params['database'],
@@ -55,7 +55,7 @@ class MySQLConnectionManager:
             password=params['password']
         )
 
-# ---------- Base Database Handler with Thread-local MySQL Hooks ----------
+# ---------- Base Database Handler with Thread-local MSSQL Hooks ----------
 class ERPDatabaseBase:
     
     @classmethod
@@ -66,10 +66,10 @@ class ERPDatabaseBase:
         timeout: int = 30
     ) -> Union[List[Dict[str, Any]], int]:
         """
-        Execute a SQL query and return results using thread-local MySQL hook.
+        Execute a SQL query and return results using thread-local MSSQL hook.
         """
         # Create a new hook for this execution (thread-safe)
-        hook = MySQLConnectionManager.create_thread_hook()
+        hook = MSSQLConnectionManager.create_thread_hook()
         
         try:
             if params:
@@ -285,7 +285,7 @@ class ERPDatabaseClient:
     def test_connection() -> bool:
         """Test database connection"""
         try:
-            hook = MySQLConnectionManager.create_thread_hook()
+            hook = MSSQLConnectionManager.create_thread_hook()
             result = hook.get_records("SELECT 1")
             return bool(result and result[0][0] == 1)
         except Exception as e:
