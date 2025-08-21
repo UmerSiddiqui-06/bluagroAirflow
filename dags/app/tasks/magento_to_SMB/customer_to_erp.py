@@ -3,10 +3,10 @@ from app.core.erp_database_client import ERPDatabaseClient
 from app.core.smb_client import SMBClient
 from app.utils.dag_run_time import get_last_dag_run_successful_date
 from app.utils.logger import logger
-from app.core.core_utils.field_extractors import extract_default_shipping_address, extract_amcompany_custom_attribute_value, extract_custom_attribute_value
+from app.core.core_utils.field_extractors import extract_default_shipping_address, extract_amcompany_custom_attribute_value, extract_custom_attribute_value, extract_default_billing_address
 def generate_contact_entry(record):
     company_id_of_customer = extract_amcompany_custom_attribute_value(record["extension_attributes"], "company_id")
-    super_user_of_company=None
+    super_user_of_company = None
     if company_id_of_customer:
         try:
             super_user_of_company = MagentoAPIClient.Company.get_by_id(company_id_of_customer)["super_user_id"]
@@ -14,7 +14,13 @@ def generate_contact_entry(record):
             logger.error(f"Error fetching company by ID {company_id_of_customer}: {e}")
     id_contact_ebp = extract_custom_attribute_value(record["custom_attributes"], "id_contact_ebp")
     shipping = extract_default_shipping_address(record["addresses"])
-    return {
+    billing = extract_default_billing_address(record["addresses"])
+    sync_shipping = True
+    if billing.get("id") == shipping.get("id"):
+        sync_shipping = False
+
+    # Base contact entry without address fields
+    contact_entry = {
         "Id": id_contact_ebp if id_contact_ebp else None,
         "ContactFields_Civility": record.get("prefix", None),
         "ContactFields_Name": record.get("lastname", None),
@@ -23,18 +29,35 @@ def generate_contact_entry(record):
         "ContactFields_Email": record.get("email", None),
         "ContactFields_Phone": shipping.get("telephone", None) if shipping else None,
         "ContactFields_CellPhone": shipping.get("telephone", None) if shipping else None,
-
-        # Address fields
-        "AddressFields_Address1": (shipping.get("street", []) + [None]*4)[0] if shipping else None,
-        "AddressFields_Address2": (shipping.get("street", []) + [None]*4)[1] if shipping else None,
-        "AddressFields_Address3": (shipping.get("street", []) + [None]*4)[2] if shipping else None,
-        "AddressFields_Address4": (shipping.get("street", []) + [None]*4)[3] if shipping else None,
-        "AddressFields_ZipCode": shipping.get("postcode", None) if shipping else None,
-        "AddressFields_City": shipping.get("city", None) if shipping else None,
-        "AddressFields_State": shipping.get("region", {}).get("region") if shipping else None,
-        "AddressFields_CountryIsoCode": shipping.get("country_id", None) if shipping else None,
         "IsMainDelivery": record['id'] == super_user_of_company,
     }
+
+    # Always add address fields, but set to None if condition fails or no shipping address
+    if sync_shipping and shipping:
+        contact_entry.update({
+            "AddressFields_Address1": (shipping.get("street", []) + [None]*4)[0],
+            "AddressFields_Address2": (shipping.get("street", []) + [None]*4)[1],
+            "AddressFields_Address3": (shipping.get("street", []) + [None]*4)[2],
+            "AddressFields_Address4": (shipping.get("street", []) + [None]*4)[3],
+            "AddressFields_ZipCode": shipping.get("postcode", None),
+            "AddressFields_City": shipping.get("city", None),
+            "AddressFields_State": shipping.get("region", {}).get("region"),
+            "AddressFields_CountryIsoCode": shipping.get("country_id", None),
+        })
+    else:
+        # Add all address fields with None values
+        contact_entry.update({
+            "AddressFields_Address1": None,
+            "AddressFields_Address2": None,
+            "AddressFields_Address3": None,
+            "AddressFields_Address4": None,
+            "AddressFields_ZipCode": None,
+            "AddressFields_City": None,
+            "AddressFields_State": None,
+            "AddressFields_CountryIsoCode": None,
+        })
+
+    return contact_entry
 
 def sync_customer_to_erp(**kwargs):
     success_count = 0
