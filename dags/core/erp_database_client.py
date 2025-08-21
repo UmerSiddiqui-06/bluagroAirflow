@@ -6,20 +6,20 @@ import logging
 from typing import Optional, List, Dict, Any, Union, Iterator
 from utils.logger import logger
 
-# Import Airflow MySQL Hook
-from airflow.providers.mysql.hooks.mysql import MySqlHook
+# Import Airflow MSSQL Hook instead of MySQL Hook
+from airflow.providers.microsoft.mssql.hooks.mssql import MsSqlHook
 
-# ---------- MySQL Connection Management ----------
-class MySQLConnectionManager:
+# ---------- MSSQL Connection Management ----------
+class MSSQLConnectionManager:
     _lock = Lock()
     _conn_id = None
 
     @classmethod
     def _get_connection_id(cls) -> str:
-        """Get MySQL connection ID from environment variable."""
+        """Get MSSQL connection ID from environment variable."""
         with cls._lock:
             if cls._conn_id is None:
-                cls._conn_id = os.getenv("DB_CONN_ID", "mysql_default")
+                cls._conn_id = os.getenv("DB_CONN_ID", "mssql_default")
                 
                 if not cls._conn_id:
                     raise ValueError("Missing required DB_CONN_ID environment variable")
@@ -27,15 +27,15 @@ class MySQLConnectionManager:
             return cls._conn_id
 
     @classmethod
-    def create_thread_hook(cls) -> MySqlHook:
+    def create_thread_hook(cls) -> MsSqlHook:
         """
-        Create a new MySqlHook instance for the current thread.
+        Create a new MsSqlHook instance for the current thread.
         Each thread gets its own independent connection using the Airflow connection ID.
         """
         conn_id = cls._get_connection_id()
-        return MySqlHook(mysql_conn_id=conn_id)
+        return MsSqlHook(mssql_conn_id=conn_id)
 
-# ---------- Base Database Handler with Thread-local MySQL Hooks ----------
+# ---------- Base Database Handler with Thread-local MSSQL Hooks ----------
 class ERPDatabaseBase:
     
     @classmethod
@@ -46,51 +46,39 @@ class ERPDatabaseBase:
         timeout: int = 30
     ) -> Union[List[Dict[str, Any]], int]:
         """
-        Execute a SQL query and return results using thread-local MySQL hook.
+        Execute a SQL query and return results using thread-local MSSQL hook.
         """
         # Create a new hook for this execution (thread-safe)
-        hook = MySQLConnectionManager.create_thread_hook()
+        hook = MSSQLConnectionManager.create_thread_hook()
         
         try:
-            if params:
-                result = hook.get_records(query, parameters=params)
-            else:
-                result = hook.get_records(query)
-
-            # For SELECT queries, convert to list of dicts
-            if result and isinstance(result, list):
-                conn = hook.get_conn()
-                cursor = conn.cursor()
-                try:
-                    if params:
-                        cursor.execute(query, params)
-                    else:
-                        cursor.execute(query)
-                    
-                    if cursor.description:  # SELECT query
-                        columns = [col[0] for col in cursor.description]
-                        return [dict(zip(columns, row)) for row in result]
-                finally:
-                    cursor.close()
-            else:
-                # For non-SELECT queries, return rowcount
-                conn = hook.get_conn()
-                cursor = conn.cursor()
-                try:
-                    if params:
-                        cursor.execute(query, params)
-                    else:
-                        cursor.execute(query)
-                    
+            # For MSSQL, we need to handle the connection differently
+            conn = hook.get_conn()
+            cursor = conn.cursor()
+            
+            try:
+                if params:
+                    cursor.execute(query, params)
+                else:
+                    cursor.execute(query)
+                
+                # Check if this is a SELECT query (has result set)
+                if cursor.description:
+                    # For SELECT queries, convert to list of dicts
+                    columns = [col[0] for col in cursor.description]
+                    result = cursor.fetchall()
+                    return [dict(zip(columns, row)) for row in result]
+                else:
+                    # For non-SELECT queries, return rowcount
                     conn.commit()
                     return cursor.rowcount
-                finally:
-                    cursor.close()
+                    
+            finally:
+                cursor.close()
                     
         except Exception as e:
             # Rollback if there's an active transaction
             try:
-                conn = hook.get_conn()
                 conn.rollback()
             except:
                 pass
@@ -337,7 +325,7 @@ class ERPDatabaseClient:
     def test_connection() -> bool:
         """Test database connection"""
         try:
-            hook = MySQLConnectionManager.create_thread_hook()
+            hook = MSSQLConnectionManager.create_thread_hook()
             result = hook.get_records("SELECT 1")
             return bool(result and result[0][0] == 1)
         except Exception as e:
