@@ -144,7 +144,7 @@ def send_address_payload(payload):
     
 def process_contact(record):
     try:
-        if record["IsWebContact"] == 0 and record["IsMainDelivery"] == 0:
+        if record["xx_customer_magento"] == 0 and record["IsMainDelivery"] == 0:
             logger.info(f"Skipping contact {record['Id']} as syncing is disabled")
             return True  # skip without failure
 
@@ -190,7 +190,7 @@ def cleanup_customer(customer):
             logger.error(f"❌ Failed to fetch ERP contact {id_contact_ebp}: {str(e)}", exc_info=True)
             return False
 
-        if not erp_contact or not erp_contact["IsWebContact"]:
+        if not erp_contact or not erp_contact["xx_customer_magento"]:
             try:
                 MagentoAPIClient.Customer.delete(customer["id"])
                 logger.info(f"✅ Deleted Magento customer ID {customer['id']}")
