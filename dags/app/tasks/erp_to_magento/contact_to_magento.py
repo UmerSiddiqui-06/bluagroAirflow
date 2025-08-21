@@ -7,6 +7,7 @@ from app.core.core_utils.field_extractors import extract_custom_attribute_value
 from app.core.core_utils.infer_gender import infer_gender
 from app.utils.list_utils import remove_none
 from app.utils.obfuscate_email import obfuscate_email
+import os
 
 def generate_customer_payload(record):
     custom_attributes = []
