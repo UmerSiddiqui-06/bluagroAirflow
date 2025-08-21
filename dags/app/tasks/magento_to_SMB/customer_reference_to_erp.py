@@ -1,9 +1,9 @@
-from core.magento_api_client import MagentoAPIClient
-from core.smb_client import SMBClient
-from utils.dag_run_time import get_last_dag_run_successful_date, store_successful_run_time
-from utils.logger import logger
+from app.core.magento_api_client import MagentoAPIClient
+from app.core.smb_client import SMBClient
+from app.utils.dag_run_time import get_last_dag_run_successful_date, store_successful_run_time
+from app.utils.logger import logger
 from datetime import datetime
-from core.core_utils.field_extractors import extract_custom_attribute_value
+from app.core.core_utils.field_extractors import extract_custom_attribute_value
 
 def generate_third_reference_entry(record):
     customer = MagentoAPIClient.Customer.get_by_id(record["id_client"])

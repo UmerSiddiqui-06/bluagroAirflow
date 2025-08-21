@@ -1,8 +1,8 @@
-from core.magento_api_client import MagentoAPIClient
-from core.smb_client import SMBClient
-from utils.dag_run_time import get_last_dag_run_successful_date
+from app.core.magento_api_client import MagentoAPIClient
+from app.core.smb_client import SMBClient
+from app.utils.dag_run_time import get_last_dag_run_successful_date
 
-from utils.logger import logger
+from app.utils.logger import logger
 
 
 def generate_customer_subfamily_entry(record):

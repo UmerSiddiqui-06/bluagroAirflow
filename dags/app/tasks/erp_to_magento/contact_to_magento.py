@@ -1,12 +1,12 @@
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from core.magento_api_client import MagentoAPIClient
-from core.erp_database_client import ERPDatabaseClient
-from utils.dag_run_time import get_last_dag_run_successful_date
-from utils.logger import logger
-from core.core_utils.field_extractors import extract_custom_attribute_value
-from core.core_utils.infer_gender import infer_gender
-from utils.list_utils import remove_none
-from utils.obfuscate_email import obfuscate_email
+from app.core.magento_api_client import MagentoAPIClient
+from app.core.erp_database_client import ERPDatabaseClient
+from app.utils.dag_run_time import get_last_dag_run_successful_date
+from app.utils.logger import logger
+from app.core.core_utils.field_extractors import extract_custom_attribute_value
+from app.core.core_utils.infer_gender import infer_gender
+from app.utils.list_utils import remove_none
+from app.utils.obfuscate_email import obfuscate_email
 
 def generate_customer_payload(record):
     custom_attributes = []

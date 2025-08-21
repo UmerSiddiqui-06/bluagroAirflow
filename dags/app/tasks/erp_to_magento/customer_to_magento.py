@@ -1,8 +1,8 @@
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from core.magento_api_client import MagentoAPIClient
-from core.erp_database_client import ERPDatabaseClient
-from utils.dag_run_time import get_last_dag_run_successful_date
-from utils.logger import logger
+from app.core.magento_api_client import MagentoAPIClient
+from app.core.erp_database_client import ERPDatabaseClient
+from app.utils.dag_run_time import get_last_dag_run_successful_date
+from app.utils.logger import logger
 import json
 import uuid
 
