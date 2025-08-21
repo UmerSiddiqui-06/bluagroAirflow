@@ -138,18 +138,14 @@ class Customer(ERPDatabaseBase):
 # ---------- CustomerSubFamily ----------
 class CustomerSubFamily(ERPDatabaseBase):
     @classmethod
-    def get_all(cls, since_datetime: Optional[str] = None) -> List[Dict[str, Any]]:
+    def get_all(cls, since_datetime: Optional[str] = None, only_active: Optional[bool] = True) -> List[Dict[str, Any]]:
         query = "SELECT * FROM CustomerSubFamily"
         if since_datetime:
             query += " WHERE sysModifiedDate > %s"
-            try: 
-                return cls.execute_query(query, (since_datetime,)) or []
-            except Exception as e:
-                logger.error(f"Failed to fetch CustomerSubFamily: {str(e)}")
-                return []
-        
+        if only_active:
+            query += " AND xx_company_magento = 1"
         try:
-            return cls.execute_query(query) or []
+            return cls.execute_query(query, (since_datetime,) if since_datetime else None) or []
         except Exception as e:
             logger.error(f"Failed to fetch CustomerSubFamily: {str(e)}")
             return []
