@@ -15,9 +15,6 @@ def generate_contact_entry(record):
     id_contact_ebp = extract_custom_attribute_value(record["custom_attributes"], "id_contact_ebp")
     shipping = extract_default_shipping_address(record["addresses"])
     billing = extract_default_billing_address(record["addresses"])
-    sync_shipping = True
-    if billing.get("id") == shipping.get("id"):
-        sync_shipping = False
 
     # Base contact entry without address fields
     contact_entry = {
@@ -31,8 +28,11 @@ def generate_contact_entry(record):
         "ContactFields_CellPhone": shipping.get("telephone", None) if shipping else None,
         "IsMainDelivery": record['id'] == super_user_of_company,
     }
+    sync_shipping = True
+    if shipping and billing:
+        if billing.get("id") == shipping.get("id"):
+            sync_shipping = False
 
-    # Always add address fields, but set to None if condition fails or no shipping address
     if sync_shipping and shipping:
         contact_entry.update({
             "AddressFields_Address1": (shipping.get("street", []) + [None]*4)[0],
