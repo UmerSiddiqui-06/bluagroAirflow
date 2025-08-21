@@ -8,12 +8,12 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # --- Task Imports ---
-from tasks.erp_to_magento.customersubfamily_to_magento import sync_customersubfamily_to_magento
-from tasks.erp_to_magento.contact_to_magento import sync_contact_to_magento
-from tasks.erp_to_magento.customer_to_magento import sync_customer_to_magento
-from tasks.erp_to_magento.thirdreference_to_magento import sync_third_reference_to_magento
-from utils.dag_run_time import store_successful_run_time
-from utils.logger import send_buffered_alerts
+from app.tasks.erp_to_magento.customersubfamily_to_magento import sync_customersubfamily_to_magento
+from app.tasks.erp_to_magento.contact_to_magento import sync_contact_to_magento
+from app.tasks.erp_to_magento.customer_to_magento import sync_customer_to_magento
+from app.tasks.erp_to_magento.thirdreference_to_magento import sync_third_reference_to_magento
+from app.utils.dag_run_time import store_successful_run_time
+from app.utils.logger import send_buffered_alerts
 # --- Setup ---
 
 

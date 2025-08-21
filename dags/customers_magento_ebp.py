@@ -8,11 +8,11 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # --- Task Imports ---
-from tasks.magento_to_SMB.customer_group_to_erp import sync_customer_group_to_erp
-from tasks.magento_to_SMB.customer_to_erp import sync_customer_to_erp
-from tasks.magento_to_SMB.customer_reference_to_erp import sync_custom_reference_to_erp
-from utils.dag_run_time import store_successful_run_time
-from utils.logger import send_buffered_alerts
+from app.tasks.magento_to_SMB.customer_group_to_erp import sync_customer_group_to_erp
+from app.tasks.magento_to_SMB.customer_to_erp import sync_customer_to_erp
+from app.tasks.magento_to_SMB.customer_reference_to_erp import sync_custom_reference_to_erp
+from app.utils.dag_run_time import store_successful_run_time
+from app.utils.logger import send_buffered_alerts
 
 # --- Airflow DAG Configuration ---
 default_args = {
