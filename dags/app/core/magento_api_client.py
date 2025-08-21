@@ -272,6 +272,7 @@ class Customer(MagentoAPIBase):
 
     @classmethod
     def update(cls, customer_id, final_payload):
+        logger.debug(f"Updating customer with ID {customer_id} using payload: {final_payload}")
         """
         Sends the updated customer payload to Magento without doing any comparison logic.
         """
