@@ -1,15 +1,15 @@
 version: '3.8'
 
 services:
-  postgres:
+  postgres_prod:
     image: postgres:13
-    container_name: airflow_postgres
+    container_name: airflow_postgres_prod
     environment:
       POSTGRES_USER: airflow
       POSTGRES_PASSWORD: airflow
       POSTGRES_DB: airflow
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data_prod:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U airflow"]
       interval: 10s
@@ -17,13 +17,13 @@ services:
       retries: 5
     restart: unless-stopped
 
-  webserver:
+  webserver_prod:
     build:
       context: .
       dockerfile: Dockerfile.airflow
-    container_name: airflow_webserver
+    container_name: airflow_webserver_prod
     environment:
-      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres_prod/airflow
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__LOAD_EXAMPLES: "False"
       AIRFLOW__WEBSERVER__SECRET_KEY: your-secret-key-here
@@ -40,13 +40,13 @@ services:
     command: >
       bash -c "
       pip install --upgrade pip &&
-      pip install --no-deps -r /requirements.txt &&
+      pip install -r /requirements.txt &&
       airflow db upgrade &&
       airflow users create --username admin --firstname Admin --lastname User --role Admin --email admin@example.com --password admin || true &&
       airflow webserver
       "
     depends_on:
-      postgres:
+      postgres_prod:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
@@ -55,13 +55,13 @@ services:
       retries: 5
     restart: unless-stopped
 
-  scheduler:
+  scheduler_prod:
     build:
       context: .
       dockerfile: Dockerfile.airflow
-    container_name: airflow_scheduler
+    container_name: airflow_scheduler_prod
     environment:
-      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres_prod/airflow
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__SCHEDULER__DAG_DIR_LIST_INTERVAL: 30
       AIRFLOW__DATABASE__SQL_ALCHEMY_POOL_SIZE: 5
@@ -73,13 +73,13 @@ services:
     command: >
       bash -c "
       pip install --upgrade pip &&
-      pip install --no-deps -r /requirements.txt &&
+      pip install -r /requirements.txt &&
       airflow scheduler
       "
     depends_on:
-      webserver:
+      webserver_prod:
         condition: service_healthy
     restart: unless-stopped
 
 volumes:
-  postgres_data:
+  postgres_data_prod:
