@@ -635,6 +635,11 @@ class Address(MagentoAPIBase):
 
         if not needs_update:
             return customer_data
+        
+        if "extension_attributes" in customer_data:
+            if "amcompany_attributes" in customer_data["extension_attributes"]:
+                customer_data["extension_attributes"].pop("amcompany_attributes")
+
 
         return cls.update(customer_data)
 
