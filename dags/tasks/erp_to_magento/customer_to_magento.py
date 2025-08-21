@@ -4,6 +4,14 @@ from core.erp_database_client import ERPDatabaseClient
 from utils.dag_run_time import get_last_dag_run_successful_date
 from utils.logger import logger
 import json
+import uuid
+
+# --- Custom JSON Encoder for UUIDs ---
+class UUIDEncoder(json.JSONEncoder):
+    def default(self, obj):
+        if isinstance(obj, uuid.UUID):
+            return str(obj)
+        return super().default(obj)
 
 # --- Payload Generators ---
 def generate_company_payload(record):
@@ -32,7 +40,6 @@ def generate_company_payload(record):
             logger.warning(f"No Magento customer found for contact id {contact['Id']}")
             # skip missing customers
 
-
     # Remove super_user_id from customer_ids if present
     if super_user_id in customer_ids:
         customer_ids.remove(super_user_id)
@@ -40,11 +47,11 @@ def generate_company_payload(record):
     # Build custom attributes dict, skipping keys with None values
     custom_attrs = {
         "_1747233074347_347": record.get("Siren"),
-        "_1754292691875_875": str(record.get("Id")) if record.get("Id") else None,
+        "_1754292691875_875": record.get("Id"),
     }
     custom_attrs = {k: v for k, v in custom_attrs.items() if v is not None}
 
-        return {
+    return {
         "company_name": record["Name"],
         "legal_name": record["Name"],
         "company_email": record["MainInvoicingContact_Email"],
@@ -64,7 +71,9 @@ def generate_company_payload(record):
         "region": record["MainInvoicingAddress_State"],
         "country_id": record["MainInvoicingAddress_CountryIsoCode"],
         "extension_attributes": {
-            "amcompany_custom_attributes": json.dumps(custom_attrs) if custom_attrs else None,
+            "amcompany_custom_attributes": (
+                json.dumps(custom_attrs, cls=UUIDEncoder) if custom_attrs else None
+            ),
         },
         "super_user_id": super_user_id,
         "customer_ids": customer_ids,
@@ -90,7 +99,6 @@ def process_customer(record):
     except Exception as e:
         logger.error(f"❌ Failed to process customer {record['Id']}: {str(e)}", exc_info=True)
         return "failed"
-
 
 # --- Main Task Function for DAG ---
 def sync_customer_to_magento(**kwargs):
