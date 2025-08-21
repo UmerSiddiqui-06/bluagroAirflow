@@ -6,6 +6,7 @@ from utils.logger import logger
 from core.core_utils.field_extractors import extract_custom_attribute_value
 from core.core_utils.infer_gender import infer_gender
 from utils.list_utils import remove_none
+from utils.obfuscate_email import obfuscate_email
 
 def generate_customer_payload(record):
     custom_attributes = []
@@ -34,8 +35,12 @@ def generate_customer_payload(record):
 
     custom_attributes.append({"attribute_code": "id_contact_ebp","value": str(record["Id"])})
 
+    email = record["ContactFields_Email"]
+    if os.environ.get("OBFUSCATE_EMAIL", "False"):
+        email = obfuscate_email(record["ContactFields_Email"]) if email else None
+    
     return {
-        "email": record["ContactFields_Email"],
+        "email": email,
         "firstname": record["ContactFields_FirstName"],
         "lastname": record["ContactFields_Name"],
         "prefix": record.get("ContactFields_Civility"),
@@ -56,6 +61,8 @@ def generate_shipping_address_payload(record):
         erp_customer = {}
     custom_attributes = []
     email_contact = record.get("ContactFields_Email")
+    if os.environ.get("OBFUSCATE_EMAIL", "False"):
+        email_contact = obfuscate_email(email_contact) if email_contact else None
     if email_contact is not None:
         custom_attributes.append({
             "attribute_code": "email_contact",
@@ -100,6 +107,8 @@ def generate_billing_address_payload(record):
 
     custom_attributes = []
     email_contact = erp_customer.get("MainInvoicingContact_Email")
+    if os.environ.get("OBFUSCATE_EMAIL", "False"):
+        email_contact = obfuscate_email(email_contact) if email_contact else None
     if email_contact is not None:
         custom_attributes.append({
             "attribute_code": "email_contact",
