@@ -148,14 +148,15 @@ def process_contact(record):
             logger.info(f"Skipping contact {record['Id']} as syncing is disabled")
             return True  # skip without failure
 
-        send_customer_payload(generate_customer_payload(record))
-
         erp_customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])
+        
         if not erp_customer:
-            logger.warning(f"Customer with ID {record['AssociatedCustomerId']} not found while processing contact {record['Id']}")
-            send_address_payload(generate_shipping_address_payload(record))
+            logger.info(f"Skipping contact {record['Id']} as associated customer {record['AssociatedCustomerId']} not found")
             return True  # skip without failure
         else:
+            if not erp_customer.get("xx_customer_magento", True) or not erp_customer.get("ActiveState", True):
+                logger.info(f"Skipping contact {record['Id']} as its customer account is disabled")
+                return True
             UseInvoicingAddressAsDeliveryAddress = erp_customer.get("UseInvoicingAddressAsDeliveryAddress", False)
             if UseInvoicingAddressAsDeliveryAddress:
                 billing_address_payload = generate_billing_address_payload(record)
@@ -163,13 +164,14 @@ def process_contact(record):
                 send_address_payload(billing_address_payload)
                 logger.info(f"✅ Billing address for contact {record['Id']} processed successfully and set as default shipping address")
                 return True
-
+        
+        send_customer_payload(generate_customer_payload(record))
+        logger.info(f"✅ Customer for contact {record['Id']} processed successfully")
         send_address_payload(generate_billing_address_payload(record))
         logger.info(f"✅ Billing address for contact {record['Id']} processed successfully")
         send_address_payload(generate_shipping_address_payload(record))
         logger.info(f"✅ Shipping address for contact {record['Id']} processed successfully")
 
-        logger.info(f"✅ Contact {record['Id']} processed successfully")
         return True
     except Exception as e:
         logger.error(f"❌ Failed to process contact {record['Id']}: {str(e)}", exc_info=True)
