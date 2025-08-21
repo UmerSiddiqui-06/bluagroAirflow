@@ -2,12 +2,12 @@ import pandas as pd
 import os
 from io import BytesIO, StringIO
 import smbclient
-from core.erp_database_client import ERPDatabaseClient
+from app.core.erp_database_client import ERPDatabaseClient
 from dotenv import load_dotenv
 from datetime import datetime
 from threading import Lock
 from typing import Optional, Dict, List, Any
-from utils.logger import logger
+from app.utils.logger import logger
 
 load_dotenv()
 

@@ -2,7 +2,7 @@ import os
 import json
 import requests
 from dotenv import load_dotenv
-from utils.list_utils import remove_none
+from app.utils.list_utils import remove_none
 # Load environment variables
 load_dotenv()
 

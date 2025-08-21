@@ -4,7 +4,7 @@ from threading import Lock
 import contextlib
 import logging
 from typing import Optional, List, Dict, Any, Union, Iterator
-from utils.logger import logger
+from app.utils.logger import logger
 
 # Import Airflow MSSQL Hook instead of MySQL Hook
 from airflow.providers.microsoft.mssql.hooks.mssql import MsSqlHook
