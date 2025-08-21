@@ -103,7 +103,7 @@ class _Contact:
     KEYS = [
         "Id", "ContactFields_Civility", "ContactFields_Name",
         "ContactFields_FirstName", "ContactFields_Fax", "ContactFields_Email",
-        "ContactFields_Phone", "ContactFields_CellPhone", "IsMainDelivery",
+        "ContactFields_CellPhone", "IsMainDelivery",
         "AddressFields_Address1", "AddressFields_Address2", "AddressFields_Address3",
         "AddressFields_Address4", "AddressFields_ZipCode", "AddressFields_City",
         "AddressFields_State", "AddressFields_CountryIsoCode"
