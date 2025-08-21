@@ -51,30 +51,46 @@ class _CustomerSubFamily:
         except Exception as e:
             raise ConnectionError(f"Failed to read CSV: {e}")
 
-        matched_rows = csv_df[csv_df["Id"] == entry["Id"]]
+        # Convert entry Id to string for comparison (CSV stores everything as strings)
+        entry_id_str = str(entry["Id"])
+        matched_rows = csv_df[csv_df["Id"] == entry_id_str]
         existing_record = matched_rows.iloc[0].to_dict().copy() if not matched_rows.empty else None
 
         if not existing_record:
             existing_record = ERPDatabaseClient.CustomerSubFamily.get_by_id(entry["Id"])
             if existing_record:
                 existing_record = existing_record.copy()
+                # Convert all values to string for consistent comparison
+                existing_record = {k: str(v) if v is not None else None for k, v in existing_record.items()}
 
         if not existing_record:
-            synced_record = {key: entry.get(key) for key in cls.KEYS}
+            # Convert all entry values to string for CSV storage
+            synced_record = {key: str(entry.get(key)) if entry.get(key) is not None else None for key in cls.KEYS}
         else:
-            is_modified = any(
-                existing_record.get(field) != entry[field]
-                for field in entry if field in cls.KEYS and entry[field] is not None
-            )
+            is_modified = False
+            # Convert entry values to string for consistent comparison
+            entry_str = {k: str(v) if v is not None else None for k, v in entry.items()}
+            
+            for field in cls.KEYS:
+                if field in entry_str and entry_str[field] is not None:
+                    csv_value = existing_record.get(field)
+                    entry_value = entry_str[field]
+                    
+                    # Handle None values and string comparison
+                    if csv_value != entry_value:
+                        is_modified = True
+                        logger.debug(f"Field '{field}' differs for customer subfamily with id {entry_id_str}: {csv_value} vs {entry_value}")
+            
             if not is_modified:
                 return
 
             synced_record = {
-                key: entry.get(key) if entry.get(key) is not None else existing_record.get(key)
+                key: entry_str.get(key) if entry_str.get(key) is not None else existing_record.get(key)
                 for key in cls.KEYS
             }
 
-        csv_df = csv_df[csv_df["Id"] != synced_record["Id"]]
+        # Use string version of ID for CSV comparison
+        csv_df = csv_df[csv_df["Id"] != str(synced_record["Id"])]
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
 
         try:
@@ -112,33 +128,47 @@ class _Contact:
         except Exception as e:
             raise ConnectionError(f"Failed to read CSV: {e}")
 
-        matched_rows = csv_df[csv_df["Id"] == entry["Id"]]
+        # Convert entry Id to string for comparison (CSV stores everything as strings)
+        entry_id_str = str(entry["Id"])
+        matched_rows = csv_df[csv_df["Id"] == entry_id_str]
         existing_record = matched_rows.iloc[0].to_dict().copy() if not matched_rows.empty else None
 
         if not existing_record:
             existing_record = ERPDatabaseClient.Contact.get_by_id(entry["Id"])
             if existing_record:
                 existing_record = existing_record.copy()
+                # Convert all values to string for consistent comparison
+                existing_record = {k: str(v) if v is not None else None for k, v in existing_record.items()}
 
         if not existing_record:
             logger.debug(f"Creating new contact entry for {entry['Id']}")
-            synced_record = {key: entry.get(key) for key in cls.KEYS}
+            # Convert all entry values to string for CSV storage
+            synced_record = {key: str(entry.get(key)) if entry.get(key) is not None else None for key in cls.KEYS}
         else:
             is_modified = False
-            for field in entry:
-                if field in cls.KEYS and entry[field] is not None:
-                    if existing_record.get(field) != entry[field]:
+            # Convert entry values to string for consistent comparison
+            entry_str = {k: str(v) if v is not None else None for k, v in entry.items()}
+            
+            for field in cls.KEYS:
+                if field in entry_str and entry_str[field] is not None:
+                    csv_value = existing_record.get(field)
+                    entry_value = entry_str[field]
+                    
+                    # Handle None values and string comparison
+                    if csv_value != entry_value:
                         is_modified = True
-                        logger.debug(f"Field '{field}' differs for contact with id {entry['Id']}: {existing_record.get(field)} vs {entry[field]}")
+                        logger.debug(f"Field '{field}' differs for contact with id {entry_id_str}: {csv_value} vs {entry_value}")
+            
             if not is_modified:
                 return
 
             synced_record = {
-                key: entry.get(key) if entry.get(key) is not None else existing_record.get(key)
+                key: entry_str.get(key) if entry_str.get(key) is not None else existing_record.get(key)
                 for key in cls.KEYS
             }
 
-        csv_df = csv_df[csv_df["Id"] != synced_record["Id"]]
+        # Use string version of ID for CSV comparison
+        csv_df = csv_df[csv_df["Id"] != str(synced_record["Id"])]
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
 
         try:
@@ -169,9 +199,13 @@ class _ThirdReference:
         except Exception as e:
             raise ConnectionError(f"Failed to read CSV: {e}")
 
+        # Convert entry IDs to string for comparison (CSV stores everything as strings)
+        third_id_str = str(entry["ThirdId"])
+        item_id_str = str(entry["ItemId"])
+        
         matched_rows = csv_df[
-            (csv_df["ItemId"] == entry["ItemId"]) &
-            (csv_df["ThirdId"] == entry["ThirdId"])
+            (csv_df["ItemId"] == item_id_str) &
+            (csv_df["ThirdId"] == third_id_str)
         ]
         existing_record = matched_rows.iloc[0].to_dict().copy() if not matched_rows.empty else None
 
@@ -181,28 +215,40 @@ class _ThirdReference:
             )
             if existing_record:
                 existing_record = existing_record.copy()
+                # Convert all values to string for consistent comparison
+                existing_record = {k: str(v) if v is not None else None for k, v in existing_record.items()}
 
         if not existing_record:
             logger.debug(f"Creating new ThirdReference entry for ItemId {entry['ItemId']} and ThirdId {entry['ThirdId']}")
-            synced_record = {key: entry.get(key) for key in cls.KEYS}
+            # Convert all entry values to string for CSV storage
+            synced_record = {key: str(entry.get(key)) if entry.get(key) is not None else None for key in cls.KEYS}
         else:
             is_modified = False
-            for field in entry:
-                if field in cls.KEYS and entry[field] is not None:
-                    if existing_record.get(field) != entry[field]:
-                        logger.debug(f"Field '{field}' differs for ThirdReference with ItemId {entry['ItemId']} and ThirdId {entry['ThirdId']}: {existing_record.get(field)} vs {entry[field]}")
+            # Convert entry values to string for consistent comparison
+            entry_str = {k: str(v) if v is not None else None for k, v in entry.items()}
+            
+            for field in cls.KEYS:
+                if field in entry_str and entry_str[field] is not None:
+                    csv_value = existing_record.get(field)
+                    entry_value = entry_str[field]
+                    
+                    # Handle None values and string comparison
+                    if csv_value != entry_value:
+                        logger.debug(f"Field '{field}' differs for ThirdReference with ItemId {item_id_str} and ThirdId {third_id_str}: {csv_value} vs {entry_value}")
                         is_modified = True
+            
             if not is_modified:
                 return
 
             synced_record = {
-                key: entry.get(key) if entry.get(key) is not None else existing_record.get(key)
+                key: entry_str.get(key) if entry_str.get(key) is not None else existing_record.get(key)
                 for key in cls.KEYS
             }
 
+        # Use string versions of IDs for CSV comparison
         csv_df = csv_df[
-            ~((csv_df["ItemId"] == synced_record["ItemId"]) &
-              (csv_df["ThirdId"] == synced_record["ThirdId"]))
+            ~((csv_df["ItemId"] == str(synced_record["ItemId"])) &
+              (csv_df["ThirdId"] == str(synced_record["ThirdId"])))
         ]
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
 
