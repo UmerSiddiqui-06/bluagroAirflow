@@ -157,7 +157,9 @@ def process_contact(record):
             if not erp_customer.get("xx_customer_magento", True) or not erp_customer.get("ActiveState", True):
                 logger.info(f"Skipping contact {record['Id']} as its customer account is disabled")
                 return True
-            send_customer_payload(generate_customer_payload(record))
+            payload = generate_customer_payload(record)
+            logger.debug(f"Syncing customer payload: {payload}")
+            send_customer_payload(payload)
             logger.info(f"✅ Customer for contact {record['Id']} processed successfully")
             UseInvoicingAddressAsDeliveryAddress = erp_customer.get("UseInvoicingAddressAsDeliveryAddress", False)
             if UseInvoicingAddressAsDeliveryAddress:

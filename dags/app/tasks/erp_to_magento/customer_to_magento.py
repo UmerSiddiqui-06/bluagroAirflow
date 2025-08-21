@@ -98,7 +98,6 @@ def process_customer(record):
             return "skipped"
 
         payload = generate_company_payload(record)
-        logger.debug(f"Syncing company for customer payload: {payload}")
         send_company_payload(payload)
         logger.info(f"✅ Company for customer {record['Id']} processed successfully")
         return "success"
