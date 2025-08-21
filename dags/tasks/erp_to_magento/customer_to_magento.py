@@ -40,11 +40,11 @@ def generate_company_payload(record):
     # Build custom attributes dict, skipping keys with None values
     custom_attrs = {
         "_1747233074347_347": record.get("Siren"),
-        "_1754292691875_875": record.get("Id"),
+        "_1754292691875_875": str(record.get("Id")) if record.get("Id") else None,
     }
     custom_attrs = {k: v for k, v in custom_attrs.items() if v is not None}
 
-    return {
+        return {
         "company_name": record["Name"],
         "legal_name": record["Name"],
         "company_email": record["MainInvoicingContact_Email"],
