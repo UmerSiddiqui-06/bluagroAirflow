@@ -361,10 +361,12 @@ class Customer(MagentoAPIBase):
         # 4. Decide
         if not needs_update:
             return existing_customer_data
+        if "extension_attributes" in existing_customer_data:
+            if "amcompany_attributes" in existing_customer_data["extension_attributes"]:
+                existing_customer_data["extension_attributes"].pop("amcompany_attributes")
 
         # 5. Perform update
         return cls.update(customer_id, existing_customer_data)
-
 
     @classmethod
     def get_by_id(cls, customer_id):
