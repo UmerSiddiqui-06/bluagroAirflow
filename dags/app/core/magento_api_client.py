@@ -272,7 +272,6 @@ class Customer(MagentoAPIBase):
 
     @classmethod
     def update(cls, customer_id, final_payload):
-        logger.debug(f"Updating customer with ID {customer_id} using payload: {final_payload}")
         """
         Sends the updated customer payload to Magento without doing any comparison logic.
         """
@@ -367,7 +366,6 @@ class Customer(MagentoAPIBase):
                 existing_customer_data["extension_attributes"].pop("amcompany_attributes")
 
         # 5. Perform update
-        logger.debug(f"Updating customer with ID {customer_id} with new data: {existing_customer_data}")
         return cls.update(customer_id, existing_customer_data)
 
     @classmethod

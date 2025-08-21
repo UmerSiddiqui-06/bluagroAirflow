@@ -158,7 +158,6 @@ def process_contact(record):
                 logger.info(f"Skipping contact {record['Id']} as its customer account is disabled")
                 return True
             payload = generate_customer_payload(record)
-            logger.debug(f"Syncing customer payload: {payload}")
             send_customer_payload(payload)
             logger.info(f"✅ Customer for contact {record['Id']} processed successfully")
             UseInvoicingAddressAsDeliveryAddress = erp_customer.get("UseInvoicingAddressAsDeliveryAddress", False)

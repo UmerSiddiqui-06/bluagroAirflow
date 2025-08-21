@@ -79,7 +79,6 @@ class _CustomerSubFamily:
                     # Handle None values and string comparison
                     if csv_value != entry_value:
                         is_modified = True
-                        logger.debug(f"Field '{field}' differs for customer subfamily with id {entry_id_str}: {csv_value} vs {entry_value}")
             
             if not is_modified:
                 return
@@ -141,7 +140,6 @@ class _Contact:
                 existing_record = {k: str(v) if v is not None else None for k, v in existing_record.items()}
 
         if not existing_record:
-            logger.debug(f"Creating new contact entry for {entry['Id']}")
             # Convert all entry values to string for CSV storage
             synced_record = {key: str(entry.get(key)) if entry.get(key) is not None else None for key in cls.KEYS}
         else:
@@ -157,7 +155,6 @@ class _Contact:
                     # Handle None values and string comparison
                     if csv_value != entry_value:
                         is_modified = True
-                        logger.debug(f"Field '{field}' differs for contact with id {entry_id_str}: {csv_value} vs {entry_value}")
             
             if not is_modified:
                 return
@@ -219,7 +216,6 @@ class _ThirdReference:
                 existing_record = {k: str(v) if v is not None else None for k, v in existing_record.items()}
 
         if not existing_record:
-            logger.debug(f"Creating new ThirdReference entry for ItemId {entry['ItemId']} and ThirdId {entry['ThirdId']}")
             # Convert all entry values to string for CSV storage
             synced_record = {key: str(entry.get(key)) if entry.get(key) is not None else None for key in cls.KEYS}
         else:
@@ -234,7 +230,6 @@ class _ThirdReference:
                     
                     # Handle None values and string comparison
                     if csv_value != entry_value:
-                        logger.debug(f"Field '{field}' differs for ThirdReference with ItemId {item_id_str} and ThirdId {third_id_str}: {csv_value} vs {entry_value}")
                         is_modified = True
             
             if not is_modified:
