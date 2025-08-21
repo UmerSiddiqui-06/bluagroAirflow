@@ -6,20 +6,20 @@ import logging
 from typing import Optional, List, Dict, Any, Union, Iterator
 from utils.logger import logger
 
-# Import Airflow MSSQL Hook
-from airflow.providers.microsoft.mssql.hooks.mssql import MsSqlHook
+# Import Airflow MySQL Hook
+from airflow.providers.mysql.hooks.mysql import MySqlHook
 
-# ---------- MSSQL Connection Management ----------
-class MSSQLConnectionManager:
+# ---------- MySQL Connection Management ----------
+class MySQLConnectionManager:
     _lock = Lock()
     _conn_id = None
 
     @classmethod
     def _get_connection_id(cls) -> str:
-        """Get MSSQL connection ID from environment variable."""
+        """Get MySQL connection ID from environment variable."""
         with cls._lock:
             if cls._conn_id is None:
-                cls._conn_id = os.getenv("DB_CONN_ID", "mssql_default")
+                cls._conn_id = os.getenv("DB_CONN_ID", "mysql_default")
                 
                 if not cls._conn_id:
                     raise ValueError("Missing required DB_CONN_ID environment variable")
@@ -27,15 +27,15 @@ class MSSQLConnectionManager:
             return cls._conn_id
 
     @classmethod
-    def create_thread_hook(cls) -> MsSqlHook:
+    def create_thread_hook(cls) -> MySqlHook:
         """
-        Create a new MsSqlHook instance for the current thread.
+        Create a new MySqlHook instance for the current thread.
         Each thread gets its own independent connection using the Airflow connection ID.
         """
         conn_id = cls._get_connection_id()
-        return MsSqlHook(mssql_conn_id=conn_id)
+        return MySqlHook(mysql_conn_id=conn_id)
 
-# ---------- Base Database Handler with Thread-local MSSQL Hooks ----------
+# ---------- Base Database Handler with Thread-local MySQL Hooks ----------
 class ERPDatabaseBase:
     
     @classmethod
@@ -46,10 +46,10 @@ class ERPDatabaseBase:
         timeout: int = 30
     ) -> Union[List[Dict[str, Any]], int]:
         """
-        Execute a SQL query and return results using thread-local MSSQL hook.
+        Execute a SQL query and return results using thread-local MySQL hook.
         """
         # Create a new hook for this execution (thread-safe)
-        hook = MSSQLConnectionManager.create_thread_hook()
+        hook = MySQLConnectionManager.create_thread_hook()
         
         try:
             if params:
@@ -102,6 +102,15 @@ class ERPDatabaseBase:
 class Customer(ERPDatabaseBase):
     @classmethod
     def get_all(cls, since_datetime: Optional[str] = None) -> List[Dict[str, Any]]:
+        """
+        Get all customers optionally filtered by modification date.
+        
+        Args:
+            since_datetime: Only return customers modified after this datetime
+            
+        Returns:
+            List of customer records
+        """
         if since_datetime:
             query = "SELECT * FROM Customer WHERE sysModifiedDate > %s"
             try:
@@ -119,6 +128,15 @@ class Customer(ERPDatabaseBase):
     @classmethod
     @lru_cache(maxsize=1024)
     def get_by_id(cls, id: int) -> Optional[Dict[str, Any]]:
+        """
+        Get customer by ID with caching.
+        
+        Args:
+            id: Customer ID
+            
+        Returns:
+            Customer record if found, None otherwise
+        """
         if id is None:
             return None
         query = "SELECT * FROM Customer WHERE Id = %s"
@@ -160,6 +178,18 @@ class CustomerSubFamily(ERPDatabaseBase):
         except Exception as e:
             logger.error(f"Failed to fetch CustomerSubFamily by ID {id}: {str(e)}")
             return None
+
+    @classmethod
+    @lru_cache(maxsize=512)
+    def get_by_caption(cls, caption: str) -> List[Dict[str, Any]]:
+        if caption is None:
+            return []
+        query = "SELECT * FROM CustomerSubFamily WHERE Caption = %s"
+        try:
+            return cls.execute_query(query, (caption,)) or []
+        except Exception as e:
+            logger.error(f"Failed to fetch CustomerSubFamily: {str(e)}")
+            return []
 
 # ---------- Contact ----------
 class Contact(ERPDatabaseBase):
@@ -213,6 +243,27 @@ class Contact(ERPDatabaseBase):
             logger.error(f"Failed to fetch contacts for customer {customer_id}: {str(e)}")
             return []
 
+    @classmethod
+    @lru_cache(maxsize=1024)
+    def get_main_by_customer(
+        cls,
+        customer_id: int,
+        contact_type: str
+    ) -> Optional[Dict[str, Any]]:
+
+        if customer_id is None or contact_type not in {"delivery", "invoicing"}:
+            return None
+        if contact_type == "delivery":
+            query = "SELECT * FROM Contact WHERE AssociatedCustomerId = %s AND IsMainDelivery = 1"
+        else:
+            query = "SELECT * FROM Contact WHERE AssociatedCustomerId = %s AND IsMainInvoicing = 1"
+        try:
+            rows = cls.execute_query(query, (customer_id,))
+            return rows[0] if rows else None
+        except Exception as e:
+            logger.error(f"Failed to fetch main {contact_type} contact for customer {customer_id}: {str(e)}")
+            return None
+
 # ---------- ThirdReference ----------
 class ThirdReference(ERPDatabaseBase):
     @classmethod
@@ -254,6 +305,27 @@ class ThirdReference(ERPDatabaseBase):
             logger.error(f"Failed to fetch ThirdReference by ID {id}: {str(e)}")
             return None
 
+    @classmethod
+    @lru_cache(maxsize=2048)
+    def get_by_item_id_and_third_id(
+        cls,
+        item_id: int,
+        third_id: int
+    ) -> Optional[Dict[str, Any]]:
+        if not item_id or third_id is None:
+            return []
+        query = """
+            SELECT * FROM ThirdReference
+            WHERE ItemId = %s AND ThirdId = %s AND ReferenceThirdType = 1
+        """
+        try:
+            rows = cls.execute_query(query, (item_id, third_id))
+            if len(rows) == 1:
+                return rows[0]
+        except Exception as e:
+            logger.error(f"Failed to fetch ThirdReference by ItemId {item_id} and ThirdId {third_id}: {str(e)}")
+            return None
+
 # ---------- Central Client Wrapper ----------
 class ERPDatabaseClient:
     Customer = Customer
@@ -265,7 +337,7 @@ class ERPDatabaseClient:
     def test_connection() -> bool:
         """Test database connection"""
         try:
-            hook = MSSQLConnectionManager.create_thread_hook()
+            hook = MySQLConnectionManager.create_thread_hook()
             result = hook.get_records("SELECT 1")
             return bool(result and result[0][0] == 1)
         except Exception as e:
