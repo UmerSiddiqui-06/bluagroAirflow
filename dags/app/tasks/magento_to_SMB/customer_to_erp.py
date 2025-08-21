@@ -22,10 +22,7 @@ def generate_contact_entry(record):
         "ContactFields_Civility": record.get("prefix", None),
         "ContactFields_Name": record.get("lastname", None),
         "ContactFields_FirstName": record.get("firstname", None),
-        "ContactFields_Fax": shipping.get("fax", None) if shipping else None,
         "ContactFields_Email": record.get("email", None),
-        "ContactFields_Phone": shipping.get("telephone", None) if shipping else None,
-        "ContactFields_CellPhone": shipping.get("telephone", None) if shipping else None,
         "IsMainDelivery": record['id'] == super_user_of_company,
     }
     sync_shipping = True
@@ -43,6 +40,8 @@ def generate_contact_entry(record):
             "AddressFields_City": shipping.get("city", None),
             "AddressFields_State": shipping.get("region", {}).get("region"),
             "AddressFields_CountryIsoCode": shipping.get("country_id", None),
+            "ContactFields_Fax" : shipping.get("fax", None),
+            "ContactFields_CellPhone": shipping.get("telephone", None),
         })
     else:
         # Add all address fields with None values
@@ -55,6 +54,8 @@ def generate_contact_entry(record):
             "AddressFields_City": None,
             "AddressFields_State": None,
             "AddressFields_CountryIsoCode": None,
+            "ContactFields_Fax": None,
+            "ContactFields_CellPhone": None,
         })
 
     return contact_entry
