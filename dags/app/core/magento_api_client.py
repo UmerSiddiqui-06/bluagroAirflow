@@ -3,6 +3,7 @@ import json
 import requests
 from dotenv import load_dotenv
 from app.utils.list_utils import remove_none
+from app.utils.logger import logger
 # Load environment variables
 load_dotenv()
 
