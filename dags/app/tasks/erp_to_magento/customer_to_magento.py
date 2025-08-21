@@ -3,6 +3,8 @@ from app.core.magento_api_client import MagentoAPIClient
 from app.core.erp_database_client import ERPDatabaseClient
 from app.utils.dag_run_time import get_last_dag_run_successful_date
 from app.utils.logger import logger
+from app.utils.obfuscate_email import obfuscate_email
+
 import json
 import uuid
 import os
