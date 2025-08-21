@@ -367,6 +367,7 @@ class Customer(MagentoAPIBase):
                 existing_customer_data["extension_attributes"].pop("amcompany_attributes")
 
         # 5. Perform update
+        logger.debug(f"Updating customer with ID {customer_id} with new data: {existing_customer_data}")
         return cls.update(customer_id, existing_customer_data)
 
     @classmethod
