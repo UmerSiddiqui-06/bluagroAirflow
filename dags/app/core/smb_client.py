@@ -121,12 +121,15 @@ class _Contact:
                 existing_record = existing_record.copy()
 
         if not existing_record:
+            logger.debug(f"Creating new contact entry for {entry['Id']}")
             synced_record = {key: entry.get(key) for key in cls.KEYS}
         else:
-            is_modified = any(
-                existing_record.get(field) != entry[field]
-                for field in entry if field in cls.KEYS and entry[field] is not None
-            )
+            is_modified = False
+            for field in entry:
+                if field in cls.KEYS and entry[field] is not None:
+                    if existing_record.get(field) != entry[field]:
+                        is_modified = True
+                        logger.debug(f"Field '{field}' differs for contact with id {entry['Id']}: {existing_record.get(field)} vs {entry[field]}")
             if not is_modified:
                 return
 
@@ -180,12 +183,15 @@ class _ThirdReference:
                 existing_record = existing_record.copy()
 
         if not existing_record:
+            logger.debug(f"Creating new ThirdReference entry for ItemId {entry['ItemId']} and ThirdId {entry['ThirdId']}")
             synced_record = {key: entry.get(key) for key in cls.KEYS}
         else:
-            is_modified = any(
-                existing_record.get(field) != entry[field]
-                for field in entry if field in cls.KEYS and entry[field] is not None
-            )
+            is_modified = False
+            for field in entry:
+                if field in cls.KEYS and entry[field] is not None:
+                    if existing_record.get(field) != entry[field]:
+                        logger.debug(f"Field '{field}' differs for ThirdReference with ItemId {entry['ItemId']} and ThirdId {entry['ThirdId']}: {existing_record.get(field)} vs {entry[field]}")
+                        is_modified = True
             if not is_modified:
                 return
 
