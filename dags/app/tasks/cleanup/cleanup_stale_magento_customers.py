@@ -18,8 +18,26 @@ def cleanup_customer(customer):
         except Exception as e:
             logger.error(f"❌ Failed to fetch ERP contact {id_contact_ebp}: {str(e)}", exc_info=True)
             return False
+        
+        delete_flag = False
+        if erp_contact:
+            if erp_contact["xx_customer_magento"] == 0:
+                delete_flag = True
+            if erp_contact["AssociatedCustomerId"]:
+                erp_customer = None
+                try:
+                    erp_customer = ERPDatabaseClient.Customer.get_by_id(erp_contact["AssociatedCustomerId"])
+                except Exception as e:
+                    logger.error(f"❌ Failed to fetch ERP customer {erp_contact['AssociatedCustomerId']}: {str(e)}", exc_info=True)
+                    return False
+                if not erp_customer or erp_customer["xx_company_magento"] == 0 or erp_customer["ActiveState"] != 0:
+                    delete_flag = True
+            else:
+                delete_flag = True
+        else:
+            delete_flag = True
 
-        if not erp_contact or  erp_contact["xx_customer_magento"] == 0:
+        if delete_flag:
             try:
                 MagentoAPIClient.Customer.delete(customer["id"])
                 logger.info(f"✅ Deleted Magento customer ID {customer['id']}")
@@ -27,7 +45,6 @@ def cleanup_customer(customer):
                 logger.error(f"❌ Failed to delete Magento customer ID {customer['id']}: {str(e)}", exc_info=True)
             return True
         return True
-
     except Exception as e:
         logger.error(f"❌ Error while processing Magento customer ID {customer.get('id', 'UNKNOWN')}: {str(e)}", exc_info=True)
         return False
