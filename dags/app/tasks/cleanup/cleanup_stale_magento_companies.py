@@ -9,7 +9,7 @@ def cleanup_company(company):
     """Handles cleanup of a single Magento company"""
     try:
         # Extract the EBP customer ID from company custom attributes
-        ebp_customer_id = extract_amcompany_custom_attribute_value_from_company(company.get("extension_attributes", []), "_1754292691875_875")
+        ebp_customer_id = extract_amcompany_custom_attribute_value_from_company(company, "_1754292691875_875")
         
         if not ebp_customer_id:
             logger.warning(f"Skipping Magento company ID {company.get('company_id', 'UNKNOWN')} due to missing EBP customer ID")
@@ -26,7 +26,7 @@ def cleanup_company(company):
         # Delete company if it doesn't exist in ERP or sync is disabled
         if not erp_customer or erp_customer["xx_company_magento"] == 0 or erp_customer["ActiveState"] != 0:
             try:
-                MagentoAPIClient.Company.delete(company["id"])
+                MagentoAPIClient.Company.delete(company["company_id"])
                 logger.info(f"✅ Deleted Magento company ID {company['company_id']} (ERP customer: {ebp_customer_id})")
             except Exception as e:
                 logger.error(f"❌ Failed to delete Magento company ID {company['company_id']}: {str(e)}", exc_info=True)
