@@ -18,7 +18,6 @@ def str_to_bool(val):
 def setup_logger(log_file_name: str = "app.log"):
     logger = logging.getLogger("AppLogger")
     logger.setLevel(logging.DEBUG)
-    logger.propagate = False
 
     if logger.hasHandlers():
         logger.handlers.clear()

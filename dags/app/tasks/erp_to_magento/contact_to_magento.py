@@ -155,7 +155,7 @@ def process_contact(record):
             logger.info(f"Skipping contact {record['Id']} as associated customer {record['AssociatedCustomerId']} not found")
             return True  # skip without failure
         else:
-            if erp_customer["xx_customer_magento"]==0 or erp_customer["ActiveState"] !=0:
+            if erp_customer["xx_company_magento"]==0 or erp_customer["ActiveState"] !=0:
                 logger.info(f"Skipping contact {record['Id']} as its customer account is disabled")
                 return True
             payload = generate_customer_payload(record)
