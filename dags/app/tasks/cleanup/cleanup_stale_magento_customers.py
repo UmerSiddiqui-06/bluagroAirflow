@@ -19,7 +19,7 @@ def cleanup_customer(customer):
             logger.error(f"❌ Failed to fetch ERP contact {id_contact_ebp}: {str(e)}", exc_info=True)
             return False
 
-        if not erp_contact or not erp_contact["xx_customer_magento"]:
+        if not erp_contact or  erp_contact["xx_customer_magento"] == 0:
             try:
                 MagentoAPIClient.Customer.delete(customer["id"])
                 logger.info(f"✅ Deleted Magento customer ID {customer['id']}")

@@ -145,7 +145,7 @@ def send_address_payload(payload):
     
 def process_contact(record):
     try:
-        if record["xx_customer_magento"] == 0 and record["IsMainDelivery"] == 0:
+        if record["xx_customer_magento"] == 0:
             logger.info(f"Skipping contact {record['Id']} as syncing is disabled")
             return True  # skip without failure
 
@@ -155,7 +155,7 @@ def process_contact(record):
             logger.info(f"Skipping contact {record['Id']} as associated customer {record['AssociatedCustomerId']} not found")
             return True  # skip without failure
         else:
-            if not erp_customer.get("xx_customer_magento", True) or not erp_customer.get("ActiveState", True):
+            if erp_customer["xx_customer_magento"]==0 or erp_customer["ActiveState"] !=0:
                 logger.info(f"Skipping contact {record['Id']} as its customer account is disabled")
                 return True
             payload = generate_customer_payload(record)
