@@ -12,30 +12,22 @@ def cleanup_customer(customer):
             logger.warning(f"Skipping Magento customer ID {customer['id']} due to missing id_contact_ebp")
             return True
 
+
         erp_contact = None
         try:
             erp_contact = ERPDatabaseClient.Contact.get_by_id(id_contact_ebp)
         except Exception as e:
             logger.error(f"❌ Failed to fetch ERP contact {id_contact_ebp}: {str(e)}", exc_info=True)
             return False
-        
+
         delete_flag = False
-        if erp_contact:
-            if erp_contact["xx_customer_magento"] == 0:
-                delete_flag = True
-            if erp_contact["AssociatedCustomerId"]:
-                erp_customer = None
-                try:
-                    erp_customer = ERPDatabaseClient.Customer.get_by_id(erp_contact["AssociatedCustomerId"])
-                except Exception as e:
-                    logger.error(f"❌ Failed to fetch ERP customer {erp_contact['AssociatedCustomerId']}: {str(e)}", exc_info=True)
-                    return False
-                if not erp_customer or erp_customer["xx_company_magento"] == 0 or erp_customer["ActiveState"] != 0:
-                    delete_flag = True
-            else:
-                delete_flag = True
-        else:
+
+        company_id =  extract_amcompany_custom_attribute_value_from_customer(customer, "company_id")
+        if not company_id:
             delete_flag = True
+
+        if not erp_contact or erp_contact["xx_customer_magento"] == 0:
+                delete_flag = True
 
         if delete_flag:
             try:
