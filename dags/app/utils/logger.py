@@ -23,37 +23,43 @@ def setup_logger(log_file_name: str = "app.log"):
         logger.handlers.clear()
 
     logging_enabled = str_to_bool(os.getenv("LOGGING", "true"))
-    if logging_enabled:
+    local_logging = str_to_bool(os.getenv("LOCAL_LOGGING", "true"))
+    
+    if not logging_enabled:
+        # If LOGGING is false, return a logger with no handlers (no logging at all)
+        return logger
+    
+    # If we reach here, LOGGING is true
+    formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
+
+    # File handler for normal logging (only if LOCAL_LOGGING is True)
+    if local_logging:
         log_file_path = os.path.join('logs', log_file_name)
         os.makedirs(os.path.dirname(log_file_path), exist_ok=True)
 
-        formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
-
-        # File handler for normal logging
         file_handler = logging.FileHandler(log_file_path, encoding='utf-8')
         file_handler.setLevel(logging.DEBUG)
         file_handler.setFormatter(formatter)
         logger.addHandler(file_handler)
 
-        # Ensure alert log directory exists
-        os.makedirs(os.path.dirname(ALERT_FILE), exist_ok=True)
+    # Alert handler for warnings and errors (always set up when LOGGING is true)
+    os.makedirs(os.path.dirname(ALERT_FILE), exist_ok=True)
 
-        def emit_alert(record):
-            if record.levelno >= logging.WARNING:
-                # format() already includes traceback if exc_info=True
-                msg = formatter.format(record)
+    def emit_alert(record):
+        if record.levelno >= logging.WARNING:
+            # format() already includes traceback if exc_info=True
+            msg = formatter.format(record)
 
-                # Write whole record (message + traceback) as ONE block
-                with open(ALERT_FILE, 'a', encoding='utf-8') as af:
-                    af.write(msg)
-                    af.write("\n\n")  # separator only once per record
+            # Write whole record (message + traceback) as ONE block
+            with open(ALERT_FILE, 'a', encoding='utf-8') as af:
+                af.write(msg)
+                af.write("\n\n")  # separator only once per record
 
-
-        alert_handler = logging.Handler()
-        alert_handler.setLevel(logging.WARNING)
-        alert_handler.emit = emit_alert
-        alert_handler.setFormatter(formatter)
-        logger.addHandler(alert_handler)
+    alert_handler = logging.Handler()
+    alert_handler.setLevel(logging.WARNING)
+    alert_handler.emit = emit_alert
+    alert_handler.setFormatter(formatter)
+    logger.addHandler(alert_handler)
 
     return logger
 
