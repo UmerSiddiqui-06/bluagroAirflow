@@ -12,8 +12,8 @@ from app.tasks.erp_to_magento.customersubfamily_to_magento import sync_customers
 from app.tasks.erp_to_magento.contact_to_magento import sync_contact_to_magento
 from app.tasks.erp_to_magento.customer_to_magento import sync_customer_to_magento
 from app.tasks.erp_to_magento.thirdreference_to_magento import sync_third_reference_to_magento
-from app.tasks.cleanup import cleanup_stale_magento_customers
-from app.tasks.cleanup import cleanup_stale_magento_companies
+from app.tasks.cleanup.cleanup_stale_magento_customers import cleanup_stale_magento_customers
+from app.tasks.cleanup.cleanup_stale_magento_companies import cleanup_stale_magento_companies
 from app.utils.dag_run_time import store_successful_run_time
 from app.utils.logger import send_buffered_alerts
 # --- Setup ---
@@ -56,10 +56,10 @@ with DAG(
         task_id='cleanup_stale_magento_companies',
         python_callable=cleanup_stale_magento_companies,
     )
-    # cleanup_stale_magento_customers_task = PythonOperator(
-    #     task_id='cleanup_stale_magento_customers',
-    #     python_callable=cleanup_stale_magento_customers,
-    # )
+    cleanup_stale_magento_customers_task = PythonOperator(
+        task_id='cleanup_stale_magento_customers',
+        python_callable=cleanup_stale_magento_customers,
+    )
     sync_third_reference_to_magento_task = PythonOperator(
         task_id='sync_third_reference_to_magento',
         python_callable=sync_third_reference_to_magento,
@@ -76,4 +76,4 @@ with DAG(
     )
 
     # Set the task dependenciesssss
-    sync_subfamilies_task >> sync_contact_to_magento_task >> sync_customer_to_magento_task >> cleanup_stale_magento_companies_task >> sync_third_reference_to_magento_task >> store_success_time_task >> send_buffered_alerts_task
+    sync_subfamilies_task >> sync_contact_to_magento_task >> sync_customer_to_magento_task >> cleanup_stale_magento_companies_task >> cleanup_stale_magento_customers_task >> sync_third_reference_to_magento_task >> store_success_time_task >> send_buffered_alerts_task
