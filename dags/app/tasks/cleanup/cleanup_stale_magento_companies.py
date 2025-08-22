@@ -2,14 +2,14 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from app.core.magento_api_client import MagentoAPIClient
 from app.core.erp_database_client import ERPDatabaseClient
 from app.utils.logger import logger
-from app.core.core_utils.field_extractors import extract_amcompany_custom_attribute_value
+from app.core.core_utils.field_extractors import extract_amcompany_custom_attribute_value_from_company
 import json
 
 def cleanup_company(company):
     """Handles cleanup of a single Magento company"""
     try:
         # Extract the EBP customer ID from company custom attributes
-        ebp_customer_id = extract_amcompany_custom_attribute_value(company.get("extension_attributes", []), "_1754292691875_875")
+        ebp_customer_id = extract_amcompany_custom_attribute_value_from_company(company.get("extension_attributes", []), "_1754292691875_875")
         
         if not ebp_customer_id:
             logger.warning(f"Skipping Magento company ID {company.get('company_id', 'UNKNOWN')} due to missing EBP customer ID")
