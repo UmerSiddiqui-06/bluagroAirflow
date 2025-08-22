@@ -3,6 +3,7 @@ from app.core.magento_api_client import MagentoAPIClient
 from app.core.erp_database_client import ERPDatabaseClient
 from app.utils.logger import logger
 from app.core.core_utils.field_extractors import extract_custom_attribute_value
+from app.core.core_utils.field_extractors import extract_amcompany_custom_attribute_value_from_customer
 
 def cleanup_customer(customer):
     try:
