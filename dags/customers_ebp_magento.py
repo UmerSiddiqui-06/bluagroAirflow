@@ -12,7 +12,7 @@ from app.tasks.erp_to_magento.customersubfamily_to_magento import sync_customers
 from app.tasks.erp_to_magento.contact_to_magento import sync_contact_to_magento
 from app.tasks.erp_to_magento.customer_to_magento import sync_customer_to_magento
 from app.tasks.erp_to_magento.thirdreference_to_magento import sync_third_reference_to_magento
-from app.tasks.cleanup import cleanup_stale_magento_customer
+from app.tasks.cleanup import cleanup_stale_magento_customers
 from app.tasks.cleanup import cleanup_stale_magento_companies
 from app.utils.dag_run_time import store_successful_run_time
 from app.utils.logger import send_buffered_alerts
