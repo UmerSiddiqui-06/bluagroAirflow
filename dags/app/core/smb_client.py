@@ -32,6 +32,7 @@ def initialize_smb():
 class _CustomerSubFamily:
     KEYS = ['Id', 'Caption']
     CSV_FILE = os.getenv('SMB_CUSTOMER_SUBFAMILY_CSV', 'customer_subfamily.csv')
+    SHARE = os.getenv('SMB_CUSTOMER_SUBFAMILY_SHARE')
     _file_initialized = False
     _init_lock = Lock()
 
@@ -40,14 +41,14 @@ class _CustomerSubFamily:
         with cls._init_lock:
             if not cls._file_initialized:
                 try:
-                    SMBClient._create_csv(cls.CSV_FILE, cls.KEYS)
+                    SMBClient._create_csv(cls.CSV_FILE, cls.KEYS, cls.SHARE)
                     cls._file_initialized = True
                     logger.info(f"CSV file {cls.CSV_FILE} initialized successfully")
                 except Exception as e:
                     raise ConnectionError(f"Failed to initialize CSV: {e}")
 
         try:
-            csv_df = SMBClient._read_csv(cls.CSV_FILE)
+            csv_df = SMBClient._read_csv(cls.CSV_FILE, cls.SHARE)
         except Exception as e:
             raise ConnectionError(f"Failed to read CSV: {e}")
 
@@ -93,7 +94,7 @@ class _CustomerSubFamily:
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
 
         try:
-            SMBClient._store_csv(updated_df, cls.CSV_FILE)
+            SMBClient._store_csv(updated_df, cls.CSV_FILE, cls.SHARE)
         except Exception as e:
             raise ConnectionError(f"Failed to store CSV: {e}")
 
@@ -108,6 +109,7 @@ class _Contact:
         "AddressFields_State", "AddressFields_CountryIsoCode"
     ]
     CSV_FILE = os.getenv('SMB_CONTACT_CSV', 'contact.csv')
+    SHARE = os.getenv('SMB_CONTACT_SHARE')
     _file_initialized = False
     _init_lock = Lock()
 
@@ -116,14 +118,14 @@ class _Contact:
         with cls._init_lock:
             if not cls._file_initialized:
                 try:
-                    SMBClient._create_csv(cls.CSV_FILE, cls.KEYS)
+                    SMBClient._create_csv(cls.CSV_FILE, cls.KEYS, cls.SHARE)
                     cls._file_initialized = True
                     logger.info(f"CSV file {cls.CSV_FILE} initialized successfully")
                 except Exception as e:
                     raise ConnectionError(f"Failed to initialize CSV: {e}")
 
         try:
-            csv_df = SMBClient._read_csv(cls.CSV_FILE)
+            csv_df = SMBClient._read_csv(cls.CSV_FILE, cls.SHARE)
         except Exception as e:
             raise ConnectionError(f"Failed to read CSV: {e}")
 
@@ -169,7 +171,7 @@ class _Contact:
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
 
         try:
-            SMBClient._store_csv(updated_df, cls.CSV_FILE)
+            SMBClient._store_csv(updated_df, cls.CSV_FILE, cls.SHARE)
         except Exception as e:
             raise ConnectionError(f"Failed to store CSV: {e}")
 
@@ -177,6 +179,7 @@ class _Contact:
 class _ThirdReference:
     KEYS = ["ThirdId", "ItemId", "Reference"]
     CSV_FILE = os.getenv('SMB_THIRDREFERENCE_CSV', 'thirdreference.csv')
+    SHARE = os.getenv('SMB_THIRDREFERENCE_SHARE')
     _file_initialized = False
     _init_lock = Lock()
 
@@ -185,14 +188,14 @@ class _ThirdReference:
         with cls._init_lock:
             if not cls._file_initialized:
                 try:
-                    SMBClient._create_csv(cls.CSV_FILE, cls.KEYS)
+                    SMBClient._create_csv(cls.CSV_FILE, cls.KEYS, cls.SHARE)
                     cls._file_initialized = True
                     logger.info(f"CSV file {cls.CSV_FILE} initialized successfully")
                 except Exception as e:
                     raise ConnectionError(f"Failed to initialize CSV: {e}")
 
         try:
-            csv_df = SMBClient._read_csv(cls.CSV_FILE)
+            csv_df = SMBClient._read_csv(cls.CSV_FILE, cls.SHARE)
         except Exception as e:
             raise ConnectionError(f"Failed to read CSV: {e}")
 
@@ -248,7 +251,7 @@ class _ThirdReference:
         updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
 
         try:
-            SMBClient._store_csv(updated_df, cls.CSV_FILE)
+            SMBClient._store_csv(updated_df, cls.CSV_FILE, cls.SHARE)
         except Exception as e:
             raise ConnectionError(f"Failed to store CSV: {e}")
 
@@ -263,10 +266,9 @@ class SMBClient:
         return f"{base_filename}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
 
     @classmethod
-    def _get_latest_timestamped_file(cls, base_filename: str) -> Optional[str]:
+    def _get_latest_timestamped_file(cls, base_filename: str, share: str) -> Optional[str]:
         """List the share and find the latest timestamped file for base_filename."""
         server = os.getenv('SMB_SERVER')
-        share = os.getenv('SMB_SHARE')
         files = smbclient.listdir(rf"\\{server}\{share}")
         matching_files = [f for f in files if f.startswith(base_filename) and f.endswith('.csv')]
         if not matching_files:
@@ -282,10 +284,10 @@ class SMBClient:
             return datetime.min
 
     @classmethod
-    def _create_csv(cls, base_filename: str, headers: Optional[List[str]] = None) -> str:
+    def _create_csv(cls, base_filename: str, headers: Optional[List[str]] = None, share: Optional[str] = None) -> str:
         initialize_smb()
         server = os.getenv('SMB_SERVER')
-        share = os.getenv('SMB_SHARE')
+        share = share or os.getenv('SMB_SHARE')
 
         filename = cls._generate_timestamped_filename(base_filename)
         # Create CSV text using StringIO, then encode to bytes.
@@ -300,14 +302,14 @@ class SMBClient:
         return filename
 
     @classmethod
-    def _read_csv(cls, base_filename: str) -> pd.DataFrame:
+    def _read_csv(cls, base_filename: str, share: Optional[str] = None) -> pd.DataFrame:
         initialize_smb()
         server = os.getenv('SMB_SERVER')
-        share = os.getenv('SMB_SHARE')
+        share = share or os.getenv('SMB_SHARE')
 
-        filename = cls._get_latest_timestamped_file(base_filename)
+        filename = cls._get_latest_timestamped_file(base_filename, share)
         if not filename:
-            raise FileNotFoundError(f"No files found matching: {base_filename}_*.csv")
+            raise FileNotFoundError(f"No files found matching: {base_filename}_*.csv in share {share}")
 
         remote_path = rf"\\{server}\{share}\{filename}"
         with smbclient.open_file(remote_path, mode="rb") as remote_file:
@@ -316,14 +318,14 @@ class SMBClient:
         return pd.read_csv(BytesIO(data))
 
     @classmethod
-    def _store_csv(cls, df: pd.DataFrame, base_filename: str) -> str:
+    def _store_csv(cls, df: pd.DataFrame, base_filename: str, share: Optional[str] = None) -> str:
         initialize_smb()
         server = os.getenv('SMB_SERVER')
-        share = os.getenv('SMB_SHARE')
+        share = share or os.getenv('SMB_SHARE')
 
-        filename = cls._get_latest_timestamped_file(base_filename)
+        filename = cls._get_latest_timestamped_file(base_filename, share)
         if not filename:
-            raise FileNotFoundError(f"No files found matching: {base_filename}_*.csv")
+            raise FileNotFoundError(f"No files found matching: {base_filename}_*.csv in share {share}")
 
         s = StringIO()
         df.to_csv(s, index=False)
@@ -340,8 +342,19 @@ class SMBClient:
         try:
             initialize_smb()
             server = os.getenv('SMB_SERVER')
-            share = os.getenv('SMB_SHARE')
-            smbclient.listdir(rf"\\{server}\{share}")
+            
+            # Test connection to all shares
+            shares_to_test = [
+                os.getenv('SMB_CUSTOMER_SUBFAMILY_SHARE'),
+                os.getenv('SMB_CONTACT_SHARE'),
+                os.getenv('SMB_THIRDREFERENCE_SHARE')
+            ]
+            
+            for share in shares_to_test:
+                if share:
+                    smbclient.listdir(rf"\\{server}\{share}")
+            
             return True
-        except Exception:
+        except Exception as e:
+            logger.error(f"SMB connection test failed: {e}")
             return False
