@@ -36,7 +36,7 @@ def sync_customersubfamily_to_magento(**kwargs):
         logger.info(f"Last successful run date: {last_run_date}")
 
         # Fetch subfamilies
-        subfamilies_ids = ERPDatabaseBase.Customer.get_all_distinct_subfamily_ids()
+        subfamilies_ids = ERPDatabaseClient.Customer.get_all_distinct_subfamily_ids()
         subfamilies = ERPDatabaseClient.CustomerSubFamily.get_by_ids(subfamilies_ids, since_datetime=last_run_date)
         if not subfamilies:
             logger.warning("No customer subfamilies found")
