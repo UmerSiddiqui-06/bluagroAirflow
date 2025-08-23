@@ -169,7 +169,7 @@ class CustomerSubFamily(ERPDatabaseBase):
 
     @classmethod
     @lru_cache(maxsize=512)
-    def get_by_id(cls, id: int) -> Optional[Dict[str, Any]]:
+    def get_by_id(cls, id:str ) -> Optional[Dict[str, Any]]:
         if id is None:
             return None
         query = "SELECT * FROM CustomerSubFamily WHERE Id = %s"
@@ -194,7 +194,7 @@ class CustomerSubFamily(ERPDatabaseBase):
 
     @classmethod
     @lru_cache(maxsize=512)
-    def get_by_ids(cls, ids: List[int], since_datetime: Optional[str] = None) -> List[Dict[str, Any]]:
+    def get_by_ids(cls, ids: List[str], since_datetime: Optional[str] = None) -> List[Dict[str, Any]]:
         if not ids:
             return []
         query = "SELECT * FROM CustomerSubFamily WHERE Id IN %s"
