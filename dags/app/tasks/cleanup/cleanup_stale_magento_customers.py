@@ -23,6 +23,12 @@ def cleanup_customer_for_contact(erp_contact):
             should_delete = False
             delete_reason = ""
             
+            erp_customer = ERPDatabaseClient.Customer.get_by_id(erp_contact["AssociatedCustomerId"])
+            if erp_customer:
+                # If customer is disabled for Magento sync
+                if erp_customer["xx_company_magento"] != 0 and erp_customer["ActiveState"] == 0:
+                    should_delete = True
+                    delete_reason = "associated customer disabled"
             # Check if customer has no company association - delete regardless of xx_customer_magento status
             company_id = extract_amcompany_custom_attribute_value_from_customer(magento_customer, "company_id")
             if not company_id:
