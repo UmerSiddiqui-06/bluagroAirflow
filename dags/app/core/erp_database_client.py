@@ -138,7 +138,7 @@ class Customer(ERPDatabaseBase):
             return None
     @classmethod
     @lru_cache(maxsize=1024)
-    def get_all_distinct_subfamily_ids(cls) -> List[int]:
+    def get_all_distinct_subfamily_ids(cls) -> List[str]:
         """
         Get all unique CustomerSubFamily IDs from customers.
         
