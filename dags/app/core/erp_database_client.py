@@ -193,15 +193,23 @@ class CustomerSubFamily(ERPDatabaseBase):
             return []
 
     @classmethod
-    @lru_cache(maxsize=512)
     def get_by_ids(cls, ids: List[str], since_datetime: Optional[str] = None) -> List[Dict[str, Any]]:
         if not ids:
             return []
-        query = "SELECT * FROM CustomerSubFamily WHERE Id IN %s"
-        params = (tuple(ids),)
+        
+        # Convert list to tuple for SQL parameter and handle single item case
+        if len(ids) == 1:
+            query = "SELECT * FROM CustomerSubFamily WHERE Id = %s"
+            params = (ids[0],)
+        else:
+            placeholders = ','.join(['%s'] * len(ids))
+            query = f"SELECT * FROM CustomerSubFamily WHERE Id IN ({placeholders})"
+            params = tuple(ids)
+        
         if since_datetime:
             query += " AND sysModifiedDate > %s"
             params += (since_datetime,)
+        
         try:
             return cls.execute_query(query, params) or []
         except Exception as e:
