@@ -4,6 +4,7 @@ from app.core.erp_database_client import ERPDatabaseClient
 from app.utils.logger import logger
 from app.utils.dag_run_time import get_last_dag_run_successful_date
 from app.core.core_utils.field_extractors import extract_custom_attribute_value
+from app.core.core_utils.field_extractors import extract_amcompany_custom_attribute_value_from_customer
 
 def cleanup_customer_for_contact(erp_contact):
     """Handles cleanup of Magento customer for a specific ERP contact if disabled"""
@@ -23,7 +24,13 @@ def cleanup_customer_for_contact(erp_contact):
                 logger.info(f"No Magento customer found for disabled ERP contact {contact_id} - nothing to delete")
                 return True  # No customer exists, so successful
             
-            # Delete the customer since contact is disabled
+            # Additional check: if customer has no company association, delete it
+            company_id = extract_amcompany_custom_attribute_value_from_customer(magento_customer, "company_id")
+            if not company_id:
+                logger.info(f"Magento customer {magento_customer['id']} has no company association - will delete")
+                # Continue to deletion
+                    
+            # Delete the customer (contact disabled OR company disabled OR no company association)
             MagentoAPIClient.Customer.delete(magento_customer["id"])
             logger.info(f"✅ Deleted Magento customer ID {magento_customer['id']} for disabled ERP contact: {contact_id}")
             return True
