@@ -17,11 +17,11 @@ def cleanup_company_for_customer(erp_customer):
         
         # Find the Magento company for this customer using the direct lookup
         try:
-            magento_company = MagentoAPIClient.Company.get_by_id_client_ebp(customer_id)
-            
-            if not magento_company:
+            try:
+                magento_company = MagentoAPIClient.Company.get_by_id_client_ebp(customer_id)
+            except Exception as e:
                 logger.info(f"No Magento company found for disabled ERP customer {customer_id} - nothing to delete")
-                return True  # No company exists, so successful
+                return True
             
             # Delete the company since customer is disabled
             MagentoAPIClient.Company.delete(magento_company["company_id"])
