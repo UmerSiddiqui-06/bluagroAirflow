@@ -40,18 +40,18 @@ with DAG(
     max_active_runs=1,
 ) as dag:
 
-    sync_subfamilies_task = PythonOperator(
-        task_id='sync_customersubfamily_to_magento',
-        python_callable=sync_customersubfamily_to_magento,
-    )
-    sync_contact_to_magento_task = PythonOperator(
-        task_id='sync_contact_to_magento',
-        python_callable=sync_contact_to_magento,
-    )
-    sync_customer_to_magento_task = PythonOperator(
-        task_id='sync_customer_to_magento',
-        python_callable=sync_customer_to_magento,
-    )
+    # sync_subfamilies_task = PythonOperator(
+    #     task_id='sync_customersubfamily_to_magento',
+    #     python_callable=sync_customersubfamily_to_magento,
+    # )
+    # sync_contact_to_magento_task = PythonOperator(
+    #     task_id='sync_contact_to_magento',
+    #     python_callable=sync_contact_to_magento,
+    # )
+    # sync_customer_to_magento_task = PythonOperator(
+    #     task_id='sync_customer_to_magento',
+    #     python_callable=sync_customer_to_magento,
+    # )
     cleanup_stale_magento_companies_task = PythonOperator(
         task_id='cleanup_stale_magento_companies',
         python_callable=cleanup_stale_magento_companies,
@@ -76,4 +76,4 @@ with DAG(
     )
 
     # Set the task dependenciesssss
-    sync_subfamilies_task >> sync_contact_to_magento_task >> sync_customer_to_magento_task >> cleanup_stale_magento_companies_task >> cleanup_stale_magento_customers_task >> sync_third_reference_to_magento_task >> store_success_time_task >> send_buffered_alerts_task
+   cleanup_stale_magento_companies_task >> cleanup_stale_magento_customers_task >> sync_third_reference_to_magento_task >> store_success_time_task >> send_buffered_alerts_task
