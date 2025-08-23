@@ -26,6 +26,15 @@ def cleanup_company_for_customer(erp_customer):
             # Delete the company since customer is disabled
             MagentoAPIClient.Company.delete(magento_company["company_id"])
             logger.info(f"✅ Deleted Magento company ID {magento_company['company_id']} for disabled ERP customer: {customer_id}")
+            
+            company_customers = magento_company.get("customer_ids", [])
+            company_customers.append(magento_company["super_user_id"])
+            for cust_id in company_customers:
+                try:
+                    MagentoAPIClient.Customer.delete(cust_id)
+                    logger.info(f"   - Deleted associated Magento customer ID {cust_id}")
+                except Exception as e:
+                    logger.error(f"❌ Failed to delete associated Magento customer ID {cust_id}: {str(e)}", exc_info=True)
             return True
             
         except Exception as e:
