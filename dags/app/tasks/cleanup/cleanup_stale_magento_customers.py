@@ -7,36 +7,44 @@ from app.core.core_utils.field_extractors import extract_custom_attribute_value
 from app.core.core_utils.field_extractors import extract_amcompany_custom_attribute_value_from_customer
 
 def cleanup_customer_for_contact(erp_contact):
-    """Handles cleanup of Magento customer for a specific ERP contact if disabled"""
+    """Handles cleanup of Magento customer for a specific ERP contact"""
     try:
         contact_id = erp_contact["Id"]
-        
-        # Check if contact is disabled for Magento sync
-        if erp_contact["xx_customer_magento"] != 0:
-            logger.info(f"Skipping enabled contact {contact_id} - no cleanup needed")
-            return True  # Skipped counts as success
         
         # Find the Magento customer for this contact using the direct lookup
         try:
             magento_customer = MagentoAPIClient.Customer.get_by_id_contact_ebp(contact_id)
             
             if not magento_customer:
-                logger.info(f"No Magento customer found for disabled ERP contact {contact_id} - nothing to delete")
+                logger.info(f"No Magento customer found for ERP contact {contact_id} - nothing to delete")
                 return True  # No customer exists, so successful
             
-            # Additional check: if customer has no company association, delete it
+            # Determine if we should delete the customer
+            should_delete = False
+            delete_reason = ""
+            
+            # Check if customer has no company association - delete regardless of xx_customer_magento status
             company_id = extract_amcompany_custom_attribute_value_from_customer(magento_customer, "company_id")
             if not company_id:
-                logger.info(f"Magento customer {magento_customer['id']} has no company association - will delete")
-                # Continue to deletion
-                    
-            # Delete the customer (contact disabled OR company disabled OR no company association)
-            MagentoAPIClient.Customer.delete(magento_customer["id"])
-            logger.info(f"✅ Deleted Magento customer ID {magento_customer['id']} for disabled ERP contact: {contact_id}")
-            return True
+                should_delete = True
+                delete_reason = "no company association"
+            
+            # If company exists, check if contact is disabled for Magento sync
+            elif erp_contact["xx_customer_magento"] == 0:
+                should_delete = True
+                delete_reason = "contact sync disabled"
+            
+            # Delete the customer if needed
+            if should_delete:
+                MagentoAPIClient.Customer.delete(magento_customer["id"])
+                logger.info(f"✅ Deleted Magento customer ID {magento_customer['id']} for {delete_reason} (contact: {contact_id})")
+                return True
+            else:
+                logger.info(f"Skipping enabled contact {contact_id} with company association - no cleanup needed")
+                return True  # Skipped counts as success
             
         except Exception as e:
-            logger.error(f"❌ Failed to process Magento customer for disabled ERP contact {contact_id}: {str(e)}", exc_info=True)
+            logger.error(f"❌ Failed to process Magento customer for ERP contact {contact_id}: {str(e)}", exc_info=True)
             return False
 
     except Exception as e:
@@ -44,9 +52,9 @@ def cleanup_customer_for_contact(erp_contact):
         return False
 
 def cleanup_stale_magento_customers(**kwargs):
-    """Main function to cleanup stale Magento customers based on disabled ERP contacts"""
+    """Main function to cleanup stale Magento customers"""
     try:
-        logger.info("Starting cleanup of stale Magento customers based on disabled ERP contacts...")
+        logger.info("Starting cleanup of stale Magento customers...")
         
         # Get last successful DAG run date
         dag_id = kwargs['dag'].dag_id
