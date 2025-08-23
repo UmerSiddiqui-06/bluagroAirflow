@@ -148,6 +148,7 @@ class Customer(ERPDatabaseBase):
         query = "SELECT DISTINCT SubFamilyId FROM Customer WHERE SubFamilyId IS NOT NULL"
         try:
             rows = cls.execute_query(query)
+            logger.info(f"Rows: {rows}")
             return [row['SubFamilyId'] for row in rows if row.get('SubFamilyId') is not None]
         except Exception as e:
             logger.error(f"Failed to fetch unique CustomerSubFamily IDs: {str(e)}")
