@@ -60,7 +60,7 @@ def generate_company_payload(record):
     return {
         "company_name": record["Name"],
         "legal_name": record["Name"],
-        "company_email": record["MainInvoicingContact_Email"],
+        "company_email": company_email,
         "telephone": record["MainInvoicingContact_CellPhone"],
         "vat_tax_id": record["IntracommunityVATNumber"],
         "customer_group_id": (MagentoAPIClient.CustomerGroup.get_by_id_subfamily_ebp(record["SubFamilyId"]) or {}).get("id"),
