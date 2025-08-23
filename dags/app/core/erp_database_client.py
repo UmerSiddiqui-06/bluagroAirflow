@@ -136,6 +136,22 @@ class Customer(ERPDatabaseBase):
         except Exception as e:
             logger.error(f"Failed to fetch customer by ID {id}: {str(e)}")
             return None
+    @classmethod
+    @lru_cache(maxsize=1024)
+    def get_all_distinct_subfamily_ids(cls) -> List[int]:
+        """
+        Get all unique CustomerSubFamily IDs from customers.
+        
+        Returns:
+            List of unique CustomerSubFamily IDs
+        """
+        query = "SELECT DISTINCT SubFamilyId FROM Customer WHERE SubFamilyId IS NOT NULL"
+        try:
+            rows = cls.execute_query(query)
+            return [row['SubFamilyId'] for row in rows if row.get('SubFamilyId') is not None]
+        except Exception as e:
+            logger.error(f"Failed to fetch unique CustomerSubFamily IDs: {str(e)}")
+            return []
 
 # ---------- CustomerSubFamily ----------
 class CustomerSubFamily(ERPDatabaseBase):
@@ -173,6 +189,22 @@ class CustomerSubFamily(ERPDatabaseBase):
             return cls.execute_query(query, (caption,)) or []
         except Exception as e:
             logger.error(f"Failed to fetch CustomerSubFamily: {str(e)}")
+            return []
+
+    @classmethod
+    @lru_cache(maxsize=512)
+    def get_by_ids(cls, ids: List[int], since_datetime: Optional[str] = None) -> List[Dict[str, Any]]:
+        if not ids:
+            return []
+        query = "SELECT * FROM CustomerSubFamily WHERE Id IN %s"
+        params = (tuple(ids),)
+        if since_datetime:
+            query += " AND sysModifiedDate > %s"
+            params += (since_datetime,)
+        try:
+            return cls.execute_query(query, params) or []
+        except Exception as e:
+            logger.error(f"Failed to fetch CustomerSubFamily by IDs {ids}: {str(e)}")
             return []
 
 # ---------- Contact ----------
