@@ -66,7 +66,7 @@ class Company(MagentoAPIBase):#will update later
         for company in companies:
             extracted_value = cls._extract_id_client_ebp(company)
             logger.debug(f"Checking company_id {company.get('company_id')} with id_client_ebp: {extracted_value}")
-            if extracted_value == id_client_ebp_value:
+            if str(extracted_value).strip().lower() == str(id_client_ebp_value).strip().lower():
                 return company
 
         raise Exception(f"No company found with id_client_ebp = {id_client_ebp_value}")
