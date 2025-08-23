@@ -2,70 +2,76 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from app.core.magento_api_client import MagentoAPIClient
 from app.core.erp_database_client import ERPDatabaseClient
 from app.utils.logger import logger
-from app.core.core_utils.field_extractors import extract_amcompany_custom_attribute_value_from_company
+from app.utils.dag_run_time import get_last_dag_run_successful_date
 import json
 
-def cleanup_company(company):
-    """Handles cleanup of a single Magento company"""
+def cleanup_company_for_customer(erp_customer):
+    """Handles cleanup of Magento company for a specific ERP customer if disabled"""
     try:
-        # Extract the EBP customer ID from company custom attributes
-        ebp_customer_id = extract_amcompany_custom_attribute_value_from_company(company, "_1754292691875_875")
+        customer_id = erp_customer["Id"]
         
-        if not ebp_customer_id:
-            logger.warning(f"Skipping Magento company ID {company.get('company_id', 'UNKNOWN')} due to missing EBP customer ID")
-            return True
-
-        # Check if the customer exists in ERP and is enabled for Magento sync
-        erp_customer = None
+        # Check if customer is disabled for Magento sync
+        if erp_customer["xx_company_magento"] != 0 and erp_customer["ActiveState"] == 0:
+            logger.info(f"Skipping enabled customer {customer_id} - no cleanup needed")
+            return True  # Skipped counts as success
+        
+        # Find the Magento company for this customer using the direct lookup
         try:
-            erp_customer = ERPDatabaseClient.Customer.get_by_id(ebp_customer_id)
+            magento_company = MagentoAPIClient.Company.get_by_id_client_ebp(customer_id)
+            
+            if not magento_company:
+                logger.info(f"No Magento company found for disabled ERP customer {customer_id} - nothing to delete")
+                return True  # No company exists, so successful
+            
+            # Delete the company since customer is disabled
+            MagentoAPIClient.Company.delete(magento_company["company_id"])
+            logger.info(f"✅ Deleted Magento company ID {magento_company['company_id']} for disabled ERP customer: {customer_id}")
+            return True
+            
         except Exception as e:
-            logger.error(f"❌ Failed to fetch ERP customer {ebp_customer_id}: {str(e)}", exc_info=True)
+            logger.error(f"❌ Failed to process Magento company for disabled ERP customer {customer_id}: {str(e)}", exc_info=True)
             return False
 
-        # Delete company if it doesn't exist in ERP or sync is disabled
-        if not erp_customer or erp_customer["xx_company_magento"] == 0 or erp_customer["ActiveState"] != 0:
-            try:
-                MagentoAPIClient.Company.delete(company["company_id"])
-                logger.info(f"✅ Deleted Magento company ID {company['company_id']} (ERP customer: {ebp_customer_id})")
-            except Exception as e:
-                logger.error(f"❌ Failed to delete Magento company ID {company['company_id']}: {str(e)}", exc_info=True)
-                return False
-            return True
-        
-        return True
-
     except Exception as e:
-        logger.error(f"❌ Error while processing Magento company ID {company.get('company_id', 'UNKNOWN')}: {str(e)}", exc_info=True)
+        logger.error(f"❌ Error while processing ERP customer {erp_customer.get('Id', 'UNKNOWN')}: {str(e)}", exc_info=True)
         return False
 
 def cleanup_stale_magento_companies(**kwargs):
-    """Main function to cleanup stale Magento companies"""
+    """Main function to cleanup stale Magento companies based on disabled ERP customers"""
     try:
-        logger.info("Starting cleanup of stale Magento companies...")
+        logger.info("Starting cleanup of stale Magento companies based on disabled ERP customers...")
         
-        # Get all Magento companies
+        # Get last successful DAG run date
+        dag_id = kwargs['dag'].dag_id
+        last_run_date = get_last_dag_run_successful_date(dag_id)
+        logger.info(f"Last successful run date: {last_run_date} for cleanup")
+        
+        # Get all customers from DB since last run
         try:
-            magento_companies = MagentoAPIClient.Company.get_all()
-            logger.info(f"Found {len(magento_companies)} Magento companies for cleanup")
+            erp_customers = ERPDatabaseClient.Customer.get_all(last_run_date)
+            logger.info(f"Found {len(erp_customers)} ERP customers to process for cleanup")
         except Exception as e:
-            logger.error(f"❌ Failed to fetch Magento companies: {str(e)}", exc_info=True)
+            logger.error(f"❌ Failed to fetch ERP customers: {str(e)}", exc_info=True)
             raise
 
-        cleanup_success = 0
-        cleanup_failure = 0
+        if not erp_customers:
+            logger.info("No ERP customers found for cleanup")
+            return
 
-        # Process cleanup in parallel
+        success_count = 0
+        failure_count = 0
+
+        # Process all customers in parallel - each worker handles the filtering
         with ThreadPoolExecutor(max_workers=5) as executor:
-            futures = {executor.submit(cleanup_company, company): company for company in magento_companies}
-
+            futures = {executor.submit(cleanup_company_for_customer, customer): customer for customer in erp_customers}
+            
             for future in as_completed(futures):
                 if future.result():
-                    cleanup_success += 1
+                    success_count += 1
                 else:
-                    cleanup_failure += 1
+                    failure_count += 1
 
-        logger.info(f"✅ Company cleanup completed: {cleanup_success} successful, {cleanup_failure} failed")
+        logger.info(f"✅ Company cleanup completed: {success_count} successful/skipped, {failure_count} failed")
 
     except Exception as e:
         logger.error(f"Error during company cleanup: {str(e)}", exc_info=True)
