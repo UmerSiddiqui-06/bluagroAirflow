@@ -13,9 +13,9 @@ def cleanup_customer_for_contact(erp_contact):
         
         # Find the Magento customer for this contact using the direct lookup
         try:
-            magento_customer = MagentoAPIClient.Customer.get_by_id_contact_ebp(contact_id)
-            
-            if not magento_customer:
+            try:
+                magento_customer = MagentoAPIClient.Customer.get_by_id_contact_ebp(contact_id)
+            except Exception as e:
                 logger.info(f"No Magento customer found for ERP contact {contact_id} - nothing to delete")
                 return True  # No customer exists, so successful
             
