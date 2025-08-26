@@ -91,6 +91,7 @@ def send_company_payload(payload):
 
 # --- Worker Function ---
 def process_customer(record):
+    logger.debug(f"Processing customer {record['Id']}")
     """Handles one customer's company sync."""
     try:
         if record["xx_company_magento"] == 0 or record["ActiveState"] != 0:
