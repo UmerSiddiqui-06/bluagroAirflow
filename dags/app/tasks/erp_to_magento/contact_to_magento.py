@@ -144,7 +144,6 @@ def send_address_payload(payload):
     MagentoAPIClient.Address.sync(payload)
     
 def process_contact(record):
-    logger.debug(f"Processing contact {record}")
     try:
         if record["xx_customer_magento"] == 0:
             logger.info(f"Skipping contact {record['Id']} as syncing is disabled")
