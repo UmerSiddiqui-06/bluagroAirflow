@@ -90,7 +90,7 @@ class ERPDatabaseBase:
 # ---------- Customer ----------
 class Customer(ERPDatabaseBase):
     @classmethod
-    def get_all(cls, since_datetime: Optional[str] = None,only_active: bool = False) -> List[Dict[str, Any]]:
+    def get_all(cls, since_datetime: Optional[str] = None) -> List[Dict[str, Any]]:
         """
         Get all customers optionally filtered by modification date.
         
@@ -102,8 +102,6 @@ class Customer(ERPDatabaseBase):
         """
         if since_datetime:
             query = "SELECT * FROM Customer WHERE sysModifiedDate > %s"
-            if only_active:
-                query += " AND ActiveState = 1"
             try:
                 return cls.execute_query(query, (since_datetime,)) or []
             except Exception as e:
