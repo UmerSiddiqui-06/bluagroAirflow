@@ -55,7 +55,7 @@ def generate_company_payload(record):
     custom_attrs = {k: v for k, v in custom_attrs.items() if v is not None}
 
     company_email = record["MainInvoicingContact_Email"]
-    if os.environ.get("OBFUSCATE_EMAIL", "False"):
+    if conf.get('email', 'OBFUSCATE_EMAIL', fallback='False').lower() == 'true':
         company_email = obfuscate_email(company_email) if company_email else None
     return {
         "company_name": record["Name"],

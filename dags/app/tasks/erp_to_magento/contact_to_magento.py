@@ -37,7 +37,7 @@ def generate_customer_payload(record):
     custom_attributes.append({"attribute_code": "id_contact_ebp","value": str(record["Id"])})
 
     email = record["ContactFields_Email"]
-    if os.environ.get("OBFUSCATE_EMAIL", "False"):
+    if conf.get('email', 'OBFUSCATE_EMAIL', fallback='False').lower() == 'true':
         email = obfuscate_email(record["ContactFields_Email"]) if email else None
     
     return {
@@ -63,7 +63,7 @@ def generate_shipping_address_payload(record):
         erp_customer = {}
     custom_attributes = []
     email_contact = record.get("ContactFields_Email")
-    if os.environ.get("OBFUSCATE_EMAIL", "False"):
+    if conf.get('email', 'OBFUSCATE_EMAIL', fallback='False').lower() == 'true':
         email_contact = obfuscate_email(email_contact) if email_contact else None
     if email_contact is not None:
         custom_attributes.append({
@@ -109,7 +109,7 @@ def generate_billing_address_payload(record):
 
     custom_attributes = []
     email_contact = erp_customer.get("MainInvoicingContact_Email")
-    if os.environ.get("OBFUSCATE_EMAIL", "False"):
+    if conf.get('email', 'OBFUSCATE_EMAIL', fallback='False').lower() == 'true':
         email_contact = obfuscate_email(email_contact) if email_contact else None
     if email_contact is not None:
         custom_attributes.append({

@@ -110,8 +110,8 @@ class _Contact:
         "AddressFields_Address4", "AddressFields_ZipCode", "AddressFields_City",
         "AddressFields_State", "AddressFields_CountryIsoCode"
     ]
-    CSV_FILE = conf.get('SMB_CONTACT_CSV', 'contact.csv')
-    SHARE = conf.get('SMB_CONTACT_SHARE')
+    CSV_FILE = conf.get('smb', 'CONTACT_CSV', fallback='contact.csv')
+    SHARE = conf.get('smb', 'CONTACT_SHARE', fallback='')
     _file_initialized = False
     _init_lock = Lock()
 
@@ -180,8 +180,8 @@ class _Contact:
 
 class _ThirdReference:
     KEYS = ["ThirdId", "ItemId", "Reference"]
-    CSV_FILE = conf.get('SMB_THIRDREFERENCE_CSV', 'thirdreference.csv')
-    SHARE = conf.get('SMB_THIRDREFERENCE_SHARE')
+    CSV_FILE = conf.get('smb', 'THIRDREFERENCE_CSV', fallback='third_reference.csv')
+    SHARE = conf.get('smb', 'THIRDREFERENCE_SHARE', fallback='')
     _file_initialized = False
     _init_lock = Lock()
 
@@ -270,7 +270,7 @@ class SMBClient:
     @classmethod
     def _get_latest_timestamped_file(cls, base_filename: str, share: str) -> Optional[str]:
         """List the share and find the latest timestamped file for base_filename."""
-        server = conf.get('SMB_SERVER')
+        server = conf.get('smb', 'SERVER', fallback='')
         files = smbclient.listdir(rf"\\{server}\{share}")
         matching_files = [f for f in files if f.startswith(base_filename) and f.endswith('.csv')]
         if not matching_files:
@@ -288,8 +288,8 @@ class SMBClient:
     @classmethod
     def _create_csv(cls, base_filename: str, headers: Optional[List[str]] = None, share: Optional[str] = None) -> str:
         initialize_smb()
-        server = conf.get('SMB_SERVER')
-        share = share or conf.get('SMB_SHARE')
+        server = conf.get('smb', 'SERVER', fallback='')
+        share = share or conf.get('smb', 'SHARE', fallback='')
 
         filename = cls._generate_timestamped_filename(base_filename)
         # Create CSV text using StringIO, then encode to bytes.
@@ -306,8 +306,8 @@ class SMBClient:
     @classmethod
     def _read_csv(cls, base_filename: str, share: Optional[str] = None) -> pd.DataFrame:
         initialize_smb()
-        server = conf.get('SMB_SERVER')
-        share = share or conf.get('SMB_SHARE')
+        server = conf.get('smb', 'SERVER', fallback='')
+        share = share or conf.get('smb', 'SHARE', fallback='')
 
         filename = cls._get_latest_timestamped_file(base_filename, share)
         if not filename:
@@ -322,8 +322,8 @@ class SMBClient:
     @classmethod
     def _store_csv(cls, df: pd.DataFrame, base_filename: str, share: Optional[str] = None) -> str:
         initialize_smb()
-        server = conf.get('SMB_SERVER')
-        share = share or conf.get('SMB_SHARE')
+        server = conf.get('smb', 'SERVER', fallback='')
+        share = share or conf.get('smb', 'SHARE', fallback='')
 
         filename = cls._get_latest_timestamped_file(base_filename, share)
         if not filename:
@@ -343,13 +343,13 @@ class SMBClient:
     def test_connection(cls) -> bool:
         try:
             initialize_smb()
-            server = conf.get('SMB_SERVER')
+            server = conf.get('smb', 'SERVER', fallback='')
             
             # Test connection to all shares
             shares_to_test = [
-                conf.get('SMB_CUSTOMER_SUBFAMILY_SHARE'),
-                conf.get('SMB_CONTACT_SHARE'),
-                conf.get('SMB_THIRDREFERENCE_SHARE')
+                conf.get('smb', 'CUSTOMER_SUBFAMILY_SHARE', fallback=''),
+                conf.get('smb', 'CONTACT_SHARE', fallback=''),
+                conf.get('smb', 'THIRDREFERENCE_SHARE', fallback='')
             ]
             
             for share in shares_to_test:
