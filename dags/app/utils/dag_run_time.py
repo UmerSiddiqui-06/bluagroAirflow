@@ -1,6 +1,9 @@
 import os
 from datetime import datetime
 from app.utils.logger import logger
+from airflow.models import DagRun
+from airflow.utils.state import State
+from airflow.utils.session import provide_session
 
 @provide_session
 def get_last_dag_run_successful_date(dag_id, session=None):
