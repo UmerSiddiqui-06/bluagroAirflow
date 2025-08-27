@@ -40,31 +40,31 @@ with DAG(
         task_id='sync_customersubfamily_to_magento',
         python_callable=sync_customersubfamily_to_magento,
     )
-    # sync_contact_to_magento_task = PythonOperator(
-    #     task_id='sync_contact_to_magento',
-    #     python_callable=sync_contact_to_magento,
-    # )
-    # sync_customer_to_magento_task = PythonOperator(
-    #     task_id='sync_customer_to_magento',
-    #     python_callable=sync_customer_to_magento,
-    # )
-    # cleanup_stale_magento_companies_task = PythonOperator(
-    #     task_id='cleanup_stale_magento_companies',
-    #     python_callable=cleanup_stale_magento_companies,
-    # )
-    # cleanup_stale_magento_customers_task = PythonOperator(
-    #     task_id='cleanup_stale_magento_customers',
-    #     python_callable=cleanup_stale_magento_customers,
-    # )
-    # sync_third_reference_to_magento_task = PythonOperator(
-    #     task_id='sync_third_reference_to_magento',
-    #     python_callable=sync_third_reference_to_magento,
-    # )
-    # send_buffered_alerts_task = PythonOperator(
-    #     task_id='send_buffered_alerts',
-    #     python_callable=send_buffered_alerts,
-    #     trigger_rule='all_success',
-    # )
+    sync_contact_to_magento_task = PythonOperator(
+        task_id='sync_contact_to_magento',
+        python_callable=sync_contact_to_magento,
+    )
+    sync_customer_to_magento_task = PythonOperator(
+        task_id='sync_customer_to_magento',
+        python_callable=sync_customer_to_magento,
+    )
+    cleanup_stale_magento_companies_task = PythonOperator(
+        task_id='cleanup_stale_magento_companies',
+        python_callable=cleanup_stale_magento_companies,
+    )
+    cleanup_stale_magento_customers_task = PythonOperator(
+        task_id='cleanup_stale_magento_customers',
+        python_callable=cleanup_stale_magento_customers,
+    )
+    sync_third_reference_to_magento_task = PythonOperator(
+        task_id='sync_third_reference_to_magento',
+        python_callable=sync_third_reference_to_magento,
+    )
+    send_buffered_alerts_task = PythonOperator(
+        task_id='send_buffered_alerts',
+        python_callable=send_buffered_alerts,
+        trigger_rule='all_success',
+    )
 
     # Set the task dependencies
-    sync_subfamilies_task #>> sync_contact_to_magento_task >> sync_customer_to_magento_task >> cleanup_stale_magento_companies_task >> cleanup_stale_magento_customers_task >> sync_third_reference_to_magento_task >> send_buffered_alerts_task
+    sync_subfamilies_task >> sync_contact_to_magento_task >> sync_customer_to_magento_task >> cleanup_stale_magento_companies_task >> cleanup_stale_magento_customers_task >> sync_third_reference_to_magento_task >> send_buffered_alerts_task
