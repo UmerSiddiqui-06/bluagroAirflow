@@ -7,10 +7,10 @@ from airflow.operators.python import get_current_context
 
 load_dotenv()
 
-email_recipients = [email.strip() for email in os.getenv("EMAIL_RECIPIENTS", "").split(",") if email]
+email_recipients = [email.strip() for email in conf.get("EMAIL_RECIPIENTS", "").split(",") if email]
 
 # Combined log file for both warnings and errors
-AIRFLOW_HOME = os.getenv("AIRFLOW_HOME", os.path.expanduser("~/airflow"))
+AIRFLOW_HOME = conf.get("AIRFLOW_HOME", os.path.expanduser("~/airflow"))
 ALERT_FILE = os.path.join(AIRFLOW_HOME, "logs", "alert_logs")
 os.makedirs(os.path.dirname(ALERT_FILE), exist_ok=True)
 
@@ -24,8 +24,8 @@ def setup_logger(log_file_name: str = "app.log"):
     if logger.hasHandlers():
         logger.handlers.clear()
 
-    logging_enabled = str_to_bool(os.getenv("LOGGING", "true"))
-    local_logging = str_to_bool(os.getenv("LOCAL_LOGGING", "true"))
+    logging_enabled = str_to_bool(conf.get("LOGGING", "true"))
+    local_logging = str_to_bool(conf.get("LOCAL_LOGGING", "true"))
     
     if not logging_enabled:
         # If LOGGING is false, return a logger with no handlers (no logging at all)

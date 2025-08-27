@@ -14,10 +14,10 @@ load_dotenv()
 # Initialize SMB connection once
 def initialize_smb():
     """Initialize SMB connection with environment variables."""
-    server = os.getenv('SMB_SERVER')
-    username = os.getenv('SMB_USERNAME')
-    password = os.getenv('SMB_PASSWORD')
-    port = int(os.getenv('SMB_PORT')) if os.getenv('SMB_PORT') else None
+    server = conf.get('SMB_SERVER')
+    username = conf.get('SMB_USERNAME')
+    password = conf.get('SMB_PASSWORD')
+    port = int(conf.get('SMB_PORT')) if conf.get('SMB_PORT') else None
     
     if not server or not username:
         raise RuntimeError("SMB configuration missing (SMB_SERVER/SMB_USERNAME).")
@@ -31,8 +31,8 @@ def initialize_smb():
 
 class _CustomerSubFamily:
     KEYS = ['Id', 'Caption']
-    CSV_FILE = os.getenv('SMB_CUSTOMER_SUBFAMILY_CSV', 'customer_subfamily.csv')
-    SHARE = os.getenv('SMB_CUSTOMER_SUBFAMILY_SHARE')
+    CSV_FILE = conf.get('SMB_CUSTOMER_SUBFAMILY_CSV', 'customer_subfamily.csv')
+    SHARE = conf.get('SMB_CUSTOMER_SUBFAMILY_SHARE')
     _file_initialized = False
     _init_lock = Lock()
 
@@ -108,8 +108,8 @@ class _Contact:
         "AddressFields_Address4", "AddressFields_ZipCode", "AddressFields_City",
         "AddressFields_State", "AddressFields_CountryIsoCode"
     ]
-    CSV_FILE = os.getenv('SMB_CONTACT_CSV', 'contact.csv')
-    SHARE = os.getenv('SMB_CONTACT_SHARE')
+    CSV_FILE = conf.get('SMB_CONTACT_CSV', 'contact.csv')
+    SHARE = conf.get('SMB_CONTACT_SHARE')
     _file_initialized = False
     _init_lock = Lock()
 
@@ -178,8 +178,8 @@ class _Contact:
 
 class _ThirdReference:
     KEYS = ["ThirdId", "ItemId", "Reference"]
-    CSV_FILE = os.getenv('SMB_THIRDREFERENCE_CSV', 'thirdreference.csv')
-    SHARE = os.getenv('SMB_THIRDREFERENCE_SHARE')
+    CSV_FILE = conf.get('SMB_THIRDREFERENCE_CSV', 'thirdreference.csv')
+    SHARE = conf.get('SMB_THIRDREFERENCE_SHARE')
     _file_initialized = False
     _init_lock = Lock()
 
@@ -268,7 +268,7 @@ class SMBClient:
     @classmethod
     def _get_latest_timestamped_file(cls, base_filename: str, share: str) -> Optional[str]:
         """List the share and find the latest timestamped file for base_filename."""
-        server = os.getenv('SMB_SERVER')
+        server = conf.get('SMB_SERVER')
         files = smbclient.listdir(rf"\\{server}\{share}")
         matching_files = [f for f in files if f.startswith(base_filename) and f.endswith('.csv')]
         if not matching_files:
@@ -286,8 +286,8 @@ class SMBClient:
     @classmethod
     def _create_csv(cls, base_filename: str, headers: Optional[List[str]] = None, share: Optional[str] = None) -> str:
         initialize_smb()
-        server = os.getenv('SMB_SERVER')
-        share = share or os.getenv('SMB_SHARE')
+        server = conf.get('SMB_SERVER')
+        share = share or conf.get('SMB_SHARE')
 
         filename = cls._generate_timestamped_filename(base_filename)
         # Create CSV text using StringIO, then encode to bytes.
@@ -304,8 +304,8 @@ class SMBClient:
     @classmethod
     def _read_csv(cls, base_filename: str, share: Optional[str] = None) -> pd.DataFrame:
         initialize_smb()
-        server = os.getenv('SMB_SERVER')
-        share = share or os.getenv('SMB_SHARE')
+        server = conf.get('SMB_SERVER')
+        share = share or conf.get('SMB_SHARE')
 
         filename = cls._get_latest_timestamped_file(base_filename, share)
         if not filename:
@@ -320,8 +320,8 @@ class SMBClient:
     @classmethod
     def _store_csv(cls, df: pd.DataFrame, base_filename: str, share: Optional[str] = None) -> str:
         initialize_smb()
-        server = os.getenv('SMB_SERVER')
-        share = share or os.getenv('SMB_SHARE')
+        server = conf.get('SMB_SERVER')
+        share = share or conf.get('SMB_SHARE')
 
         filename = cls._get_latest_timestamped_file(base_filename, share)
         if not filename:
@@ -341,13 +341,13 @@ class SMBClient:
     def test_connection(cls) -> bool:
         try:
             initialize_smb()
-            server = os.getenv('SMB_SERVER')
+            server = conf.get('SMB_SERVER')
             
             # Test connection to all shares
             shares_to_test = [
-                os.getenv('SMB_CUSTOMER_SUBFAMILY_SHARE'),
-                os.getenv('SMB_CONTACT_SHARE'),
-                os.getenv('SMB_THIRDREFERENCE_SHARE')
+                conf.get('SMB_CUSTOMER_SUBFAMILY_SHARE'),
+                conf.get('SMB_CONTACT_SHARE'),
+                conf.get('SMB_THIRDREFERENCE_SHARE')
             ]
             
             for share in shares_to_test:

@@ -1,4 +1,5 @@
 import os
+from airflow.configuration import conf
 from functools import lru_cache
 from threading import Lock
 import contextlib
@@ -19,7 +20,7 @@ class MSSQLConnectionManager:
         """Get MSSQL connection ID from environment variable."""
         with cls._lock:
             if cls._conn_id is None:
-                cls._conn_id = os.getenv("DB_CONN_ID", "mssql_default")
+                cls._conn_id = conf.get("DB_CONN_ID", "mssql_default")
                 
                 if not cls._conn_id:
                     raise ValueError("Missing required DB_CONN_ID environment variable")

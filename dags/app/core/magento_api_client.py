@@ -10,14 +10,14 @@ load_dotenv()
 class MagentoAPIBase:
     @classmethod
     def _get_base_url(cls):
-        base_url = os.getenv("BASE_URL")
+        base_url = conf.get("BASE_URL")
         if not base_url:
             raise ValueError("BASE_URL must be set in the environment variables")
         return base_url
 
     @classmethod
     def _get_headers(cls):
-        token = os.getenv("TOKEN")
+        token = conf.get("TOKEN")
         if not token:
             raise ValueError("TOKEN must be set in the environment variables")
         return {
@@ -242,10 +242,10 @@ class Customer(MagentoAPIBase):
     def create(cls, customer_payload):
         url = f"{cls._get_base_url()}/rest/V1/customers"
         defaults = {
-            "confirmed_email": os.getenv("CONFIRMED_EMAIL"),
-            "created_in": os.getenv("CREATED_IN"),
-            "login_type": os.getenv("LOGIN_TYPE"),
-            "account_lock": os.getenv("ACCOUNT_LOCK"),
+            "confirmed_email": conf.get("CONFIRMED_EMAIL"),
+            "created_in": conf.get("CREATED_IN"),
+            "login_type": conf.get("LOGIN_TYPE"),
+            "account_lock": conf.get("ACCOUNT_LOCK"),
         }
 
         # Remove 'id' if present to avoid Magento treating this as update
