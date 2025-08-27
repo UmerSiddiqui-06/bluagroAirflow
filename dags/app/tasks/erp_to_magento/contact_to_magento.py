@@ -178,7 +178,9 @@ def process_contact(record):
 
 def sync_contact_to_magento(**kwargs):
     try:
-        logger.info("Starting contact sync to Magento")
+        logger.info("#################################################################################################")
+        logger.info("------------------------------Starting contact sync to Magento----------------------------------")
+        logger.info("#################################################################################################")
         dag_id = kwargs['dag'].dag_id
         last_run_date = get_last_dag_run_successful_date(dag_id)
         logger.info(f"Last successful run date: {last_run_date} in sync_contact_to_magento")
@@ -211,4 +213,7 @@ def sync_contact_to_magento(**kwargs):
         logger.error(f"Error during contact sync: {str(e)}", exc_info=True)
         raise
 
-    logger.info("Contact sync task completed")
+    logger.info("#################################################################################################")
+    logger.info("----------------------------Finished contact sync to Magento-------------------------------------")
+    logger.info("#################################################################################################")
+    

@@ -27,8 +27,9 @@ def process_customer_subfamily(record):
 
 def sync_customersubfamily_to_magento(**kwargs):
     try:
-        logger.info("DB connected successfully for customer subfamilies sync")
-
+        logger.info("#################################################################################################")
+        logger.info("------------------------Starting customer subfamilies sync to Magento----------------------------")
+        logger.info("#################################################################################################")
         # Get the last successful DAG run time
         dag_id = kwargs['dag'].dag_id
         last_run_date = get_last_dag_run_successful_date(dag_id)    
@@ -62,4 +63,6 @@ def sync_customersubfamily_to_magento(**kwargs):
         logger.error(f"❌ Error in sync_customersubfamily_to_magento: {str(e)}", exc_info=True)
         raise
     finally:
-        logger.info("DB disconnected for customer subfamilies sync")
+        logger.info("#################################################################################################")
+        logger.info("---------------------------Finished customer subfamilies sync to Magento------------------------------")
+        logger.info("#################################################################################################")

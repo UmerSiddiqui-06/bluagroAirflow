@@ -107,7 +107,9 @@ def process_customer(record):
 # --- Main Task Function for DAG ---
 def sync_customer_to_magento(**kwargs):
     try:
-        logger.info("Starting sync_customer_to_magento...")
+        logger.info("#################################################################################################")
+        logger.info("------------------------------Starting customer sync to Magento----------------------------------")
+        logger.info("#################################################################################################")
 
         dag_id = kwargs['dag'].dag_id
         last_run_date = get_last_dag_run_successful_date(dag_id)
@@ -150,4 +152,6 @@ def sync_customer_to_magento(**kwargs):
         logger.error(f"Error in sync_customer_to_magento: {str(e)}", exc_info=True)
         raise
 
-    logger.info("sync_customer_to_magento task completed successfully")
+    logger.info("#################################################################################################")
+    logger.info("------------------------------Finished customer sync to Magento-----------------------------------")
+    logger.info("#################################################################################################")

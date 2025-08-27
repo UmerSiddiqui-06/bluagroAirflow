@@ -23,7 +23,9 @@ def sync_customer_group_to_erp(**kwargs):
     failure_count = 0
 
     try:
-        logger.info("Starting sync for customer groups to SMB")
+        logger.info("#################################################################################################")
+        logger.info("------------------------Starting sync for customer groups to SMB--------------------------------")
+        logger.info("#################################################################################################")
         dag_id = kwargs['dag'].dag_id
         last_run_date = get_last_dag_run_successful_date(dag_id)
         logger.info(f"Last successful run date: {last_run_date} in sync_customer_group_to_erp")
@@ -52,3 +54,6 @@ def sync_customer_group_to_erp(**kwargs):
         raise
     finally:
         logger.info(f"✅ Customer Group Sync Summary: Success = {success_count}, Failures = {failure_count}")
+        logger.info("#################################################################################################")
+        logger.info("------------------------Finished sync for customer groups to SMB--------------------------------")
+        logger.info("#################################################################################################")

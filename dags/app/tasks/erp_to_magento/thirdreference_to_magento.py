@@ -33,7 +33,9 @@ def process_third_reference(record):
 
 def sync_third_reference_to_magento(**kwargs):
     try:
-        logger.info("DB connected successfully for third reference sync")
+        logger.info("#################################################################################################")
+        logger.info("------------------------Starting third reference sync to Magento----------------------------")
+        logger.info("#################################################################################################")
         dag_id = kwargs['dag'].dag_id
         last_run_date = get_last_dag_run_successful_date(dag_id)
         logger.info(f"Last successful run date: {last_run_date} in sync_third_reference_to_magento")
@@ -59,3 +61,8 @@ def sync_third_reference_to_magento(**kwargs):
         logger.info(f"✅ sync_third_reference_to_magento completed: {success_count} success, {failure_count} failed")
     except Exception as e:
         logger.error(f"❌ Error during third reference sync: {str(e)}", exc_info=True)
+        raise
+    finally:
+        logger.info("#################################################################################################")
+        logger.info("------------------------Finished third reference sync to Magento----------------------------")
+        logger.info("#################################################################################################")

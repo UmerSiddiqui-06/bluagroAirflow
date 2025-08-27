@@ -25,7 +25,9 @@ def sync_custom_reference_to_erp(**kwargs):
     dag_id = kwargs['dag'].dag_id
 
     try:
-        logger.info("Starting sync for custom references to SMB")
+        logger.info("#################################################################################################")
+        logger.info("------------------------Starting sync for custom references to SMB--------------------------------")
+        logger.info("#################################################################################################")
         last_run_date = get_last_dag_run_successful_date(dag_id)
         logger.info(f"Last successful run date: {last_run_date} in sync_custom_reference_to_erp")
 
@@ -51,3 +53,6 @@ def sync_custom_reference_to_erp(**kwargs):
         raise
     finally:
         logger.info(f"✅ Custom Reference Sync Summary: Success = {success_count}, Failures = {failure_count}")
+        logger.info("#################################################################################################")
+        logger.info("------------------------Finished sync for custom references to SMB--------------------------------")
+        logger.info("#################################################################################################")
