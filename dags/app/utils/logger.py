@@ -48,6 +48,8 @@ def setup_logger():
 logger = setup_logger()
 
 def send_buffered_alerts(**kwargs):
+    to_emails = kwargs.get("to_emails")   # optional override from task call
+    subject = kwargs.get("subject") 
     recipients = to_emails or email_recipients
     if not recipients:
         logger.warning("Cannot send alert email: recipient list is empty.")
