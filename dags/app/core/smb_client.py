@@ -15,11 +15,12 @@ load_dotenv()
 # Initialize SMB connection once
 def initialize_smb():
     """Initialize SMB connection with environment variables."""
-    server = conf.get('SMB_SERVER')
-    username = conf.get('SMB_USERNAME')
-    password = conf.get('SMB_PASSWORD')
-    port = int(conf.get('SMB_PORT')) if conf.get('SMB_PORT') else None
-    
+    server = conf.get('smb', 'SERVER', fallback='')
+    username = conf.get('smb', 'USERNAME', fallback='')
+    password = conf.get('smb', 'PASSWORD', fallback='')
+    port_str = conf.get('smb', 'PORT', fallback='')
+    port = int(port_str) if port_str else None
+
     if not server or not username:
         raise RuntimeError("SMB configuration missing (SMB_SERVER/SMB_USERNAME).")
     
@@ -32,8 +33,8 @@ def initialize_smb():
 
 class _CustomerSubFamily:
     KEYS = ['Id', 'Caption']
-    CSV_FILE = conf.get('SMB_CUSTOMER_SUBFAMILY_CSV', 'customer_subfamily.csv')
-    SHARE = conf.get('SMB_CUSTOMER_SUBFAMILY_SHARE')
+    CSV_FILE = conf.get('smb', 'CUSTOMER_SUBFAMILY_CSV', fallback='customer_subfamily.csv')
+    SHARE = conf.get('smb', 'CUSTOMER_SUBFAMILY_SHARE', fallback='')
     _file_initialized = False
     _init_lock = Lock()
 

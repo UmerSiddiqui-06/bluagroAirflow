@@ -20,7 +20,7 @@ class MSSQLConnectionManager:
         """Get MSSQL connection ID from environment variable."""
         with cls._lock:
             if cls._conn_id is None:
-                cls._conn_id = conf.get("DB_CONN_ID", "mssql_default")
+                cls._conn_id = conf.get("database", "DB_CONN_ID", fallback="mssql_default")
                 
                 if not cls._conn_id:
                     raise ValueError("Missing required DB_CONN_ID environment variable")

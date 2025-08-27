@@ -11,14 +11,16 @@ load_dotenv()
 class MagentoAPIBase:
     @classmethod
     def _get_base_url(cls):
-        base_url = conf.get("BASE_URL")
+        # Get the base URL from the environment variable  AIRFLOW__API__BASE_URL
+        base_url = conf.get("api", "BASE_URL", fallback="")
         if not base_url:
             raise ValueError("BASE_URL must be set in the environment variables")
         return base_url
 
     @classmethod
     def _get_headers(cls):
-        token = conf.get("TOKEN")
+        # Get the token from the environment variable AIRFLOW__API__TOKEN
+        token = conf.get("api", "TOKEN", fallback="")
         if not token:
             raise ValueError("TOKEN must be set in the environment variables")
         return {
@@ -243,10 +245,10 @@ class Customer(MagentoAPIBase):
     def create(cls, customer_payload):
         url = f"{cls._get_base_url()}/rest/V1/customers"
         defaults = {
-            "confirmed_email": conf.get("CONFIRMED_EMAIL"),
-            "created_in": conf.get("CREATED_IN"),
-            "login_type": conf.get("LOGIN_TYPE"),
-            "account_lock": conf.get("ACCOUNT_LOCK"),
+            "confirmed_email": conf.get("customer", "CONFIRMED_EMAIL", fallback=None),
+            "created_in": conf.get("customer", "CREATED_IN", fallback=None),
+            "login_type": conf.get("customer", "LOGIN_TYPE", fallback=None),
+            "account_lock": conf.get("customer", "ACCOUNT_LOCK", fallback=None),
         }
 
         # Remove 'id' if present to avoid Magento treating this as update
