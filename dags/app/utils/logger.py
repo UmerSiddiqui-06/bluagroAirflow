@@ -10,7 +10,9 @@ load_dotenv()
 email_recipients = [email.strip() for email in os.getenv("EMAIL_RECIPIENTS", "").split(",") if email]
 
 # Combined log file for both warnings and errors
-ALERT_FILE = "/tmp/alert_logs"
+AIRFLOW_HOME = os.getenv("AIRFLOW_HOME", os.path.expanduser("~/airflow"))
+ALERT_FILE = os.path.join(AIRFLOW_HOME, "logs", "alert_logs")
+os.makedirs(os.path.dirname(ALERT_FILE), exist_ok=True)
 
 def str_to_bool(val):
     return str(val).lower() in ['true', '1', 'yes']

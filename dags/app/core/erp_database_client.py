@@ -221,7 +221,6 @@ class Contact(ERPDatabaseBase):
     def get_all(
         cls,
         since_datetime: Optional[str] = None,
-        xx_customer_magento: Optional[bool] = None
     ) -> List[Dict[str, Any]]:
         query = "SELECT * FROM Contact"
         params = []
@@ -230,9 +229,6 @@ class Contact(ERPDatabaseBase):
         if since_datetime:
             conditions.append("sysModifiedDate > %s")
             params.append(since_datetime)
-        if xx_customer_magento is not None:
-            conditions.append("xx_customer_magento = %s")
-            params.append(xx_customer_magento)
 
         if conditions:
             query += " WHERE " + " AND ".join(conditions)
