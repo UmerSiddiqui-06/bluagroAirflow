@@ -63,7 +63,7 @@ def cleanup_stale_magento_customers(**kwargs):
         
         # Get all contacts from DB since last run
         try:
-            erp_contacts = ERPDatabaseClient.Contact.get_all(last_run_date, 1)
+            erp_contacts = ERPDatabaseClient.Contact.get_all(last_run_date)
             logger.info(f"Found {len(erp_contacts)} ERP contacts to process for cleanup")
         except Exception as e:
             logger.error(f"❌ Failed to fetch ERP contacts: {str(e)}", exc_info=True)

@@ -183,7 +183,7 @@ def sync_contact_to_magento(**kwargs):
         logger.info(f"Last successful run date: {last_run_date} in sync_contact_to_magento")
 
         logger.info("Fetching contacts...")
-        rows = ERPDatabaseClient.Contact.get_all(last_run_date, 1)
+        rows = ERPDatabaseClient.Contact.get_all(last_run_date)
 
         if not rows:
             logger.info("No new contacts to sync")
