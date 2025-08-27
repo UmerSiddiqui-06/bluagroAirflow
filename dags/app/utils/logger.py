@@ -1,19 +1,19 @@
 import logging
 from airflow.configuration import conf
-import os
 from airflow.utils.email import send_email
 from dotenv import load_dotenv
-from airflow.models import DagRun
 from airflow.operators.python import get_current_context
+from typing import List, Dict, Any
+import threading
 
 load_dotenv()
 
 # Uses AIRFLOW__EMAIL__EMAIL_RECIPIENTS environment variable
 email_recipients = [email.strip() for email in conf.get("email", "EMAIL_RECIPIENTS", fallback="").split(",") if email.strip()]
 
-AIRFLOW_HOME = os.getenv("AIRFLOW_HOME", os.path.expanduser("~/airflow"))
-ALERT_FILE = os.path.join(AIRFLOW_HOME, "logs", "alert_logs")
-os.makedirs(os.path.dirname(ALERT_FILE), exist_ok=True)
+# Global in-memory storage for alerts
+alert_buffer = []
+alert_lock = threading.Lock()
 
 def setup_logger():
     logger = logging.getLogger("AppLogger")
@@ -24,18 +24,18 @@ def setup_logger():
 
     formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
 
-    # Alert handler for warnings and errors
-    os.makedirs(os.path.dirname(ALERT_FILE), exist_ok=True)
-
     def emit_alert(record):
         if record.levelno >= logging.WARNING:
             # format() already includes traceback if exc_info=True
             msg = formatter.format(record)
-
-            # Write whole record (message + traceback) as ONE block
-            with open(ALERT_FILE, 'a', encoding='utf-8') as af:
-                af.write(msg)
-                af.write("\n\n")  # separator only once per record
+            
+            # Thread-safe addition to alert buffer
+            with alert_lock:
+                alert_buffer.append({
+                    'message': msg,
+                    'level': record.levelname,
+                    'timestamp': record.created
+                })
 
     alert_handler = logging.Handler()
     alert_handler.setLevel(logging.WARNING)
@@ -53,16 +53,13 @@ def send_buffered_alerts(subject: str = None, to_emails: list = None):
         logger.warning("Cannot send alert email: recipient list is empty.")
         return
 
-    if not os.path.exists(ALERT_FILE):
-        logger.info(f"No alert log file found at {ALERT_FILE}. Nothing to send.")
-        return
+    # Get alerts from buffer (thread-safe)
+    with alert_lock:
+        current_alerts = alert_buffer.copy()
+        alert_buffer.clear()  # Clear the buffer after copying
 
-    try:
-        with open(ALERT_FILE, 'r', encoding='utf-8') as af:
-            content = af.read().strip()
-            entries = content.split("\n\n")  # split into blocks
-    except Exception as e:
-        logger.error(f"Failed to read alert log file: {e}", exc_info=True)
+    if not current_alerts:
+        logger.info("No alerts in buffer. Nothing to send.")
         return
 
     # Get DAG context information
@@ -82,13 +79,8 @@ def send_buffered_alerts(subject: str = None, to_emails: list = None):
     # Use custom subject if provided, otherwise generate one
     email_subject = subject or f"Airflow Alert - {dag_id} - {execution_date}"
 
-    if not content:
-        logger.info("Alert log file is empty. Nothing to send.")
-        try:
-            os.remove(ALERT_FILE)
-        except Exception:
-            pass
-        return
+    # Sort alerts by timestamp (chronological order)
+    current_alerts.sort(key=lambda x: x['timestamp'])
 
     # Create HTML content with DAG info and alerts
     html_content = f"""
@@ -104,12 +96,13 @@ def send_buffered_alerts(subject: str = None, to_emails: list = None):
     <ul>
     """
 
-    for entry in entries:
+    for alert in current_alerts:
+        entry = alert['message']
         if not entry.strip():
             continue
-        if " - ERROR - " in entry:
+        if alert['level'] == 'ERROR':
             html_content += f'<li style="color: red;"><pre>{entry.strip()}</pre></li><hr>'
-        elif " - WARNING - " in entry:
+        elif alert['level'] == 'WARNING':
             html_content += f'<li style="color: orange;"><pre>{entry.strip()}</pre></li><hr>'
         else:
             html_content += f'<li><pre>{entry.strip()}</pre></li><hr>'
@@ -119,6 +112,8 @@ def send_buffered_alerts(subject: str = None, to_emails: list = None):
     try:
         send_email(to=recipients, subject=email_subject, html_content=html_content)
         logger.info(f"Alert email sent successfully to {recipients}")
-        os.remove(ALERT_FILE)
     except Exception as e:
         logger.error(f"Failed to send alert email: {e}", exc_info=True)
+        # If email fails, put alerts back in buffer for next attempt
+        with alert_lock:
+            alert_buffer.extend(current_alerts)
