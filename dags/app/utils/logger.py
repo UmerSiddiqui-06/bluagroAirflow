@@ -14,37 +14,16 @@ AIRFLOW_HOME = conf.get("AIRFLOW_HOME", os.path.expanduser("~/airflow"))
 ALERT_FILE = os.path.join(AIRFLOW_HOME, "logs", "alert_logs")
 os.makedirs(os.path.dirname(ALERT_FILE), exist_ok=True)
 
-def str_to_bool(val):
-    return str(val).lower() in ['true', '1', 'yes']
-
-def setup_logger(log_file_name: str = "app.log"):
+def setup_logger():
     logger = logging.getLogger("AppLogger")
     logger.setLevel(logging.DEBUG)
 
     if logger.hasHandlers():
         logger.handlers.clear()
 
-    logging_enabled = str_to_bool(conf.get("LOGGING", "true"))
-    local_logging = str_to_bool(conf.get("LOCAL_LOGGING", "true"))
-    
-    if not logging_enabled:
-        # If LOGGING is false, return a logger with no handlers (no logging at all)
-        return logger
-    
-    # If we reach here, LOGGING is true
     formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
 
-    # File handler for normal logging (only if LOCAL_LOGGING is True)
-    if local_logging:
-        log_file_path = os.path.join('logs', log_file_name)
-        os.makedirs(os.path.dirname(log_file_path), exist_ok=True)
-
-        file_handler = logging.FileHandler(log_file_path, encoding='utf-8')
-        file_handler.setLevel(logging.DEBUG)
-        file_handler.setFormatter(formatter)
-        logger.addHandler(file_handler)
-
-    # Alert handler for warnings and errors (always set up when LOGGING is true)
+    # Alert handler for warnings and errors
     os.makedirs(os.path.dirname(ALERT_FILE), exist_ok=True)
 
     def emit_alert(record):
