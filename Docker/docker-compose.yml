@@ -31,7 +31,6 @@ services:
       AIRFLOW__CORE__STORE_SERIALIZED_DAGS: "True"
     volumes:
       - ./dags:/opt/airflow/dags
-      - ./logs:/opt/airflow/logs
       - ./requirements.txt:/requirements.txt
       - ./config/airflow.cfg:/opt/airflow/airflow.cfg
       - ./.env:/opt/airflow/.env
@@ -67,7 +66,6 @@ services:
       AIRFLOW__DATABASE__SQL_ALCHEMY_POOL_SIZE: 5
     volumes:
       - ./dags:/opt/airflow/dags
-      - ./logs:/opt/airflow/logs
       - ./requirements.txt:/requirements.txt
       - ./.env:/opt/airflow/.env
     command: >
