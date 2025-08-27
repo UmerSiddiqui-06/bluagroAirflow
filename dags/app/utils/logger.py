@@ -11,7 +11,7 @@ load_dotenv()
 email_recipients = [email.strip() for email in conf.get("EMAIL_RECIPIENTS", "").split(",") if email]
 
 # Combined log file for both warnings and errors
-AIRFLOW_HOME = conf.get("AIRFLOW_HOME", os.path.expanduser("~/airflow"))
+AIRFLOW_HOME = conf.get("email","AIRFLOW_HOME", os.path.expanduser("~/airflow"))
 ALERT_FILE = os.path.join(AIRFLOW_HOME, "logs", "alert_logs")
 os.makedirs(os.path.dirname(ALERT_FILE), exist_ok=True)
 
