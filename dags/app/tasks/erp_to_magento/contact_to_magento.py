@@ -137,11 +137,7 @@ def generate_billing_address_payload(record):
     }
     return payload
 
-def send_customer_payload(payload):
-    MagentoAPIClient.Customer.sync(payload)
 
-def send_address_payload(payload):
-    MagentoAPIClient.Address.sync(payload)
     
 def process_contact(record):
     try:
@@ -159,19 +155,19 @@ def process_contact(record):
                 logger.info(f"Skipping contact {record['Id']} as its customer account is disabled")
                 return True
             payload = generate_customer_payload(record)
-            send_customer_payload(payload)
+            MagentoAPIClient.Customer.sync(payload)
             logger.info(f"✅ Customer for contact {record['Id']} processed successfully")
             UseInvoicingAddressAsDeliveryAddress = erp_customer.get("UseInvoicingAddressAsDeliveryAddress", False)
             if UseInvoicingAddressAsDeliveryAddress:
                 billing_address_payload = generate_billing_address_payload(record)
                 billing_address_payload['default_shipping'] = True
-                send_address_payload(billing_address_payload)
+                MagentoAPIClient.Address.sync(billing_address_payload)
                 logger.info(f"✅ Billing address for contact {record['Id']} processed successfully and set as default shipping address")
                 return True
              
-        send_address_payload(generate_billing_address_payload(record))
+        MagentoAPIClient.Address.sync(generate_billing_address_payload(record))
         logger.info(f"✅ Billing address for contact {record['Id']} processed successfully")
-        send_address_payload(generate_shipping_address_payload(record))
+        MagentoAPIClient.Address.sync(generate_shipping_address_payload(record))
         logger.info(f"✅ Shipping address for contact {record['Id']} processed successfully")
 
         return True

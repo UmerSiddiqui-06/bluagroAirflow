@@ -13,14 +13,12 @@ def generate_customer_group_payload(record):
         "tax_class_id": 3  # Typically 3 for customer groups
     }
 
-def send_customer_group_payload(payload):
-    MagentoAPIClient.CustomerGroup.sync(payload)
 
 def process_customer_subfamily(record):
     """Process a single CustomerSubFamily → Magento Customer Group."""
     try:
         payload = generate_customer_group_payload(record)
-        send_customer_group_payload(payload)
+        MagentoAPIClient.CustomerGroup.sync(payload)
         logger.info(f"✅ Subfamily ({record['Id']}) processed successfully")
         return True
     except Exception as e:

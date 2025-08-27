@@ -15,14 +15,12 @@ def generate_third_reference_payload(record):
         "value": record["Reference"],
     }
 
-def send_third_reference_payload(payload):
-    MagentoAPIClient.CustomReference.sync(payload)
 
 def process_third_reference(record):
     """Generate payload and send it, handling exceptions."""
     try:
         payload = generate_third_reference_payload(record)
-        send_third_reference_payload(payload)
+        MagentoAPIClient.CustomReference.sync(payload)
         logger.info(f"✅ Third reference ({record['Id']}) processed successfully")
         return True
     except Exception as e:

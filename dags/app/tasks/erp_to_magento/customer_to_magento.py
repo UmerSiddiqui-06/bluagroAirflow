@@ -85,9 +85,6 @@ def generate_company_payload(record):
         "customer_ids": customer_ids,
     }
 
-# --- Send Functions ---
-def send_company_payload(payload):
-    MagentoAPIClient.Company.sync(payload)
 
 # --- Worker Function ---
 def process_customer(record):
@@ -98,7 +95,7 @@ def process_customer(record):
             return "skipped"
 
         payload = generate_company_payload(record)
-        send_company_payload(payload)
+        MagentoAPIClient.Company.sync(payload)
         logger.info(f"✅ Company for customer {record['Id']} processed successfully")
         return "success"
 
