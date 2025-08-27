@@ -47,7 +47,7 @@ def setup_logger():
 
 logger = setup_logger()
 
-def send_buffered_alerts(subject: str = None, to_emails: list = None):
+def send_buffered_alerts(**kwargs):
     recipients = to_emails or email_recipients
     if not recipients:
         logger.warning("Cannot send alert email: recipient list is empty.")
