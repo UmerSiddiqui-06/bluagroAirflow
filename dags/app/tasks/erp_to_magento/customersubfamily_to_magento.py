@@ -34,11 +34,10 @@ def sync_customersubfamily_to_magento(**kwargs):
         # Get the last successful DAG run time
         # dag_id = kwargs['dag'].dag_id
         # last_run_date = get_last_dag_run_successful_date(dag_id)
+        get_last_dag_run_successful_date
         context = get_current_context()
-        dag = context['dag']
-
-        # Get the last successful DAG run
-        last_dagrun = dag.get_last_dagrun()
+        dag_id = context['dag'].dag_id
+        last_dagrun = get_last_dag_run_successful_date(dag_id)
         if last_dagrun:
             last_run_date = last_dagrun.execution_date
         else:
