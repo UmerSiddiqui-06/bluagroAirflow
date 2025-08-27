@@ -8,6 +8,7 @@ from datetime import datetime
 from threading import Lock
 from typing import Optional, Dict, List, Any
 from app.utils.logger import logger
+from airflow.configuration import conf
 
 load_dotenv()
 

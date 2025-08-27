@@ -4,6 +4,7 @@ import requests
 from dotenv import load_dotenv
 from app.utils.list_utils import remove_none
 from app.utils.logger import logger
+from airflow.configuration import conf
 # Load environment variables
 load_dotenv()
 

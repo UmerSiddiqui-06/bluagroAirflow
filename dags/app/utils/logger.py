@@ -4,6 +4,7 @@ from airflow.utils.email import send_email
 from dotenv import load_dotenv
 from airflow.models import DagRun
 from airflow.operators.python import get_current_context
+from airflow.configuration import conf
 
 load_dotenv()
 
