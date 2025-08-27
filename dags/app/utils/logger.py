@@ -8,10 +8,10 @@ from airflow.operators.python import get_current_context
 
 load_dotenv()
 
-email_recipients = [email.strip() for email in conf.get("email", "EMAIL_RECIPIENTS", fallback="").split(",") if email]
+# Uses AIRFLOW__EMAIL__EMAIL_RECIPIENTS environment variable
+email_recipients = [email.strip() for email in conf.get("email", "EMAIL_RECIPIENTS", fallback="").split(",") if email.strip()]
 
-# Combined log file for both warnings and errors
-AIRFLOW_HOME = conf.get("AIRFLOW_HOME", os.path.expanduser("~/airflow"))
+AIRFLOW_HOME = os.getenv("AIRFLOW_HOME", os.path.expanduser("~/airflow"))
 ALERT_FILE = os.path.join(AIRFLOW_HOME, "logs", "alert_logs")
 os.makedirs(os.path.dirname(ALERT_FILE), exist_ok=True)
 
