@@ -2,6 +2,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from app.core.magento_api_client import MagentoAPIClient
 from app.core.erp_database_client import ERPDatabaseClient
 from app.utils.dag_run_time import get_last_dag_run_successful_date
+from airflow.operators.python import get_current_context
 from app.utils.logger import logger
 
 MAX_WORKERS = 5  # adjust depending on Magento API limits
@@ -33,9 +34,13 @@ def sync_customersubfamily_to_magento(**kwargs):
         # Get the last successful DAG run time
         # dag_id = kwargs['dag'].dag_id
         # last_run_date = get_last_dag_run_successful_date(dag_id)
-        last_success = context['dag'].get_last_dagrun(include_upstream=True)
-        if last_success:
-            last_run_date = last_success.execution_date
+        context = get_current_context()
+        dag = context['dag']
+
+        # Get the last successful DAG run
+        last_dagrun = dag.get_last_dagrun(include_upstream=True)
+        if last_dagrun:
+            last_run_date = last_dagrun.execution_date
         else:
             last_run_date = None    
         logger.info(f"Last successful run date: {last_run_date}")
