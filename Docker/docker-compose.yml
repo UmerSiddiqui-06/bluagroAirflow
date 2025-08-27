@@ -26,7 +26,7 @@ services:
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres_prod/airflow
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__LOAD_EXAMPLES: "False"
-      AIRFLOW__WEBSERVER__SECRET_KEY: your-secret-key-here
+      AIRFLOW__WEBSERVER__SECRET_KEY: 8915bfd6ac34b9de8b883301528c428fda83c08556a3c119ebc31ebf7b9caa67
       AIRFLOW__WEBSERVER__DAG_DISCOVERY_SAFE_MODE: "False"
       AIRFLOW__CORE__STORE_SERIALIZED_DAGS: "True"
     volumes:
@@ -62,11 +62,13 @@ services:
     environment:
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres_prod/airflow
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__WEBSERVER__SECRET_KEY: 8915bfd6ac34b9de8b883301528c428fda83c08556a3c119ebc31ebf7b9caa67  # ADDED THIS LINE
       AIRFLOW__SCHEDULER__DAG_DIR_LIST_INTERVAL: 30
       AIRFLOW__DATABASE__SQL_ALCHEMY_POOL_SIZE: 5
     volumes:
       - ./dags:/opt/airflow/dags
       - ./requirements.txt:/requirements.txt
+      - ./config/airflow.cfg:/opt/airflow/airflow.cfg  # ADDED CONFIG VOLUME
       - ./.env:/opt/airflow/.env
     command: >
       bash -c "
