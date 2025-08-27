@@ -32,16 +32,8 @@ def sync_customersubfamily_to_magento(**kwargs):
         logger.info("DB connected successfully for customer subfamilies sync")
 
         # Get the last successful DAG run time
-        # dag_id = kwargs['dag'].dag_id
-        # last_run_date = get_last_dag_run_successful_date(dag_id)
-        get_last_dag_run_successful_date
-        context = get_current_context()
-        dag_id = context['dag'].dag_id
-        last_dagrun = get_last_dag_run_successful_date(dag_id)
-        if last_dagrun:
-            last_run_date = last_dagrun.execution_date
-        else:
-            last_run_date = None    
+        dag_id = kwargs['dag'].dag_id
+        last_run_date = get_last_dag_run_successful_date(dag_id)    
         logger.info(f"Last successful run date: {last_run_date}")
 
         # Fetch subfamilies
