@@ -62,7 +62,7 @@ def sync_customersubfamily_to_magento(**kwargs):
     except Exception as e:
         logger.error(f"❌ Error in sync_customersubfamily_to_magento: {str(e)}", exc_info=True)
         raise
-    finally:
-        logger.info("#################################################################################################")
-        logger.info("---------------------------Finished customer subfamilies sync to Magento------------------------------")
-        logger.info("#################################################################################################")
+        
+    logger.info("#################################################################################################")
+    logger.info("---------------------------Finished customer subfamilies sync to Magento------------------------------")
+    logger.info("#################################################################################################")

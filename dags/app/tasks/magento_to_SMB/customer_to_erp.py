@@ -96,8 +96,8 @@ def sync_customer_to_erp(**kwargs):
         logger.error(f"❌ Customer sync failed: {str(e)}", exc_info=True)
         raise
 
-    finally:
-        logger.info(f"✅ Customer Sync Summary: Success = {success_count}, Failures = {failure_count}")
-        logger.info("#################################################################################################")
-        logger.info("-------------------------------Finished customer sync to SMB-------------------------------------")
-        logger.info("#################################################################################################")
+    
+    logger.info(f"✅ Customer Sync Summary: Success = {success_count}, Failures = {failure_count}")
+    logger.info("#################################################################################################")
+    logger.info("-------------------------------Finished customer sync to SMB-------------------------------------")
+    logger.info("#################################################################################################")

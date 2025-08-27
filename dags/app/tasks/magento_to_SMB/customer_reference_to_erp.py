@@ -51,8 +51,8 @@ def sync_custom_reference_to_erp(**kwargs):
     except Exception as e:
         logger.error(f"❌ Error in sync_custom_reference_to_erp: {e}", exc_info=True)
         raise
-    finally:
-        logger.info(f"✅ Custom Reference Sync Summary: Success = {success_count}, Failures = {failure_count}")
-        logger.info("#################################################################################################")
-        logger.info("------------------------Finished sync for custom references to SMB--------------------------------")
-        logger.info("#################################################################################################")
+    
+    logger.info(f"✅ Custom Reference Sync Summary: Success = {success_count}, Failures = {failure_count}")
+    logger.info("#################################################################################################")
+    logger.info("------------------------Finished sync for custom references to SMB--------------------------------")
+    logger.info("#################################################################################################")

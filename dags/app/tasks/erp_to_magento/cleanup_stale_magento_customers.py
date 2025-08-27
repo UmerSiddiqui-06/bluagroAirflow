@@ -54,7 +54,9 @@ def cleanup_customer_for_contact(erp_contact):
 def cleanup_stale_magento_customers(**kwargs):
     """Main function to cleanup stale Magento customers"""
     try:
-        logger.info("Starting cleanup of stale Magento customers...")
+        logger.info("#################################################################################################")
+        logger.info("--------------------------Starting cleanup of stale Magento customers----------------------------")
+        logger.info("#################################################################################################")
         
         # Get last successful DAG run date
         dag_id = kwargs['dag'].dag_id
@@ -92,4 +94,6 @@ def cleanup_stale_magento_customers(**kwargs):
         logger.error(f"Error during customer cleanup: {str(e)}", exc_info=True)
         raise
 
-    logger.info("Customer cleanup task completed")
+    logger.info("#################################################################################################")
+    logger.info("--------------------------Finished cleanup of stale Magento customers----------------------------")
+    logger.info("#################################################################################################")

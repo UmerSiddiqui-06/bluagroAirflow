@@ -52,8 +52,8 @@ def sync_customer_group_to_erp(**kwargs):
     except Exception as e:
         logger.error(f"❌ Error in sync_customer_group_to_erp: {e}", exc_info=True)
         raise
-    finally:
-        logger.info(f"✅ Customer Group Sync Summary: Success = {success_count}, Failures = {failure_count}")
-        logger.info("#################################################################################################")
-        logger.info("------------------------Finished sync for customer groups to SMB--------------------------------")
-        logger.info("#################################################################################################")
+    
+    logger.info(f"✅ Customer Group Sync Summary: Success = {success_count}, Failures = {failure_count}")
+    logger.info("#################################################################################################")
+    logger.info("------------------------Finished sync for customer groups to SMB--------------------------------")
+    logger.info("#################################################################################################")

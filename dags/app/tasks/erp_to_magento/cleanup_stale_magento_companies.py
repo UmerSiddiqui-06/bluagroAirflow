@@ -49,7 +49,9 @@ def cleanup_company_for_customer(erp_customer):
 def cleanup_stale_magento_companies(**kwargs):
     """Main function to cleanup stale Magento companies based on disabled ERP customers"""
     try:
-        logger.info("Starting cleanup of stale Magento companies based on disabled ERP customers...")
+        logger.info("#################################################################################################")
+        logger.info("--------------------------Starting cleanup of stale Magento companies----------------------------")
+        logger.info("#################################################################################################")
         
         # Get last successful DAG run date
         dag_id = kwargs['dag'].dag_id
@@ -87,4 +89,6 @@ def cleanup_stale_magento_companies(**kwargs):
         logger.error(f"Error during company cleanup: {str(e)}", exc_info=True)
         raise
 
-    logger.info("Company cleanup task completed")
+    logger.info("#################################################################################################")
+    logger.info("--------------------------Finished cleanup of stale Magento companies----------------------------")
+    logger.info("#################################################################################################")

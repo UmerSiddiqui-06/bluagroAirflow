@@ -62,7 +62,7 @@ def sync_third_reference_to_magento(**kwargs):
     except Exception as e:
         logger.error(f"❌ Error during third reference sync: {str(e)}", exc_info=True)
         raise
-    finally:
-        logger.info("#################################################################################################")
-        logger.info("------------------------Finished third reference sync to Magento----------------------------")
-        logger.info("#################################################################################################")
+    
+    logger.info("#################################################################################################")
+    logger.info("------------------------Finished third reference sync to Magento----------------------------")
+    logger.info("#################################################################################################")
