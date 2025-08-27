@@ -27,9 +27,6 @@ with DAG(
     dag_id='magento_to_erp_sync',
     default_args=default_args,
     description='Sync Magento entities to ERP',
-    schedule='@daily',
-    start_date=datetime(2025, 7, 18),
-    catchup=False,
     tags=['magento', 'erp'],
     max_active_runs=1,
 ) as dag:
