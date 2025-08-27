@@ -1,6 +1,6 @@
 from app.core.magento_api_client import MagentoAPIClient
 from app.core.smb_client import SMBClient
-from app.utils.dag_run_time import get_last_dag_run_successful_date, store_successful_run_time
+from app.utils.dag_run_time import get_last_dag_run_successful_date
 from app.utils.logger import logger
 from datetime import datetime
 from app.core.core_utils.field_extractors import extract_custom_attribute_value
