@@ -61,6 +61,8 @@ def generate_company_payload(record):
     return {
         "company_name": record["Name"],
         "legal_name": record["Name"],
+        "status": conf.get("company", "COMPANY_STATUS", fallback=1),
+        "admin_email_store": conf.get("company", "ADMIN_EMAIL_STORE", fallback=1),
         "company_email": company_email,
         "telephone": record["MainInvoicingContact_CellPhone"],
         "vat_tax_id": record["IntracommunityVATNumber"],
