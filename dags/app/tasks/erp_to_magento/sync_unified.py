@@ -78,7 +78,7 @@ def sync_unified(**kwargs):
                 logger.error(f"❌ Error processing customer {customer['id']} for cleanup: {str(e)}")
                 failure_count += 1
 
-        logger.info(f"✅ Company cleanup completed
+        logger.info(f"✅ Company cleanup completed")
 
     except Exception as e:
         logger.error(f"Error during company cleanup: {str(e)}")
