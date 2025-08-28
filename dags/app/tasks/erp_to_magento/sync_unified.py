@@ -36,7 +36,6 @@ def sync_unified(**kwargs):
                     logger.info(f"✅ Successfully processed customer {record['Id']}")
             except Exception as e:
                 logger.error(f"❌ Failed to process customer {record['Id']}: {str(e)}", exc_info=True)
-                failure_count += 1
         logger.info(f"✅ sync_customer_to_magento finished")
 
     except Exception as e:
@@ -73,10 +72,9 @@ def sync_unified(**kwargs):
             try:
                 result = cleanup_company(customer)
                 if result == "success":
-                    logger.info(f"✅ Successfully processed customer {customer['id']} for cleanup")
+                    logger.info(f"✅ Successfully processed customer {customer['Id']} for cleanup")
             except Exception as e:
-                logger.error(f"❌ Error processing customer {customer['id']} for cleanup: {str(e)}")
-                failure_count += 1
+                logger.error(f"❌ Error processing customer {customer['Id']} for cleanup: {str(e)}")
 
         logger.info(f"✅ Company cleanup completed")
 
