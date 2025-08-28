@@ -16,8 +16,6 @@ def generate_customer_group_payload(record):
 
 def process_customer_subfamily(record):
     """Process a single CustomerSubFamily → Magento Customer Group."""
-    try:
-        payload = generate_customer_group_payload(record)
-        MagentoAPIClient.CustomerGroup.sync(payload)
-    except Exception as e:
-        raise Exception(f"Failed to process customer subfamily {record['Id']}: {str(e)}")
+    payload = generate_customer_group_payload(record)
+    MagentoAPIClient.CustomerGroup.sync(payload)
+    return "success"

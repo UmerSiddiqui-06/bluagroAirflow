@@ -328,6 +328,18 @@ class ThirdReference(ERPDatabaseBase):
         except Exception as e:
             logger.error(f"Failed to fetch ThirdReference by ItemId {item_id} and ThirdId {third_id}: {str(e)}")
             return None
+    
+    @classmethod
+    @lru_cache(maxsize=2048)
+    def get_by_third_id(cls, third_id: int) -> List[Dict[str, Any]]:
+        if third_id is None:
+            return []
+        query = "SELECT * FROM ThirdReference WHERE ThirdId = %s"
+        try:
+            return cls.execute_query(query, (third_id,)) or []
+        except Exception as e:
+            logger.error(f"Failed to fetch ThirdReference by ThirdId {third_id}: {str(e)}")
+            return []
 
 # ---------- Central Client Wrapper ----------
 class ERPDatabaseClient:
