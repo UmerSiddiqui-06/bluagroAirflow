@@ -61,6 +61,7 @@ def generate_company_payload(record):
     company_email = record["MainInvoicingContact_Email"]
     if conf.get('email', 'OBFUSCATE_EMAIL', fallback='False').lower() == 'true':
         company_email = obfuscate_email(company_email) if company_email else None
+    logger.debug((MagentoAPIClient.CustomerGroup.get_by_id_subfamily_ebp(record["SubFamilyId"] or record["Id"]) or {}).get("id"))
     return {
         "company_name": record["Name"],
         "legal_name": record["Name"],
