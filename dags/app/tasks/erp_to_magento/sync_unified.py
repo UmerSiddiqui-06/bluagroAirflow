@@ -27,27 +27,20 @@ def sync_unified(**kwargs):
 
         logger.info(f"Found {len(rows)} customers to process")
 
-        success_count = 0
-        failure_count = 0
-        skipped_count = 0
-
         for record in rows:
-            result = process_customer(record)
-            if result == "success":
-                success_count += 1
-            elif result == "failed":
+            try:
+                result = process_customer(record)
+                if result == "skipped":
+                    logger.info(f"Skipping customer {record['Id']} as its syncing is disabled")
+                elif result == "success":
+                    logger.info(f"✅ Successfully processed customer {record['Id']}")
+            except Exception as e:
+                logger.error(f"❌ Failed to process customer {record['Id']}: {str(e)}", exc_info=True)
                 failure_count += 1
-            elif result == "skipped":
-                skipped_count += 1
-
-        logger.info(
-            f"✅ sync_customer_to_magento finished: "
-            f"{success_count} success, {failure_count} failed, {skipped_count} skipped"
-        )
+        logger.info(f"✅ sync_customer_to_magento finished")
 
     except Exception as e:
         logger.error(f"Error in sync_customer_to_magento: {str(e)}", exc_info=True)
-        raise
 
     logger.info("#################################################################################################")
     logger.info("------------------------------Finished customer sync to Magento-----------------------------------")
@@ -75,21 +68,20 @@ def sync_unified(**kwargs):
             logger.info("No ERP customers found for cleanup")
             return
 
-        success_count = 0
-        failure_count = 0
-
         # Process all customers in parallel - each worker handles the filtering
         for customer in erp_customers:
-            if cleanup_company(customer):
-                success_count += 1
-            else:
+            try:
+                result = cleanup_company(customer)
+                if result == "success":
+                    logger.info(f"✅ Successfully processed customer {customer['id']} for cleanup")
+            except Exception as e:
+                logger.error(f"❌ Error processing customer {customer['id']} for cleanup: {str(e)}")
                 failure_count += 1
 
-        logger.info(f"✅ Company cleanup completed: {success_count} successful/skipped, {failure_count} failed")
+        logger.info(f"✅ Company cleanup completed
 
     except Exception as e:
-        logger.error(f"Error during company cleanup: {str(e)}", exc_info=True)
-        raise
+        logger.error(f"Error during company cleanup: {str(e)}")
 
     logger.info("#################################################################################################")
     logger.info("-------------------------------------Finished cleanup -------------------------------------------")
