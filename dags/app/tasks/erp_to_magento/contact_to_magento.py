@@ -10,6 +10,8 @@ from app.utils.obfuscate_email import obfuscate_email
 from airflow.configuration import conf
 import os
 
+from app.tasks.erp_to_magento.thirdreference_to_magento import process_thirdreference
+
 def generate_customer_payload(record):
     custom_attributes = []
 
