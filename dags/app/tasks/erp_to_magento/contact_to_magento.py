@@ -151,27 +151,42 @@ def process_contact(record):
         if not erp_customer:
             logger.info(f"Skipping contact {record['Id']} as associated customer {record['AssociatedCustomerId']} not found")
             return True  # skip without failure
-        else:
-            if erp_customer["xx_company_magento"]==0 or erp_customer["ActiveState"] !=0:
-                logger.info(f"Skipping contact {record['Id']} as its customer account is disabled")
-                return True
-            payload = generate_customer_payload(record)
-            MagentoAPIClient.Customer.sync(payload)
-            logger.info(f"✅ Customer for contact {record['Id']} processed successfully")
-            UseInvoicingContactAsDeliveryContact = erp_customer.get("UseInvoicingContactAsDeliveryContact", False)
-            if UseInvoicingContactAsDeliveryContact:
-                billing_address_payload = generate_billing_address_payload(record)
-                billing_address_payload['default_shipping'] = True
-                MagentoAPIClient.Address.sync(billing_address_payload)
-                logger.info(f"✅ Billing address for contact {record['Id']} processed successfully and set as default shipping address")
-                return True
-             
-        MagentoAPIClient.Address.sync(generate_billing_address_payload(record))
-        logger.info(f"✅ Billing address for contact {record['Id']} processed successfully")
-        MagentoAPIClient.Address.sync(generate_shipping_address_payload(record))
-        logger.info(f"✅ Shipping address for contact {record['Id']} processed successfully")
 
-        return True
+        if erp_customer["xx_company_magento"]==0 or erp_customer["ActiveState"] !=0:
+            logger.info(f"Skipping contact {record['Id']} as its customer account is disabled")
+            return True
+            
+        try:
+            MagentoAPIClient.Customer.sync(generate_customer_payload(record))
+            logger.info(f"✅ Customer for contact {record['Id']} processed successfully")
+        except Exception as e:
+            logger.error(f"❌ Failed to process customer for contact {record['Id']}: {str(e)}")
+            return False
+
+        UseInvoicingContactAsDeliveryContact = erp_customer.get("UseInvoicingContactAsDeliveryContact", False)
+        if UseInvoicingContactAsDeliveryContact:
+            billing_address_payload = generate_billing_address_payload(record)
+            billing_address_payload['default_shipping'] = True
+            try:
+                MagentoAPIClient.Address.sync(billing_address_payload)
+                logger.info(f"✅ Billing + shipping address for contact {record['Id']} processed successfully")
+            except Exception as e:
+                logger.error(f"❌ Failed to process billing + shipping address for contact {record['Id']}: {str(e)}")
+            return False
+        
+        try:     
+            MagentoAPIClient.Address.sync(generate_billing_address_payload(record))
+            logger.info(f"✅ Billing address for contact {record['Id']} processed successfully")
+        except Exception as e:
+            logger.error(f"❌ Failed to process billing address for contact {record['Id']}: {str(e)}")
+            return False
+
+        try:
+            MagentoAPIClient.Address.sync(generate_shipping_address_payload(record))
+            logger.info(f"✅ Shipping address for contact {record['Id']} processed successfully")
+        except Exception as e:
+            logger.error(f"❌ Failed to process shipping address for contact {record['Id']}: {str(e)}")
+            return False
     except Exception as e:
         logger.error(f"❌ Failed to process contact {record['Id']}: {str(e)}", exc_info=True)
         return False
