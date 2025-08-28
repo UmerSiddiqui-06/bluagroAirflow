@@ -1,6 +1,5 @@
 from app.tasks.erp_to_magento.customer_to_magento import process_customer
-from app.tasks.erp_to_magento.cleanup_stale_magento_customers import cleanup_stale_magento_customers
-from app.tasks.erp_to_magento.cleanup_stale_magento_companies import cleanup_stale_magento_companies
+from app.tasks.erp_to_magento.cleanup import cleanup
 from app.utils.logger import send_buffered_alerts
 from app.utils.logger import logger
 from app.utils.dag_run_time import get_last_dag_run_successful_date
@@ -55,23 +54,13 @@ def sync_unified(**kwargs):
     logger.info("#################################################################################################")
 
     logger.info("#################################################################################################")
-    logger.info("------------------------------Starting cleanup of stale Magento companies------------------------")
+    logger.info("-------------------------------------Starting cleanup -------------------------------------------")
     logger.info("#################################################################################################")
 
-    cleanup_stale_magento_companies(**kwargs)
+    cleanup(**kwargs)
 
     logger.info("#################################################################################################")
-    logger.info("------------------------------Finished cleanup of stale Magento companies------------------------")
-    logger.info("#################################################################################################")
-
-    logger.info("#################################################################################################")
-    logger.info("------------------------------Starting cleanup of stale Magento customers------------------------")
-    logger.info("#################################################################################################")
-
-    cleanup_stale_magento_customers(**kwargs)
-
-    logger.info("#################################################################################################")
-    logger.info("------------------------------Finished cleanup of stale Magento customers------------------------")
+    logger.info("-------------------------------------Finished cleanup -------------------------------------------")
     logger.info("#################################################################################################")
 
     send_buffered_alerts(**kwargs)
