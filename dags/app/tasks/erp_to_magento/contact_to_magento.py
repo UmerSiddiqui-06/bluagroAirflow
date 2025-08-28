@@ -198,14 +198,11 @@ def sync_contact_to_magento(**kwargs):
         success_count = 0
         failure_count = 0
 
-        with ThreadPoolExecutor(max_workers=5) as executor:
-            futures = {executor.submit(process_contact, record): record for record in rows}
-
-            for future in as_completed(futures):
-                if future.result():
-                    success_count += 1
-                else:
-                    failure_count += 1
+        for record in rows:
+            if process_contact(record):
+                success_count += 1
+            else:
+                failure_count += 1
 
         logger.info(f"✅ Sync completed: {success_count} successful, {failure_count} failed")
 
@@ -216,4 +213,3 @@ def sync_contact_to_magento(**kwargs):
     logger.info("#################################################################################################")
     logger.info("----------------------------Finished contact sync to Magento-------------------------------------")
     logger.info("#################################################################################################")
-    
