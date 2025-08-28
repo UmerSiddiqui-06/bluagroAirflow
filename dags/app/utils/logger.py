@@ -111,7 +111,6 @@ def send_buffered_alerts(**kwargs):
 
     try:
         send_email(to=recipients, subject=email_subject, html_content=html_content)
-        logger.info(f"Alert email sent successfully to {recipients}")
     except Exception as e:
         logger.error(f"Failed to send alert email: {e}", exc_info=True)
         # If email fails, put alerts back in buffer for next attempt
