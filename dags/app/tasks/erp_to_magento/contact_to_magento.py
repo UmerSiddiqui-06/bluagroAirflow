@@ -158,8 +158,8 @@ def process_contact(record):
             payload = generate_customer_payload(record)
             MagentoAPIClient.Customer.sync(payload)
             logger.info(f"✅ Customer for contact {record['Id']} processed successfully")
-            UseInvoicingAddressAsDeliveryAddress = erp_customer.get("UseInvoicingAddressAsDeliveryAddress", False)
-            if UseInvoicingAddressAsDeliveryAddress:
+            UseInvoicingContactAsDeliveryContact = erp_customer.get("UseInvoicingContactAsDeliveryContact", False)
+            if UseInvoicingContactAsDeliveryContact:
                 billing_address_payload = generate_billing_address_payload(record)
                 billing_address_payload['default_shipping'] = True
                 MagentoAPIClient.Address.sync(billing_address_payload)
