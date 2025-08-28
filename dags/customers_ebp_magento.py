@@ -5,7 +5,7 @@ import os
 from dotenv import load_dotenv
 
 # Load environment variables
-load_dotenv()
+load_dotenv('./app/.env')
 
 # --- Task Imports ---
 from app.tasks.erp_to_magento.sync_unified import sync_unified

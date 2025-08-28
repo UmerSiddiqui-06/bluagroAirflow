@@ -3,14 +3,11 @@ import os
 from io import BytesIO, StringIO
 import smbclient
 from app.core.erp_database_client import ERPDatabaseClient
-from dotenv import load_dotenv
 from datetime import datetime
 from threading import Lock
 from typing import Optional, Dict, List, Any
 from app.utils.logger import logger
 from airflow.configuration import conf
-
-load_dotenv()
 
 # Initialize SMB connection once
 def initialize_smb():

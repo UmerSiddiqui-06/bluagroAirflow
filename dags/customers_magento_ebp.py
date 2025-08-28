@@ -5,7 +5,7 @@ import os
 from dotenv import load_dotenv
 
 # Load environment variables
-load_dotenv()
+load_dotenv('./app/.env')
 
 # --- Task Imports ---
 from app.tasks.magento_to_SMB.sync_unified import sync_unified
