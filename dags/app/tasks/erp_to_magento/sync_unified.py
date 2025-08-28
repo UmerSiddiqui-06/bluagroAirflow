@@ -1,5 +1,4 @@
 from app.tasks.erp_to_magento.customer_to_magento import process_customer
-from app.tasks.erp_to_magento.cleanup_customer import cleanup_customer
 from app.tasks.erp_to_magento.cleanup_company import cleanup_company
 from app.utils.logger import send_buffered_alerts
 from app.utils.logger import logger
@@ -81,7 +80,7 @@ def sync_unified(**kwargs):
 
         # Process all customers in parallel - each worker handles the filtering
         for customer in erp_customers:
-            if cleanup_company_for_customer(customer):
+            if cleanup_company(customer):
                 success_count += 1
             else:
                 failure_count += 1
