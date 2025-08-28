@@ -77,7 +77,7 @@ def generate_shipping_address_payload(record):
         "firstname": record.get("ContactFields_FirstName"),
         "lastname": record.get("ContactFields_Name"),
         "prefix": record.get("ContactFields_Civility"),
-        "telephone": record.get("ContactFields_Cellphone") or record.get("ContactFields_Telephone"),
+        "telephone": record.get("ContactFields_CellPhone") or record.get("ContactFields_Phone"),
         "street": street,
         "postcode": record.get("AddressFields_ZipCode"),
         "city": record.get("AddressFields_City"),
