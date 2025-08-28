@@ -5,6 +5,7 @@ from app.utils.logger import logger
 from app.utils.dag_run_time import get_last_dag_run_successful_date
 import json
 from app.core.core_utils.field_extractors import extract_amcompany_custom_attribute_value_from_customer
+from app.tasks.erp_to_magento.cleanup_custom_reference import cleanup_custom_reference
 def cleanup_customer(erp_contact):
     """Handles cleanup of Magento customer for a specific ERP contact"""
     contact_id = erp_contact["Id"]
@@ -34,7 +35,16 @@ def cleanup_customer(erp_contact):
     # Delete the customer if needed
     if should_delete:
         MagentoAPIClient.Customer.delete(magento_customer["id"])
-        logger.info(f"✅ Deleted Magento customer ID {magento_customer['id']} for {delete_reason} (contact: {contact_id})")
+        third_refs = ERPDatabaseClient.ThirdReference.get_by_third_id(contact_id)
+        for third_ref in third_refs:
+            try:
+                result = cleanup_custom_reference(third_ref)
+                if result == "skipped":
+                    logger.info(f"Skipping third reference for contact {contact_id} as its syncing is disabled")
+                elif result == "success":
+                    logger.info(f"✅ Deleted custom reference for contact {contact_id}")
+            except Exception as e:
+                logger.error(f"Failed to delete custom reference for contact {contact_id}: {str(e)}")
         return "success"
     else:
         logger.info(f"Skipping enabled contact {contact_id} with company association - no cleanup needed")
