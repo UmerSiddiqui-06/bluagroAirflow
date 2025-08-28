@@ -96,6 +96,7 @@ def generate_company_payload(record):
 def process_customer(record):
     """Handles one customer's company sync."""
     try:
+        logger.info(f"🚀 Processing customer {record['Id']}")
         if record["xx_company_magento"] == 0 or record["ActiveState"] != 0:
             logger.info(f"Skipping customer {record['Id']} as its syncing is disabled")
             return "skipped"
