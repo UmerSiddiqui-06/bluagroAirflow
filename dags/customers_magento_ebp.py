@@ -12,19 +12,21 @@ from app.tasks.magento_to_SMB.sync_unified import sync_unified
 
 # --- Airflow DAG Configuration ---
 default_args = {
-    'owner': 'airflow',
+    'owner': 'Lewis Chavas',
     'depends_on_past': False,
-    'retries': 3,
+    'retries': 0,
     'retry_delay': timedelta(minutes=5),
     'email_on_failure': True,
     'email_on_retry': False,
 }
 
 with DAG(
-    dag_id='magento_to_erp_sync',
+    dag_id='customer_magento_ebp',
     default_args=default_args,
-    description='Sync Magento entities to ERP',
-    tags=['magento', 'erp'],
+    description='Customer accounts and addresses Magento > EBP ',
+    schedule=None,
+    start_date=datetime(2025,7,15),
+    tags=['magento', 'ebp'],
     max_active_runs=1,
 ) as dag:
 
