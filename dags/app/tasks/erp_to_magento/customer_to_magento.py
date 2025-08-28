@@ -150,19 +150,14 @@ def sync_customer_to_magento(**kwargs):
         failure_count = 0
         skipped_count = 0
 
-        # ThreadPoolExecutor to parallelize within single task
-        max_workers = 10  # tune based on system and API limits
-        with ThreadPoolExecutor(max_workers=max_workers) as executor:
-            futures = [executor.submit(process_customer, record) for record in rows]
-
-            for future in as_completed(futures):
-                result = future.result()
-                if result == "success":
-                    success_count += 1
-                elif result == "failed":
-                    failure_count += 1
-                elif result == "skipped":
-                    skipped_count += 1
+        for record in rows:
+            result = process_customer(record)
+            if result == "success":
+                success_count += 1
+            elif result == "failed":
+                failure_count += 1
+            elif result == "skipped":
+                skipped_count += 1
 
         logger.info(
             f"✅ sync_customer_to_magento finished: "
