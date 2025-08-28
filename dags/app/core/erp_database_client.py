@@ -135,22 +135,6 @@ class Customer(ERPDatabaseBase):
         except Exception as e:
             logger.error(f"Failed to fetch customer by ID {id}: {str(e)}")
             return None
-    @classmethod
-    @lru_cache(maxsize=1024)
-    def get_all_distinct_subfamily_ids(cls) -> List[str]:
-        """
-        Get all unique CustomerSubFamily IDs from customers.
-        
-        Returns:
-            List of unique CustomerSubFamily IDs
-        """
-        query = "SELECT DISTINCT SubFamilyId FROM Customer WHERE SubFamilyId IS NOT NULL"
-        try:
-            rows = cls.execute_query(query)
-            return [row['SubFamilyId'] for row in rows if row.get('SubFamilyId') is not None]
-        except Exception as e:
-            logger.error(f"Failed to fetch unique CustomerSubFamily IDs: {str(e)}")
-            return []
 
 # ---------- CustomerSubFamily ----------
 class CustomerSubFamily(ERPDatabaseBase):
