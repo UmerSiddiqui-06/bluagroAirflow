@@ -1,5 +1,6 @@
 from app.tasks.erp_to_magento.customer_to_magento import process_customer
-from app.tasks.erp_to_magento.cleanup import cleanup
+from app.tasks.erp_to_magento.cleanup_customer import cleanup_customer
+from app.tasks.erp_to_magento.cleanup_company import cleanup_company
 from app.utils.logger import send_buffered_alerts
 from app.utils.logger import logger
 from app.utils.dag_run_time import get_last_dag_run_successful_date
@@ -57,7 +58,39 @@ def sync_unified(**kwargs):
     logger.info("-------------------------------------Starting cleanup -------------------------------------------")
     logger.info("#################################################################################################")
 
-    cleanup(**kwargs)
+    try:
+        # Get last successful DAG run date
+        dag_id = kwargs['dag'].dag_id
+        last_run_date = get_last_dag_run_successful_date(dag_id)
+        logger.info(f"Last successful run date: {last_run_date} for cleanup")
+        
+        # Get all customers from DB since last run
+        try:
+            erp_customers = ERPDatabaseClient.Customer.get_all(last_run_date)
+            logger.info(f"Found {len(erp_customers)} ERP customers to process for cleanup")
+        except Exception as e:
+            logger.error(f"❌ Failed to fetch ERP customers: {str(e)}", exc_info=True)
+            raise
+
+        if not erp_customers:
+            logger.info("No ERP customers found for cleanup")
+            return
+
+        success_count = 0
+        failure_count = 0
+
+        # Process all customers in parallel - each worker handles the filtering
+        for customer in erp_customers:
+            if cleanup_company_for_customer(customer):
+                success_count += 1
+            else:
+                failure_count += 1
+
+        logger.info(f"✅ Company cleanup completed: {success_count} successful/skipped, {failure_count} failed")
+
+    except Exception as e:
+        logger.error(f"Error during company cleanup: {str(e)}", exc_info=True)
+        raise
 
     logger.info("#################################################################################################")
     logger.info("-------------------------------------Finished cleanup -------------------------------------------")
