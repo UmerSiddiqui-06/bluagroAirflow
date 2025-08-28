@@ -42,6 +42,7 @@ def generate_contact_entry(record):
             "AddressFields_CountryIsoCode": shipping.get("country_id", None),
             "ContactFields_Fax" : shipping.get("fax", None),
             "ContactFields_CellPhone": shipping.get("telephone", None),
+            "ContactFields_Phone": shipping.get("telephone", None),
         })
     else:
         # Add all address fields with None values

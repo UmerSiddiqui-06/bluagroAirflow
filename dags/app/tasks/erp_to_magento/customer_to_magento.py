@@ -64,7 +64,7 @@ def generate_company_payload(record):
         "status": conf.get("company", "COMPANY_STATUS", fallback=1),
         "admin_email_store": conf.get("company", "ADMIN_EMAIL_STORE", fallback=1),
         "company_email": company_email,
-        "telephone": record["MainInvoicingContact_CellPhone"],
+        "telephone": record.get("MainInvoicingContact_CellPhone") or record.get("MainInvoicingContact_Phone"),
         "vat_tax_id": record["IntracommunityVATNumber"],
         "customer_group_id": (MagentoAPIClient.CustomerGroup.get_by_id_subfamily_ebp(record["SubFamilyId"]) or {}).get("id"),
         "street": "\n".join(
