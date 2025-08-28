@@ -137,49 +137,4 @@ def process_customer(record):
         logger.error(f"❌ Failed to process customer {record['Id']}: {str(e)}", exc_info=True)
         return "failed"
 
-# --- Main Task Function for DAG ---
-def sync_customer_to_magento(**kwargs):
-    try:
-        logger.info("#################################################################################################")
-        logger.info("------------------------------Starting customer sync to Magento----------------------------------")
-        logger.info("#################################################################################################")
 
-        dag_id = kwargs['dag'].dag_id
-        last_run_date = get_last_dag_run_successful_date(dag_id)
-        logger.info(f"Last successful run date: {last_run_date} in sync_customer_to_magento")
-
-        logger.info("Fetching customers...")
-        rows = ERPDatabaseClient.Customer.get_all(last_run_date)
-
-        if not rows:
-            logger.warning("No customers found")
-            logger.info("✅ Customer Sync Summary: Success = 0, Failures = 0")
-            return
-
-        logger.info(f"Found {len(rows)} customers to process")
-
-        success_count = 0
-        failure_count = 0
-        skipped_count = 0
-
-        for record in rows:
-            result = process_customer(record)
-            if result == "success":
-                success_count += 1
-            elif result == "failed":
-                failure_count += 1
-            elif result == "skipped":
-                skipped_count += 1
-
-        logger.info(
-            f"✅ sync_customer_to_magento finished: "
-            f"{success_count} success, {failure_count} failed, {skipped_count} skipped"
-        )
-
-    except Exception as e:
-        logger.error(f"Error in sync_customer_to_magento: {str(e)}", exc_info=True)
-        raise
-
-    logger.info("#################################################################################################")
-    logger.info("------------------------------Finished customer sync to Magento-----------------------------------")
-    logger.info("#################################################################################################")
