@@ -6,6 +6,9 @@ from app.utils.logger import logger
 from app.utils.obfuscate_email import obfuscate_email
 from airflow.configuration import conf
 
+from app.tasks.erp_to_magento.customersubfamily_to_magento import process_customer_subfamily
+
+
 import json
 import uuid
 import os
@@ -96,7 +99,19 @@ def process_customer(record):
         if record["xx_company_magento"] == 0 or record["ActiveState"] != 0:
             logger.info(f"Skipping customer {record['Id']} as its syncing is disabled")
             return "skipped"
+        # Process the Subfamily
+        logger.info(f"Processing subfamily for customer {record['Id']}")
+        customer_group_payload  = ERPDatabaseClient.CustomerSubFamily.get(record["SubFamilyId"])
+        if not subfamily_id:
+            logger.Warning(f"Subfamily not found for customer {record['Id']}, Constructing subfamily from customer")
+            customer_group_payload = {
+                "Id" : record["Id"],
+                "Caption" : record["Name"],
+            }   
+        process_customer_subfamily(customer_group_payload):
+        # Process all Contacts
 
+        # Process the Company
         payload = generate_company_payload(record)
         MagentoAPIClient.Company.sync(payload)
         logger.info(f"✅ Company for customer {record['Id']} processed successfully")
