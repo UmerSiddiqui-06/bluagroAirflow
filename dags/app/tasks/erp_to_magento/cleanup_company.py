@@ -12,9 +12,11 @@ def cleanup_company(erp_customer):
     # Find the Magento company for this customer using the direct lookup
 
     if erp_customer["xx_company_magento"] == 0 or erp_customer["ActiveState"] != 0:
-        magento_company = MagentoAPIClient.Company.get_by_id_client_ebp(erp_customer["Id"]) 
-        MagentoAPIClient.Company.delete(magento_company["company_id"])
-        logger.info(f"✅ Deleted Magento company ID {magento_company['company_id']} for disabled ERP customer: {erp_customer["Id"]}")    
+        try:
+            magento_company = MagentoAPIClient.Company.get_by_id_client_ebp(erp_customer["Id"])         
+            MagentoAPIClient.Company.delete(magento_company["company_id"])
+        except Exception as e:
+            pass
     else:
         logger.info(f"Skipping enabled customer {erp_customer["Id"]} with company association - no cleanup needed")   
         
