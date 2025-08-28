@@ -4,8 +4,8 @@ from app.core.erp_database_client import ERPDatabaseClient
 from app.utils.logger import logger
 from app.utils.dag_run_time import get_last_dag_run_successful_date
 import json
-from app.tasks.erp_to_magento.cleanup_customer import cleanup_customer    
-
+from app.tasks.erp_to_magento.cleanup_customer import cleanup_customer   
+from app.core.core_utils.field_extractors import extract_amcompany_custom_attribute_value_from_customer
 
 def cleanup_company(erp_customer):
     """Handles cleanup of Magento company for a specific ERP customer if disabled"""    

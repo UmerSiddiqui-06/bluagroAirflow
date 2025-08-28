@@ -4,7 +4,7 @@ from app.core.erp_database_client import ERPDatabaseClient
 from app.utils.logger import logger
 from app.utils.dag_run_time import get_last_dag_run_successful_date
 import json
-
+from app.core.core_utils.field_extractors import extract_amcompany_custom_attribute_value_from_customer
 def cleanup_customer(erp_contact):
     """Handles cleanup of Magento customer for a specific ERP contact"""
     contact_id = erp_contact["Id"]
