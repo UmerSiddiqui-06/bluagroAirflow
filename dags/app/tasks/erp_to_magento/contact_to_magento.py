@@ -143,110 +143,50 @@ def generate_billing_address_payload(record):
 
     
 def process_contact(record):
-    try:
-        # Process Customer
+    # Process Customer
 
-        if record["xx_customer_magento"] == 0:
-            logger.info(f"Skipping contact {record['Id']} as syncing is disabled")
-            return True  # skip without failure
-
-        erp_customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])
+    if record["xx_customer_magento"] == 0:
+        return "skipped"  
         
-        if not erp_customer:
-            logger.info(f"Skipping contact {record['Id']} as associated customer {record['AssociatedCustomerId']} not found")
-            return True  # skip without failure
+    MagentoAPIClient.Customer.sync(generate_customer_payload(record))
 
-        if erp_customer["xx_company_magento"]==0 or erp_customer["ActiveState"] !=0:
-            logger.info(f"Skipping contact {record['Id']} as its customer account is disabled")
-            return True
-            
+    # Process Addresses for Contact
+    erp_customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])
+    UseInvoicingContactAsDeliveryContact = erp_customer.get("UseInvoicingContactAsDeliveryContact", False)
+    if UseInvoicingContactAsDeliveryContact:
+        billing_address_payload = generate_billing_address_payload(record)
+        billing_address_payload['default_shipping'] = True
         try:
-            MagentoAPIClient.Customer.sync(generate_customer_payload(record))
-            logger.info(f"✅ Customer for contact {record['Id']} processed successfully")
+            MagentoAPIClient.Address.sync(billing_address_payload)
+            logger.info(f"✅ Billing + shipping address for contact {record['Id']} processed successfully")
         except Exception as e:
-            logger.error(f"❌ Failed to process customer for contact {record['Id']}: {str(e)}")
-            return False
+            logger.error(f"❌ Failed to process billing + shipping address for contact {record['Id']}: {str(e)}")
+    else:
+        try:     
+            MagentoAPIClient.Address.sync(generate_billing_address_payload(record))
+            logger.info(f"✅ Billing address for contact {record['Id']} processed successfully")
+        except Exception as e:
+            logger.error(f"❌ Failed to process billing address for contact {record['Id']}: {str(e)}")
 
-        # Process Addresses for Contact
+        try:
+            MagentoAPIClient.Address.sync(generate_shipping_address_payload(record))
+            logger.info(f"✅ Shipping address for contact {record['Id']} processed successfully")
+        except Exception as e:
+            logger.error(f"❌ Failed to process shipping address for contact {record['Id']}: {str(e)}")
+    
+    # Process Third Reference for Contact
 
-        UseInvoicingContactAsDeliveryContact = erp_customer.get("UseInvoicingContactAsDeliveryContact", False)
-        if UseInvoicingContactAsDeliveryContact:
-            billing_address_payload = generate_billing_address_payload(record)
-            billing_address_payload['default_shipping'] = True
-            try:
-                MagentoAPIClient.Address.sync(billing_address_payload)
-                logger.info(f"✅ Billing + shipping address for contact {record['Id']} processed successfully")
-            except Exception as e:
-                logger.error(f"❌ Failed to process billing + shipping address for contact {record['Id']}: {str(e)}")
-        else:
-            try:     
-                MagentoAPIClient.Address.sync(generate_billing_address_payload(record))
-                logger.info(f"✅ Billing address for contact {record['Id']} processed successfully")
-            except Exception as e:
-                logger.error(f"❌ Failed to process billing address for contact {record['Id']}: {str(e)}")
+    third_refs = ERPDatabaseClient.ThirdReference.get_by_third_id(record["Id"])
+    if not third_refs:
+        logger.info(f"No third references found for contact {record['Id']}")
+    for third_ref in third_refs:
+        try:
+            result=process_third_reference(third_ref)
+            if result == "skipped":
+                logger.info(f"Skipping third reference {third_ref['Id']} as its syncing is disabled")
+            elif result == "success":
+                logger.info(f"✅ Third reference {third_ref['Id']} processed successfully")
+        except Exception as e:
+            logger.error(f"❌ Failed to process third reference {third_ref['Id']}: {str(e)}", exc_info=True)
 
-            try:
-                MagentoAPIClient.Address.sync(generate_shipping_address_payload(record))
-                logger.info(f"✅ Shipping address for contact {record['Id']} processed successfully")
-            except Exception as e:
-                logger.error(f"❌ Failed to process shipping address for contact {record['Id']}: {str(e)}")
-        
-        # Process Third Reference for Contact
-
-        third_refs = ERPDatabaseClient.ThirdReference.get_by_third_id(record["Id"])
-        if not third_refs:
-            logger.info(f"No third references found for contact {record['Id']}")
-            return True
-        for third_ref in third_refs:
-            try:
-                result=process_third_reference(third_ref)
-                if result == "skipped":
-                    logger.info(f"Skipping third reference {third_ref['Id']} as its syncing is disabled")
-                elif result == "success":
-                    logger.info(f"✅ Third reference {third_ref['Id']} processed successfully")
-            except Exception as e:
-                logger.error(f"❌ Failed to process third reference {third_ref['Id']}: {str(e)}", exc_info=True)
-                return False
-
-
-    except Exception as e:
-        logger.error(f"❌ Failed to process contact {record['Id']}: {str(e)}", exc_info=True)
-        return False
-
-def sync_contact_to_magento(**kwargs):
-    try:
-        logger.info("#################################################################################################")
-        logger.info("------------------------------Starting contact sync to Magento----------------------------------")
-        logger.info("#################################################################################################")
-        dag_id = kwargs['dag'].dag_id
-        last_run_date = get_last_dag_run_successful_date(dag_id)
-        logger.info(f"Last successful run date: {last_run_date} in sync_contact_to_magento")
-
-        logger.info("Fetching contacts...")
-        rows = ERPDatabaseClient.Contact.get_all(last_run_date)
-
-        if not rows:
-            logger.info("No new contacts to sync")
-            logger.info("✅ Contact Sync Summary: Success = 0, Failures = 0")
-            return
-            
-        logger.info(f"Found {len(rows)} contacts to process")
-
-        success_count = 0
-        failure_count = 0
-
-        for record in rows:
-            if process_contact(record):
-                success_count += 1
-            else:
-                failure_count += 1
-
-        logger.info(f"✅ Sync completed: {success_count} successful, {failure_count} failed")
-
-    except Exception as e:
-        logger.error(f"Error during contact sync: {str(e)}", exc_info=True)
-        raise
-
-    logger.info("#################################################################################################")
-    logger.info("----------------------------Finished contact sync to Magento-------------------------------------")
-    logger.info("#################################################################################################")
+    return "success"

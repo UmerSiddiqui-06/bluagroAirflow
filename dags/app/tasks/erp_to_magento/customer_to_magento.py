@@ -7,7 +7,7 @@ from app.utils.obfuscate_email import obfuscate_email
 from airflow.configuration import conf
 
 from app.tasks.erp_to_magento.customersubfamily_to_magento import process_customer_subfamily
-
+from app.tasks.erp_to_magento.contact_to_magento import process_contact
 
 import json
 import uuid
@@ -111,10 +111,21 @@ def process_customer(record):
                 }   
 
             process_customer_subfamily(customer_group_payload)
-            logger.info(f"   - ✅ Subfamily for customer {record['Id']} processed successfully")
+            logger.info(f"✅ Subfamily for customer {record['Id']} processed successfully")
         except Exception as e:
-            logger.error(f"   - ❌ Failed to process subfamily for customer {record['Id']}: {str(e)}", exc_info=True)
+            logger.error(f"❌ Failed to process subfamily for customer {record['Id']}: {str(e)}", exc_info=True)
         # Process all Contacts
+        
+        contacts=ERPDatabaseClient.Contact.get_by_customer(record["Id"])
+        for contact in contacts:
+            try:
+                result = process_contact(contact)
+                if result == "skipped":
+                    logger.info(f"Skipping contact for customer {record['Id']} as its syncing is disabled")
+                elif result == "success":
+                    logger.info(f"✅ Contact for customer {record['Id']} processed successfully")
+            except Exception as e:
+                logger.error(f"❌ Failed to process contact {contact['Id']}: {str(e)}", exc_info=True)
 
         # Process the Company
         payload = generate_company_payload(record)
