@@ -100,15 +100,19 @@ def process_customer(record):
             logger.info(f"Skipping customer {record['Id']} as its syncing is disabled")
             return "skipped"
         # Process the Subfamily
-        logger.info(f"Processing subfamily for customer {record['Id']}")
-        customer_group_payload  = ERPDatabaseClient.CustomerSubFamily.get(record["SubFamilyId"])
-        if not subfamily_id:
-            logger.Warning(f"Subfamily not found for customer {record['Id']}, Constructing subfamily from customer")
-            customer_group_payload = {
-                "Id" : record["Id"],
-                "Caption" : record["Name"],
-            }   
-        process_customer_subfamily(customer_group_payload):
+        try:
+            customer_group_payload  = ERPDatabaseClient.CustomerSubFamily.get(record["SubFamilyId"])
+            if not subfamily_id:
+                logger.Warning(f"Subfamily not found for customer {record['Id']}, Constructing subfamily from customer")
+                customer_group_payload = {
+                    "Id" : record["Id"],
+                    "Caption" : record["Name"],
+                }   
+
+            process_customer_subfamily(customer_group_payload)
+            logger.info(f"   - ✅ Subfamily for customer {record['Id']} processed successfully")
+        except Exception as e:
+            logger.error(f"   - ❌ Failed to process subfamily for customer {record['Id']}: {str(e)}", exc_info=True)
         # Process all Contacts
 
         # Process the Company
