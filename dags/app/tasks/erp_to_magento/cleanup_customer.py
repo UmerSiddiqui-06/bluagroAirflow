@@ -39,10 +39,10 @@ def cleanup_customer(erp_contact):
         for third_ref in third_refs:
             try:
                 result = cleanup_custom_reference(third_ref)
-                if result == "skipped":
-                    logger.info(f"Skipping third reference for contact {contact_id} as its syncing is disabled")
-                elif result == "success":
-                    logger.info(f"✅ Deleted custom reference for contact {contact_id}")
+                if result == "success":
+                    logger.info(f"✅ Deleted custom reference {third_ref['Id']} for contact {contact_id}")
+                elif result == "skipped":
+                    logger.info(f"Skipping custom reference {third_ref['Id']} for contact {contact_id}")
             except Exception as e:
                 logger.error(f"Failed to delete custom reference for contact {contact_id}: {str(e)}")
         return "success"
