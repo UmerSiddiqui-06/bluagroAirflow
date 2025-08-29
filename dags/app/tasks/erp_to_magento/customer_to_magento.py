@@ -103,7 +103,7 @@ def process_customer(record):
     try:
         customer_group_payload  = ERPDatabaseClient.CustomerSubFamily.get_by_id(record["SubFamilyId"])
         if not customer_group_payload:
-            logger.Warning(f"Subfamily not found for customer {record['Id']}, Constructing subfamily from customer")
+            logger.warning(f"Subfamily not found for customer {record['Id']}, Constructing subfamily from customer")
             customer_group_payload = {
                 "Id" : record["Id"],
                 "Caption" : record["Name"],
