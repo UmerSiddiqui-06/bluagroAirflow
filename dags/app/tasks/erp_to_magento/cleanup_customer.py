@@ -5,7 +5,6 @@ from app.utils.logger import logger
 from app.utils.dag_run_time import get_last_dag_run_successful_date
 import json
 from app.core.core_utils.field_extractors import extract_amcompany_custom_attribute_value_from_customer
-from app.tasks.erp_to_magento.cleanup_custom_reference import cleanup_custom_reference
 def cleanup_customer(erp_contact):
     """Handles cleanup of Magento customer for a specific ERP contact"""
     contact_id = erp_contact["Id"]
@@ -38,11 +37,23 @@ def cleanup_customer(erp_contact):
         third_refs = ERPDatabaseClient.ThirdReference.get_by_third_id(contact_id)
         for third_ref in third_refs:
             try:
-                result = cleanup_custom_reference(third_ref)
-                if result == "success":
-                    logger.info(f"✅ Deleted custom reference {third_ref['Id']} for contact {contact_id}")
-                elif result == "skipped":
-                    logger.info(f"Skipping custom reference {third_ref['Id']} for contact {contact_id}")
+                try:
+                    custom_ref = MagentoAPIClient.CustomReference.get(
+                        {
+                            "id_client": magento_customer["id"],
+                            "sku_produit": third_ref["ItemId"],
+                        }
+                    )
+                except Exception as e:
+                    logger.error(f"Skipping custom reference for contact {contact_id}: {str(e)}")
+                    continue    
+                MagentoAPIClient.CustomReference.delete(
+                    {
+                        "id_client": magento_customer["id"],
+                        "sku_produit": third_ref["ItemId"],
+                    }   
+                )    
+                logger.info(f"✅ Custom reference for contact {contact_id} processed successfully") 
             except Exception as e:
                 logger.error(f"Failed to delete custom reference for contact {contact_id}: {str(e)}")
         return "success"
