@@ -73,13 +73,19 @@ def generate_shipping_address_payload(record):
             "attribute_code": "email_contact",
             "value": email_contact
         })
+    
+    if record.get("ContactFields_CellPhone"):
+        custom_attributes.append({
+            "attribute_code": "telephone_mobile",
+            "value": record.get("ContactFields_CellPhone")
+        })
 
     payload = {
         "customer_id": MagentoAPIClient.Customer.get_by_id_contact_ebp(record["Id"])['id'],
         "firstname": record.get("ContactFields_FirstName"),
         "lastname": record.get("ContactFields_Name"),
         "prefix": record.get("ContactFields_Civility"),
-        "telephone": record.get("ContactFields_CellPhone") or record.get("ContactFields_Phone"),
+        "telephone": record.get("ContactFields_Phone") or record.get("ContactFields_CellPhone"),
         "street": street,
         "postcode": record.get("AddressFields_ZipCode"),
         "city": record.get("AddressFields_City"),
@@ -119,13 +125,19 @@ def generate_billing_address_payload(record):
             "attribute_code": "email_contact",
             "value": email_contact
         })
+    
+    if erp_customer.get("MainInvoicingContact_CellPhone"):
+        custom_attributes.append({
+            "attribute_code": "telephone_mobile",
+            "value": erp_customer.get("MainInvoicingContact_CellPhone")
+        })
 
     payload = {
         "customer_id": customer_id,
         "firstname": erp_customer.get("MainInvoicingContact_FirstName"),
         "lastname": erp_customer.get("MainInvoicingContact_Name"),
         "prefix": erp_customer.get("MainInvoicingContact_Civility"),
-        "telephone": erp_customer.get("MainInvoicingContact_CellPhone") or erp_customer.get("MainInvoicingContact_Phone"),
+        "telephone": erp_customer.get("MainInvoicingContact_Phone") or erp_customer.get("MainInvoicingContact_CellPhone"),
         "street": street,
         "postcode": erp_customer.get("MainInvoicingAddress_ZipCode"),
         "city": erp_customer.get("MainInvoicingAddress_City"),
