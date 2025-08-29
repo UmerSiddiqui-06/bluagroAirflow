@@ -18,16 +18,16 @@ def cleanup_company(erp_customer):
         except Exception as e:
             pass
     else:
-        logger.info(f"Skipping enabled customer {erp_customer["Id"]} with company association - no cleanup needed")   
+        logger.info(f"Skipping enabled customer {erp_customer['Id']} with company association - no cleanup needed")   
         
     contacts = ERPDatabaseClient.Contact.get_by_customer(erp_customer["Id"])
     for contact in contacts:
         try:
             result = cleanup_customer(contact)
             if result == "skipped":
-                logger.info(f"Skipping contact for disabled customer {erp_customer["Id"]}")
+                logger.info(f"Skipping contact for disabled customer {erp_customer['Id']}")
             elif result == "success":
-                logger.info(f"✅ Contact for disabled customer {erp_customer["Id"]} processed successfully")
+                logger.info(f"✅ Contact for disabled customer {erp_customer['Id']} processed successfully")
         except Exception as e:
             logger.error(f"❌ Error while cleaning up ERP contact {contact.get('Id', 'UNKNOWN')}: {str(e)}", exc_info=True)
     return "success" 
