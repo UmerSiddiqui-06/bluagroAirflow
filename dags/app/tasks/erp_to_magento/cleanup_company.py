@@ -25,7 +25,7 @@ def cleanup_company(erp_customer):
         try:
             result = cleanup_customer(contact)
             if result == "skipped":
-                logger.info(f"Skipping contact for disabled customer {erp_customer["Id"]} as its syncing is disabled")
+                logger.info(f"Skipping contact for disabled customer {erp_customer["Id"]}")
             elif result == "success":
                 logger.info(f"✅ Contact for disabled customer {erp_customer["Id"]} processed successfully")
         except Exception as e:
