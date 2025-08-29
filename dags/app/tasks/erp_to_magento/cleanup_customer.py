@@ -45,7 +45,7 @@ def cleanup_customer(erp_contact):
                         }
                     )
                 except Exception as e:
-                    logger.info(f"Skipping custom reference {third_ref['Id']} for contact {contact_id}: {str(e)}")
+                    logger.info(f"Skipping custom reference {third_ref['Id']} for contact {contact_id}")
                     continue    
                 MagentoAPIClient.CustomReference.delete(
                     {
