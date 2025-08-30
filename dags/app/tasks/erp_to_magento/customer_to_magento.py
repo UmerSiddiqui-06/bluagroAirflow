@@ -24,7 +24,10 @@ class UUIDEncoder(json.JSONEncoder):
 def generate_company_payload(record):
     # Get super_user_id
     super_user_id = None
-    super_user_contact = ERPDatabaseClient.Contact.get_main_by_customer(record["Id"], "delivery")
+    if record["UseInvoicingContactAsDeliveryContact"]:
+        super_user_contact = ERPDatabaseClient.Contact.get_main_by_customer(record["Id"], "invoicing")
+    else:
+        super_user_contact = ERPDatabaseClient.Contact.get_main_by_customer(record["Id"], "delivery")
     if not super_user_contact:
         raise ValueError(f"No main delivery contact found for customer {record['Id']}")
     else:
