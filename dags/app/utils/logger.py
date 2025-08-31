@@ -20,7 +20,9 @@ def setup_logger():
     if logger.hasHandlers():
         logger.handlers.clear()
 
-    formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
+    formatter = logging.Formatter(
+        "%(asctime)s | %(levelname)-8s | %(filename)-20s:%(lineno)-4d | %(message)s"
+    )
 
     def emit_alert(record):
         if record.levelno >= logging.WARNING:
