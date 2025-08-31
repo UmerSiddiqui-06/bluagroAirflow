@@ -17,9 +17,11 @@ def generate_third_reference_payload(record):
 
 
 def process_third_reference(record):
+    logger.info("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
     """Generate payload and send it, handling exceptions."""
     if record['ReferenceThirdType']!=1:
         return "skipped"
     payload = generate_third_reference_payload(record)
     MagentoAPIClient.CustomReference.sync(payload)
+    logger.info("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
     return "success"
