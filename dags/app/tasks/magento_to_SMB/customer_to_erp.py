@@ -82,9 +82,9 @@ def sync_customer_to_erp(**kwargs):
 
 
         for customer in customers:
-            logger.info(f"=================================================================================================")
-            logger.info(f"🚀 Processing customer {customer['id']}")
             try:
+                logger.info(f"=================================================================================================")
+                logger.info(f"🚀 Processing customer {customer['id']}")
                 customer_id = customer["id"]
                 SMBClient.Contact.sync(generate_contact_entry(customer))
                 logger.info(f"✅ Successfully synced customer {customer_id}")
