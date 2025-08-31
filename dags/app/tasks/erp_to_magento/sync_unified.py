@@ -1,10 +1,11 @@
+from datetime import timedelta
+
 from app.tasks.erp_to_magento.customer_to_magento import process_customer
 from app.tasks.erp_to_magento.cleanup_company import cleanup_company
 from app.utils.logger import send_buffered_alerts
 from app.utils.logger import logger
 from app.utils.dag_run_time import get_last_dag_run_successful_date
 from app.core.erp_database_client import ERPDatabaseClient
-
 
 
 def sync_unified(**kwargs):
@@ -15,7 +16,12 @@ def sync_unified(**kwargs):
 
         dag_id = kwargs['dag'].dag_id
         last_run_date = get_last_dag_run_successful_date(dag_id)
-        logger.info(f"Last successful run date: {last_run_date} in sync_customer_to_magento")
+
+        # Adjust from Airflow UTC → ERP DB GMT+2
+        if last_run_date:
+            last_run_date = last_run_date + timedelta(hours=2)
+
+        logger.info(f"Last successful run date (adjusted to GMT+2): {last_run_date} in sync_customer_to_magento")
 
         logger.info("Fetching customers...")
         rows = ERPDatabaseClient.Customer.get_all(last_run_date)
@@ -50,12 +56,15 @@ def sync_unified(**kwargs):
     logger.info("#################################################################################################")
 
     try:
-        # Get last successful DAG run date
         dag_id = kwargs['dag'].dag_id
         last_run_date = get_last_dag_run_successful_date(dag_id)
-        logger.info(f"Last successful run date: {last_run_date} for cleanup")
+
+        # Adjust from Airflow UTC → ERP DB GMT+2
+        if last_run_date:
+            last_run_date = last_run_date + timedelta(hours=2)
+
+        logger.info(f"Last successful run date (adjusted to GMT+2): {last_run_date} for cleanup")
         
-        # Get all customers from DB since last run
         try:
             erp_customers = ERPDatabaseClient.Customer.get_all(last_run_date)
             logger.info(f"Found {len(erp_customers)} ERP customers to process for cleanup")
@@ -67,7 +76,6 @@ def sync_unified(**kwargs):
             logger.info("No ERP customers found for cleanup")
             return
 
-        # Process all customers in parallel - each worker handles the filtering
         for customer in erp_customers:
             try:
                 result = cleanup_company(customer)
