@@ -156,8 +156,6 @@ def generate_billing_address_payload(record):
     
 def process_contact(record):
     # Process Customer
-    logger.info("-------------------------------------------------------------------------------------------------")
-    logger.info(f"🚀 Processing contact {record['Id']}")
     if record["xx_customer_magento"] == 0:
         return "skipped"  
         
@@ -193,13 +191,14 @@ def process_contact(record):
         logger.info(f"No third references found for contact {record['Id']}")
     for third_ref in third_refs:
         try:
+            logger.info("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+            logger.info(f"🚀 Processing third reference {third_ref['Id']}")
             result=process_third_reference(third_ref)
             if result == "skipped":
                 logger.info(f"Skipping third reference {third_ref['Id']} as its syncing is disabled")
             elif result == "success":
                 logger.info(f"✅ Third reference {third_ref['Id']} processed successfully")
+            logger.info("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
         except Exception as e:
             logger.error(f"❌ Failed to process third reference {third_ref['Id']}: {str(e)}", exc_info=True)
-    logger.info("-------------------------------------------------------------------------------------------------")
-
     return "success"

@@ -6,6 +6,7 @@ from app.utils.dag_run_time import get_last_dag_run_successful_date
 import json
 from app.core.core_utils.field_extractors import extract_amcompany_custom_attribute_value_from_customer
 def cleanup_customer(erp_contact):
+    logger.info("###############################################################################################")
     """Handles cleanup of Magento customer for a specific ERP contact"""
     contact_id = erp_contact["Id"]
     
@@ -56,7 +57,9 @@ def cleanup_customer(erp_contact):
                 logger.info(f"✅ Custom reference {third_ref['Id']} for contact {contact_id} processed successfully") 
             except Exception as e:
                 logger.error(f"Failed to delete custom reference for contact {contact_id}: {str(e)}")
+        logger.info(f"###############################################################################################")
         return "success"
     else:
         logger.info(f"Skipping enabled contact {contact_id} with company association - no cleanup needed")
+        logger.info(f"###############################################################################################")
         return "skipped"  # Skipped counts as success

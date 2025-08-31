@@ -98,13 +98,11 @@ def generate_company_payload(record):
 # --- Worker Function ---
 def process_customer(record):
     """Handles one customer's company sync."""
-
-    logger.info("=================================================================================================")
-    logger.info(f"🚀 Processing customer {record['Id']}")
     if record["xx_company_magento"] == 0 or record["ActiveState"] != 0:
         return "skipped"
     # Process the Subfamily
     try:
+        logger.info(f"🚀 Processing subfamily for customer {record['Id']}")
         customer_subfamily  = ERPDatabaseClient.CustomerSubFamily.get_by_id(record["SubFamilyId"])
         if not customer_subfamily:
             logger.info(f"Subfamily not found, Constructing subfamily from customer")
@@ -123,19 +121,20 @@ def process_customer(record):
     contacts=ERPDatabaseClient.Contact.get_by_customer(record["Id"])
     for contact in contacts:
         try:
+            logger.info(f"-------------------------------------------------------------------------------------------------")
+            logger.info(f"🚀 Processing contact {contact['Id']}")
             result = process_contact(contact)
             if result == "skipped":
                 logger.info(f"Skipping contact {contact['Id']} as its syncing is disabled")
             elif result == "success":
                 logger.info(f"✅ Contact{contact['Id']} processed successfully")
+            logger.info(f"-------------------------------------------------------------------------------------------------")
         except Exception as e:
             logger.error(f"❌ Failed to process contact {contact['Id']}: {str(e)}", exc_info=True)
             raise
     # Process the Company
     payload = generate_company_payload(record)
     MagentoAPIClient.Company.sync(payload)
-    logger.info(f"✅ Cstomer {record['Id']} processed successfully")
-    logger.info("=================================================================================================")
     return "success"
 
 
