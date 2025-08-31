@@ -158,6 +158,7 @@ class Company(MagentoAPIBase):#will update later
 
                     for attr_key, attr_val in new_inner.items():
                         if existing_inner.get(attr_key) != attr_val:
+                            logger.info(f"Data difference found for field {field} - magento value: {existing_inner.get(attr_key)}, new value: {attr_val}")
                             needs_update = True
                         existing_inner[attr_key] = attr_val
 
@@ -181,6 +182,7 @@ class Company(MagentoAPIBase):#will update later
                 new_street_list = normalize_street_for_comparison(value)
                 
                 if existing_street_list != new_street_list:
+                    logger.info(f"Data difference found for field {key} - magento value: {existing_street_list}, new value: {new_street_list}")
                     needs_update = True
                     # Store the ORIGINAL string value, not the normalized list
                     existing_company["street"] = value
@@ -190,10 +192,12 @@ class Company(MagentoAPIBase):#will update later
                     existing_ids = sorted(existing_company.get("customer_ids", []))
                     new_ids = sorted(value)
                     if existing_ids != new_ids:
+                        logger.info(f"Data difference found for field {key} - magento value: {existing_ids}, new value: {new_ids}")
                         needs_update = True
                         existing_company[key] = value
                 else:
                     if existing_company.get(key) != value:
+                        logger.info(f"Data difference found for field {key} - magento value: {existing_company.get(key)}, new value: {value}")
                         needs_update = True
                         existing_company[key] = value
 
@@ -352,6 +356,7 @@ class Customer(MagentoAPIBase):
 
             for code, val in new_custom_attrs.items():
                 if existing_custom_attrs.get(code) != val:
+                    logger.info(f"Data difference found for field: {code} - magento: {existing_custom_attrs.get(code)} - new: {val}")
                     needs_update = True
                 existing_custom_attrs[code] = val
 
@@ -366,6 +371,7 @@ class Customer(MagentoAPIBase):
             if key == "custom_attributes":
                 continue  # already handled
             if existing_customer_data.get(key) != value:
+                logger.info(f"Data difference found for field: {key} - magento: {existing_customer_data.get(key)} - new: {value}")
                 needs_update = True
                 existing_customer_data[key] = value
 
@@ -773,6 +779,7 @@ class CustomerGroup(MagentoAPIBase):
         needs_update = False
         for key, value in payload.items():
             if key not in matched_group or matched_group[key] != value:
+                logger.info(f"Data difference for key '{key}': {matched_group[key]} vs {value}")
                 needs_update = True
                 break
 
