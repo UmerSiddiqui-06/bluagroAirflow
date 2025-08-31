@@ -48,6 +48,7 @@ def sync_unified(**kwargs):
                 raise e
     except Exception as e:
         logger.error(f"Error in sync_customer_to_magento: {str(e)}", exc_info=True)
+        raise e
 
     logger.info("#################################################################################################")
     logger.info("------------------------------Finished customer sync to Magento-----------------------------------")
@@ -94,6 +95,7 @@ def sync_unified(**kwargs):
 
     except Exception as e:
         logger.error(f"Error during company cleanup: {str(e)}")
+        raise e
 
     logger.info("#################################################################################################")
     logger.info("-------------------------------------Finished cleanup -------------------------------------------")
