@@ -205,14 +205,6 @@ class Company(MagentoAPIBase):#will update later
         if not needs_update:
             return existing_company
 
-        # Ensure street is properly formatted before update
-        if 'street' in existing_company:
-            if isinstance(existing_company['street'], list):
-                # Convert array to string with newlines
-                existing_company['street'] = '\n'.join(filter(None, existing_company['street']))
-            elif existing_company['street'] is None:
-                existing_company['street'] = ''
-
         # Call minimal update
         return cls.update(company_id, existing_company)
 
