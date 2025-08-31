@@ -263,7 +263,7 @@ class SMBClient:
     @staticmethod
     def _generate_timestamped_filename(base_filename: str) -> str:
         timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
-        return f"{timestamp}_{base_filename}.csv"
+        return f"{timestamp}-{base_filename}.csv"
 
 
     @classmethod
