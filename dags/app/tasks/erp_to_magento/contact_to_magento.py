@@ -201,5 +201,5 @@ def process_contact(record):
             logger.info("~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
         except Exception as e:
             logger.error(f"❌ Failed to process third reference {third_ref['Id']}: {str(e)}", exc_info=True)
-            raise
+            raise e
     return "success"

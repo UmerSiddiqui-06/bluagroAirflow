@@ -45,7 +45,7 @@ def sync_unified(**kwargs):
                 logger.info(f"=================================================================================================")
             except Exception as e:
                 logger.error(f"❌ Failed to process customer {record['Id']}: {str(e)}", exc_info=True)
-                raise
+                raise e
     except Exception as e:
         logger.error(f"Error in sync_customer_to_magento: {str(e)}", exc_info=True)
 
@@ -72,7 +72,7 @@ def sync_unified(**kwargs):
             logger.info(f"Found {len(erp_customers)} ERP customers to process for cleanup")
         except Exception as e:
             logger.error(f"❌ Failed to fetch ERP customers: {str(e)}", exc_info=True)
-            raise
+            raise e
 
         if not erp_customers:
             logger.info("No ERP customers found for cleanup")
@@ -88,7 +88,7 @@ def sync_unified(**kwargs):
                 logger.info(f"=================================================================================================")
             except Exception as e:
                 logger.error(f"❌ Error processing customer {customer['Id']} for cleanup: {str(e)}")
-                raise
+                raise e
 
         logger.info(f"✅ Company cleanup completed")
 

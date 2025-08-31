@@ -116,7 +116,7 @@ def process_customer(record):
         logger.info(f"✅ Subfamily for customer {record['Id']} processed successfully")
     except Exception as e:
         logger.error(f"❌ Failed to process subfamily for customer {record['Id']}: {str(e)}", exc_info=True)
-        raise
+        raise e
     # Process all Contacts
     contacts=ERPDatabaseClient.Contact.get_by_customer(record["Id"])
     for contact in contacts:
@@ -131,7 +131,7 @@ def process_customer(record):
             logger.info(f"-------------------------------------------------------------------------------------------------")
         except Exception as e:
             logger.error(f"❌ Failed to process contact {contact['Id']}: {str(e)}", exc_info=True)
-            raise
+            raise e
     # Process the Company
     payload = generate_company_payload(record)
     MagentoAPIClient.Company.sync(payload)

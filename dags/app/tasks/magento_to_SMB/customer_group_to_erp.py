@@ -51,11 +51,11 @@ def sync_customer_group_to_erp(**kwargs):
             except Exception as e:
                 logger.error(f"❌ Error processing customer group {group['code']}: {e}")
                 failure_count += 1
-                raise
+                raise e
 
     except Exception as e:
         logger.error(f"❌ Error in sync_customer_group_to_erp: {e}", exc_info=True)
-        raise
+        raise e
     
     logger.info(f"✅ Customer Group Sync Summary: Success = {success_count}, Failures = {failure_count}")
     logger.info("#################################################################################################")
