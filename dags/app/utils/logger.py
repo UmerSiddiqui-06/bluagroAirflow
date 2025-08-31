@@ -49,6 +49,9 @@ def setup_logger():
 
     return logger
 
+
+logger = setup_logger()
+
 def send_buffered_alerts(**kwargs):
     to_emails = kwargs.get("to_emails")   # optional override from task call
     subject = kwargs.get("subject") 
