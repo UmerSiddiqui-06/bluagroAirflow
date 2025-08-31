@@ -93,6 +93,7 @@ def sync_customer_to_erp(**kwargs):
             except Exception as e:
                 logger.error(f"❌ Error processing customer {customer['id']}: {str(e)}", exc_info=True)
                 failure_count += 1
+                raise
 
     except Exception as e:
         logger.error(f"❌ Customer sync failed: {str(e)}", exc_info=True)

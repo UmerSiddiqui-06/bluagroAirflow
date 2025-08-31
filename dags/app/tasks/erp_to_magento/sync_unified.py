@@ -33,18 +33,19 @@ def sync_unified(**kwargs):
 
         logger.info(f"Found {len(rows)} customers to process")
 
-        for record in rows:
-            logger.info(f"=================================================================================================")
-            logger.info(f"🚀 Processing customer {record['Id']}")
+        for record in rows:        
             try:
+                logger.info(f"=================================================================================================")
+                logger.info(f"🚀 Processing customer {record['Id']}")
                 result = process_customer(record)
                 if result == "skipped":
                     logger.info(f"Skipping customer {record['Id']} as its syncing is disabled")
                 elif result == "success":
                     logger.info(f"✅ Successfully processed customer {record['Id']}")
+                logger.info(f"=================================================================================================")
             except Exception as e:
                 logger.error(f"❌ Failed to process customer {record['Id']}: {str(e)}", exc_info=True)
-            logger.info(f"=================================================================================================")
+                raise
     except Exception as e:
         logger.error(f"Error in sync_customer_to_magento: {str(e)}", exc_info=True)
 
@@ -87,6 +88,7 @@ def sync_unified(**kwargs):
                 logger.info(f"=================================================================================================")
             except Exception as e:
                 logger.error(f"❌ Error processing customer {customer['Id']} for cleanup: {str(e)}")
+                raise
 
         logger.info(f"✅ Company cleanup completed")
 

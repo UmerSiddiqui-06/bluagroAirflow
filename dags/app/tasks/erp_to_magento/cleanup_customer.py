@@ -59,9 +59,8 @@ def cleanup_customer(erp_contact):
                 logger.info(f"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
             except Exception as e:
                 logger.error(f"Failed to delete custom reference for contact {contact_id}: {str(e)}")
-        logger.info(f"###############################################################################################")
+                raise e
         return "success"
     else:
         logger.info(f"Skipping enabled contact {contact_id} with company association - no cleanup needed")
-        logger.info(f"###############################################################################################")
         return "skipped"  # Skipped counts as success
