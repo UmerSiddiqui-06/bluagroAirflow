@@ -24,12 +24,16 @@ def setup_logger():
         "%(asctime)s | %(levelname)-8s | %(filename)-20s:%(lineno)-4d | %(message)s"
     )
 
+    # --- Console / stdout handler (what you actually see in Airflow logs) ---
+    console_handler = logging.StreamHandler()
+    console_handler.setLevel(logging.DEBUG)
+    console_handler.setFormatter(formatter)
+    logger.addHandler(console_handler)
+
+    # --- Alert handler (captures WARNING/ERROR into buffer) ---
     def emit_alert(record):
         if record.levelno >= logging.WARNING:
-            # format() already includes traceback if exc_info=True
             msg = formatter.format(record)
-            
-            # Thread-safe addition to alert buffer
             with alert_lock:
                 alert_buffer.append({
                     'message': msg,
@@ -44,8 +48,6 @@ def setup_logger():
     logger.addHandler(alert_handler)
 
     return logger
-
-logger = setup_logger()
 
 def send_buffered_alerts(**kwargs):
     to_emails = kwargs.get("to_emails")   # optional override from task call
