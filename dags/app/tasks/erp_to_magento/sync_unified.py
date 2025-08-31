@@ -79,9 +79,12 @@ def sync_unified(**kwargs):
 
         for customer in erp_customers:
             try:
+                logger.info(f"=================================================================================================")
+                logger.info(f"🚀 Processing customer {customer['Id']} for cleanup")
                 result = cleanup_company(customer)
                 if result == "success":
                     logger.info(f"✅ Successfully processed customer {customer['Id']} for cleanup")
+                logger.info(f"=================================================================================================")
             except Exception as e:
                 logger.error(f"❌ Error processing customer {customer['Id']} for cleanup: {str(e)}")
 

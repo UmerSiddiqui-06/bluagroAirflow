@@ -6,7 +6,6 @@ from app.utils.dag_run_time import get_last_dag_run_successful_date
 import json
 from app.core.core_utils.field_extractors import extract_amcompany_custom_attribute_value_from_customer
 def cleanup_customer(erp_contact):
-    logger.info("###############################################################################################")
     """Handles cleanup of Magento customer for a specific ERP contact"""
     contact_id = erp_contact["Id"]
     
@@ -36,7 +35,9 @@ def cleanup_customer(erp_contact):
     if should_delete:
         MagentoAPIClient.Customer.delete(magento_customer["id"])
         third_refs = ERPDatabaseClient.ThirdReference.get_by_third_id(contact_id)
-        for third_ref in third_refs:
+        for third_ref in third_refs:   
+            logger.info(f"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")   
+            logger.info(f"Deleting custom reference {third_ref['Id']} for contact {contact_id}")      
             try:
                 try:
                     custom_ref = MagentoAPIClient.CustomReference.get(
@@ -55,6 +56,7 @@ def cleanup_customer(erp_contact):
                     }   
                 )    
                 logger.info(f"✅ Custom reference {third_ref['Id']} for contact {contact_id} processed successfully") 
+            logger.info(f"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
             except Exception as e:
                 logger.error(f"Failed to delete custom reference for contact {contact_id}: {str(e)}")
         logger.info(f"###############################################################################################")
