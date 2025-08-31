@@ -262,7 +262,9 @@ class SMBClient:
 
     @staticmethod
     def _generate_timestamped_filename(base_filename: str) -> str:
-        return f"{base_filename}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        return f"{timestamp}_{base_filename}.csv"
+
 
     @classmethod
     def _get_latest_timestamped_file(cls, base_filename: str, share: str) -> Optional[str]:
