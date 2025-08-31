@@ -42,9 +42,12 @@ def sync_custom_reference_to_erp(**kwargs):
         logger.info(f"Found {len(custom_references)} custom references to process")
         for reference in custom_references:
             try:
+                logger.info(f"=================================================================================================")
+                logger.info(f"🚀 Processing custom reference {reference['id']}")
                 SMBClient.ThirdReference.sync(generate_third_reference_entry(reference))
                 logger.info(f"✅ Custom reference {reference['id']} synced to SMB successfully")
                 success_count += 1
+                logger.info(f"=================================================================================================")
             except Exception as e:
                 logger.error(f"❌ Error processing custom reference {reference['id']}: {e}")
                 failure_count += 1
