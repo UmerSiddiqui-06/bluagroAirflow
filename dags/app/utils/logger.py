@@ -21,7 +21,7 @@ def setup_logger():
         logger.handlers.clear()
 
     formatter = logging.Formatter(
-        "%(asctime)s | %(levelname)-8s | %(filename)-20s:%(lineno)-4d | %(message)s"
+        "%(asctime)s | %(levelname)-8s | %(message)s"
     )
 
     # --- Console / stdout handler (what you actually see in Airflow logs) ---
