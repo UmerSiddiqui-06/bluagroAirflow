@@ -291,13 +291,20 @@ class SMBClient:
         share = share or conf.get('smb', 'SHARE', fallback='')
 
         filename = cls._generate_timestamped_filename(base_filename)
-        # Create CSV text using StringIO, then encode to bytes.
+
+        # Create CSV text with required formatting
         s = StringIO()
-        pd.DataFrame(columns=headers or []).to_csv(s, index=False)
-        data = s.getvalue().encode('utf-8')
+        pd.DataFrame(columns=headers or []).to_csv(
+            s,
+            sep=";",
+            quotechar='"',
+            index=False,
+            lineterminator="\r\n"
+        )
+        data = s.getvalue()
 
         remote_path = rf"\\{server}\{share}\{filename}"
-        with smbclient.open_file(remote_path, mode="wb") as remote_file:
+        with smbclient.open_file(remote_path, mode="w", encoding="utf-8") as remote_file:
             remote_file.write(data)
 
         return filename
@@ -313,10 +320,8 @@ class SMBClient:
             raise FileNotFoundError(f"No files found matching: {base_filename}_*.csv in share {share}")
 
         remote_path = rf"\\{server}\{share}\{filename}"
-        with smbclient.open_file(remote_path, mode="rb") as remote_file:
-            data = remote_file.read()
-
-        return pd.read_csv(BytesIO(data))
+        with smbclient.open_file(remote_path, mode="r", encoding="utf-8") as remote_file:
+            return pd.read_csv(remote_file, sep=";", quotechar='"', encoding="utf-8")
 
     @classmethod
     def _store_csv(cls, df: pd.DataFrame, base_filename: str, share: Optional[str] = None) -> str:
@@ -329,14 +334,21 @@ class SMBClient:
             raise FileNotFoundError(f"No files found matching: {base_filename}_*.csv in share {share}")
 
         s = StringIO()
-        df.to_csv(s, index=False)
-        data = s.getvalue().encode('utf-8')
+        df.to_csv(
+            s,
+            sep=";",
+            quotechar='"',
+            index=False,
+            lineterminator="\r\n"
+        )
+        data = s.getvalue()
 
         remote_path = rf"\\{server}\{share}\{filename}"
-        with smbclient.open_file(remote_path, mode="wb") as remote_file:
+        with smbclient.open_file(remote_path, mode="w", encoding="utf-8") as remote_file:
             remote_file.write(data)
 
         return filename
+
 
     @classmethod
     def test_connection(cls) -> bool:
