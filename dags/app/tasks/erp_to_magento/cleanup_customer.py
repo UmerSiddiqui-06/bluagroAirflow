@@ -56,7 +56,7 @@ def cleanup_customer(erp_contact):
                     }   
                 )    
                 logger.info(f"✅ Custom reference {third_ref['Id']} for contact {contact_id} processed successfully") 
-            logger.info(f"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+                logger.info(f"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
             except Exception as e:
                 logger.error(f"Failed to delete custom reference for contact {contact_id}: {str(e)}")
         logger.info(f"###############################################################################################")
