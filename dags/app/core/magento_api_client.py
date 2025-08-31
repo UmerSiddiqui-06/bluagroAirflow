@@ -134,7 +134,6 @@ class Company(MagentoAPIBase):#will update later
 
         needs_update = False
 
-        # --- merge & compare logic (same as before) ---
         for key, value in payload.items():
             if value is None:
                 continue
@@ -167,20 +166,23 @@ class Company(MagentoAPIBase):#will update later
                 existing_company["extension_attributes"] = existing_ext
 
             elif key == "street":
-                def normalize_street(val):
+                def normalize_street_for_comparison(val):
+                    """Convert street to a list for comparison purposes only"""
                     if isinstance(val, list):
                         return [line.strip() for line in val if line and line.strip()]
                     elif isinstance(val, str):
-                        parts = [p.strip() for p in val.replace("\r", "").replace("\n", "\n").split("\n") if p.strip()]
-                        if len(parts) == 1 and "," in parts[0]:
-                            parts = [p.strip() for p in parts[0].split(",") if p.strip()]
+                        # Split by newlines and filter empty lines
+                        parts = [p.strip() for p in val.replace('\r\n', '\n').replace('\r', '\n').split('\n') if p.strip()]
                         return parts
                     return []
 
-                existing_street = normalize_street(existing_company.get("street", []))
-                new_street = normalize_street(value)
-                if existing_street != new_street:
+                # Convert both to lists for comparison
+                existing_street_list = normalize_street_for_comparison(existing_company.get("street", ""))
+                new_street_list = normalize_street_for_comparison(value)
+                
+                if existing_street_list != new_street_list:
                     needs_update = True
+                    # Store the ORIGINAL string value, not the normalized list
                     existing_company["street"] = value
 
             else:
@@ -199,9 +201,16 @@ class Company(MagentoAPIBase):#will update later
         if not needs_update:
             return existing_company
 
+        # Ensure street is properly formatted before update
+        if 'street' in existing_company:
+            if isinstance(existing_company['street'], list):
+                # Convert array to string with newlines
+                existing_company['street'] = '\n'.join(filter(None, existing_company['street']))
+            elif existing_company['street'] is None:
+                existing_company['street'] = ''
+
         # Call minimal update
         return cls.update(company_id, existing_company)
-
 
     @classmethod
     def get_all(cls, time: str = None):
