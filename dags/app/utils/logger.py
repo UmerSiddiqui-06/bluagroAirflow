@@ -4,12 +4,7 @@ from airflow.utils.email import send_email
 from airflow.operators.python import get_current_context
 from typing import List, Dict, Any
 import threading
-import os
 
-# Global storage for tracking filename lengths
-filename_lengths = {}
-max_filename_length = 0
-length_lock = threading.Lock()
 
 # Uses AIRFLOW__EMAIL__EMAIL_RECIPIENTS environment variable
 email_recipients = [email.strip() for email in conf.get("email", "EMAIL_RECIPIENTS", fallback="").split(",") if email.strip()]
@@ -18,37 +13,6 @@ email_recipients = [email.strip() for email in conf.get("email", "EMAIL_RECIPIEN
 alert_buffer = []
 alert_lock = threading.Lock()
 
-class PaddingFormatter(logging.Formatter):
-    def __init__(self):
-        super().__init__()
-        self.max_filename_length = 0
-        
-    def update_max_length(self, filename, line_no):
-        """Update the maximum filename length needed for padding"""
-        # Combine filename and line number for the full context
-        file_context = f"{filename}:{line_no}"
-        with length_lock:
-            if len(file_context) > self.max_filename_length:
-                self.max_filename_length = len(file_context)
-            # Also store individual for quick lookup
-            filename_lengths[filename] = len(file_context)
-            
-    def format(self, record):
-        # Extract filename and line number
-        filename = os.path.basename(record.pathname)
-        line_no = record.lineno
-        file_context = f"{filename}:{line_no}"
-        
-        # Update max length if needed
-        if len(file_context) > self.max_filename_length:
-            self.update_max_length(filename, line_no)
-        
-        # Pad the file context to align all entries
-        padded_file_context = file_context.ljust(self.max_filename_length)
-        
-        # Format the message with padded file context
-        return f"{self.formatTime(record)} | {record.levelname:8} | {{{padded_file_context}}} | {record.getMessage()}"
-
 def setup_logger():
     logger = logging.getLogger("AppLogger")
     logger.setLevel(logging.DEBUG)
@@ -56,8 +20,10 @@ def setup_logger():
     if logger.hasHandlers():
         logger.handlers.clear()
 
-    # Use our custom formatter with padding
-    formatter = PaddingFormatter()
+    # Simplified formatter without filename
+    formatter = logging.Formatter(
+        "%(asctime)s | %(levelname)-8s | %(message)s"
+    )
 
     # --- Console / stdout handler ---
     console_handler = logging.StreamHandler()
@@ -66,14 +32,9 @@ def setup_logger():
     logger.addHandler(console_handler)
 
     # --- Alert handler (captures WARNING/ERROR into buffer) ---
-    # For alerts, we'll use a simpler format without file context
-    alert_formatter = logging.Formatter(
-        "%(asctime)s | %(levelname)-8s | %(message)s"
-    )
-    
     def emit_alert(record):
         if record.levelno >= logging.WARNING:
-            msg = alert_formatter.format(record)
+            msg = formatter.format(record)
             with alert_lock:
                 alert_buffer.append({
                     'message': msg,
@@ -84,9 +45,11 @@ def setup_logger():
     alert_handler = logging.Handler()
     alert_handler.setLevel(logging.WARNING)
     alert_handler.emit = emit_alert
+    alert_handler.setFormatter(formatter)
     logger.addHandler(alert_handler)
 
     return logger
+
 
 logger = setup_logger()
 
