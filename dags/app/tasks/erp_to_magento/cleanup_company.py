@@ -24,12 +24,11 @@ def cleanup_company(erp_customer):
     for contact in contacts:        
         try:
             logger.info(f"-------------------------------------------------------------------------------------------------")
-            logger.info(f"🚀 Processing contact for disabled customer {erp_customer['Id']}")
+            logger.info(f"🚀 Processing contact for cleanup")
             result = cleanup_customer(contact)
             if result == "skipped":
-                logger.info(f"Skipping contact for disabled customer {erp_customer['Id']}")
-            elif result == "success":
-                logger.info(f"✅ Contact for disabled customer {erp_customer['Id']} processed successfully")
+                logger.info(f"Skipping contact {contact['Id']} as no cleanup needed")
+                logger.info(f"✅ Contact {contact['Id']} cleaned up successfully")
             logger.info(f"-------------------------------------------------------------------------------------------------")
         except Exception as e:
             logger.error(f"❌ Error while cleaning up ERP contact {contact.get('Id', 'UNKNOWN')}: {str(e)}", exc_info=True)
