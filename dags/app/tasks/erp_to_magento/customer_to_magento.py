@@ -102,6 +102,7 @@ def process_customer(record):
         return "skipped"
     # Process the Subfamily
     try:
+        logger.info(f"-------------------------------------------------------------------------------------------------")   
         logger.info(f"🚀 Processing subfamily for customer {record['Id']}")
         customer_subfamily  = ERPDatabaseClient.CustomerSubFamily.get_by_id(record["SubFamilyId"])
         if not customer_subfamily:
@@ -114,6 +115,7 @@ def process_customer(record):
             logger.info(f"Subfamily {customer_subfamily['Id']} found")
         process_customer_subfamily(customer_subfamily)
         logger.info(f"✅ Subfamily for customer {record['Id']} processed successfully")
+        logger.info(f"-------------------------------------------------------------------------------------------------")
     except Exception as e:
         logger.error(f"❌ Failed to process subfamily for customer {record['Id']}: {str(e)}", exc_info=True)
         raise e
