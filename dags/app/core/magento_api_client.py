@@ -167,25 +167,24 @@ class Company(MagentoAPIBase):#will update later
                 existing_company["extension_attributes"] = existing_ext
 
             elif key == "street":
-                def normalize_street_for_comparison(val):
-                    """Convert street to a list for comparison purposes only"""
-                    if isinstance(val, list):
-                        return [line.strip() for line in val if line and line.strip()]
-                    elif isinstance(val, str):
-                        # Split by newlines and filter empty lines
-                        parts = [p.strip() for p in val.replace('\r\n', '\n').replace('\r', '\n').split('\n') if p.strip()]
-                        return parts
-                    return []
-
-                # Convert both to lists for comparison
-                existing_street_list = normalize_street_for_comparison(existing_company.get("street", ""))
-                new_street_list = normalize_street_for_comparison(value)
+                # Convert existing street (which might be a list) to a normalized string for comparison
+                existing_street = existing_company.get("street")
+                if isinstance(existing_street, list):
+                    # Convert list to string by joining non-empty lines with newlines
+                    existing_street_normalized = "\n".join([line for line in existing_street if line is not None])                
+                else:
+                    # It's already a string, just normalize whitespace
+                    existing_street_normalized = existing_street
                 
-                if existing_street_list != new_street_list:
-                    logger.info(f"Data difference found for field {key} - magento value: {existing_street_list}, new value: {new_street_list}")
+
+                if existing_street_normalized != value:
+                    logger.info(f"Data difference found for field {key} - magento value: {existing_street_normalized}, new value: {value}")
                     needs_update = True
-                    # Store the ORIGINAL string value, not the normalized list
-                    existing_company["street"] = value
+                    existing_company["street"] = value  # Store the original string value
+                else:
+                    # Ensure existing value is stored as a properly formatted string
+                    if isinstance(existing_street, list):
+                        existing_company["street"] = existing_street_normalized
 
             else:
                 if key == "customer_ids":
