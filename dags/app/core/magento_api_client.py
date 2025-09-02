@@ -161,7 +161,7 @@ class Company(MagentoAPIBase):#will update later
 
                     for attr_key, attr_val in new_inner.items():
                         if str(existing_inner.get(attr_key)) != str(attr_val):
-                            logger.info(f"Data difference found for field {field} - magento value: {existing_inner.get(attr_key)}, new value: {attr_val}")
+                            logger.info(f"Data difference found for field {attr_key} - magento value: {existing_inner.get(attr_key)}, new value: {attr_val}")
                             needs_update = True
                         existing_inner[attr_key] = attr_val
 
