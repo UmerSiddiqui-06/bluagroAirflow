@@ -13,8 +13,8 @@ def cleanup_customer(erp_contact):
     try:
         magento_customer = MagentoAPIClient.Customer.get_by_id_contact_ebp(contact_id)
     except Exception as e:
-        logger.info(f"No Magento customer found for ERP contact {contact_id} - nothing to delete")
-        return "skipped"  # No customer exists, so successful
+        logger.info(f"Skipping contact {contact_id} as no Magento customer found")
+        return 
     
     # Determine if we should delete the customer
     should_delete = False
@@ -33,11 +33,15 @@ def cleanup_customer(erp_contact):
     
     # Delete the customer if needed
     if should_delete:
-        MagentoAPIClient.Customer.delete(magento_customer["id"])
+        try:
+            MagentoAPIClient.Customer.delete(magento_customer["id"])
+            logger.info(f"✅ Customer {magento_customer['id']} deleted successfully")
+        except Exception as e:
+            raise e
+        
         third_refs = ERPDatabaseClient.ThirdReference.get_by_third_id(contact_id)
-        for third_ref in third_refs:   
-            logger.info(f"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")   
-            logger.info(f"Deleting custom reference {third_ref['Id']} for contact {contact_id}")      
+        logger.info(f"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")   
+        for third_ref in third_refs:        
             try:
                 try:
                     custom_ref = MagentoAPIClient.CustomReference.get(
@@ -55,12 +59,12 @@ def cleanup_customer(erp_contact):
                         "sku_produit": third_ref["ItemId"],
                     }   
                 )    
-                logger.info(f"✅ Custom reference {third_ref['Id']} for contact {contact_id} processed successfully") 
-                logger.info(f"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+                logger.info(f"✅ Custom reference {third_ref['Id']} for contact {contact_id} deleted successfully")
             except Exception as e:
                 logger.error(f"Failed to delete custom reference for contact {contact_id}: {str(e)}")
                 raise e
-        return "success"
+        logger.info(f"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+        return
     else:
-        logger.info(f"Skipping enabled contact {contact_id} with company association - no cleanup needed")
-        return "skipped"  # Skipped counts as success
+        logger.info(f"Skipping cleanup for contact {contact_id}")
+        return

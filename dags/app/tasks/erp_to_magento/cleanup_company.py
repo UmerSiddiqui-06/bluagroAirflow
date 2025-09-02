@@ -12,25 +12,27 @@ def cleanup_company(erp_customer):
     # Find the Magento company for this customer using the direct lookup
 
     if erp_customer["xx_company_magento"] == 0 or erp_customer["ActiveState"] != 0:
+        magento_company = None
         try:
             magento_company = MagentoAPIClient.Company.get_by_id_client_ebp(erp_customer["Id"])         
-            MagentoAPIClient.Company.delete(magento_company["company_id"])
         except Exception as e:
-            pass
-    else:
-        logger.info(f"Skipping enabled customer {erp_customer['Id']} with company association - no cleanup needed")   
-        
+            pass        
+        if magento_company:
+            try:
+                MagentoAPIClient.Company.delete(magento_company["company_id"])
+                logger.info(f"✅ Successfully deleted company {magento_company['company_id']}")
+            except Exception as e:
+                raise Exception(f"❌ Failed to delete company: {e}")
+        else:
+            logger.info(f"Skipped company {erp_customer['Id']} as it does not have a Magento company")
+
+    logger.info(f"-------------------------------------------------------------------------------------------------")
     contacts = ERPDatabaseClient.Contact.get_by_customer(erp_customer["Id"])
     for contact in contacts:        
         try:
-            logger.info(f"-------------------------------------------------------------------------------------------------")
-            logger.info(f"🚀 Processing contact for cleanup")
-            result = cleanup_customer(contact)
-            if result == "skipped":
-                logger.info(f"Skipping contact {contact['Id']} as no cleanup needed")
-                logger.info(f"✅ Contact {contact['Id']} cleaned up successfully")
-            logger.info(f"-------------------------------------------------------------------------------------------------")
+            cleanup_customer(contact)
         except Exception as e:
             logger.error(f"❌ Error while cleaning up ERP contact {contact.get('Id', 'UNKNOWN')}: {str(e)}", exc_info=True)
             raise e
-    return "success" 
+    logger.info(f"-------------------------------------------------------------------------------------------------")
+    return  
