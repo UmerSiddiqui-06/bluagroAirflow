@@ -130,8 +130,7 @@ def process_customer(record):
         raise e
     # Process all Contacts
     contacts=ERPDatabaseClient.Contact.get_by_customer(record["Id"])
-    if not contacts:
-        logger.info(f"No contacts found for customer {record['Id']}")
+    logger.info(f"Found {len(contacts)} contacts for customer {record['Id']}")
     for contact in contacts:
         try:
             logger.info(f"-------------------------------------------------------------------------------------------------")

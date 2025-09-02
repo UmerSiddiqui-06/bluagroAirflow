@@ -62,23 +62,27 @@ def generate_contact_entry(record):
     return contact_entry
 
 def sync_customer_to_erp(**kwargs):
-    success_count = 0
-    failure_count = 0
 
     try:
         logger.info("#################################################################################################")
         logger.info("--------------------------------Starting customer sync to SMB------------------------------------")
         logger.info("#################################################################################################")
-        dag_id = kwargs.get('dag').dag_id
+        dag_id = kwargs['dag'].dag_id
         last_run_date = get_last_dag_run_successful_date(dag_id)
-        logger.info(f"Last successful run: {last_run_date}")
+
+        # Convert Airflow UTC → France local time (handles DST automatically)
+        if last_run_date:
+            # Convert Airflow UTC → France local time
+            last_run_date = (
+                last_run_date.replace(tzinfo=ZoneInfo("UTC"))
+                .astimezone(ZoneInfo("Europe/Paris"))
+                .replace(tzinfo=None)  # naive France local time for SQL Server
+            )
+
+        logger.info(f"Last successful run date (converted to Europe/Paris): {last_run_date} in sync_customer_to_erp")
 
         customers = MagentoAPIClient.Customer.get_all(last_run_date)
 
-        if not customers:
-            logger.info("No customers found")
-            logger.info(f"✅ Customer Sync Summary: Success = 0, Failures = 0")
-            return
 
 
         for customer in customers:
@@ -86,21 +90,17 @@ def sync_customer_to_erp(**kwargs):
                 logger.info(f"=================================================================================================")
                 logger.info(f"🚀 Processing customer {customer['id']}")
                 customer_id = customer["id"]
-                SMBClient.Contact.sync(generate_contact_entry(customer))
-                logger.info(f"✅ Successfully synced customer {customer_id}")
-                success_count += 1
+                result = SMBClient.Contact.sync(generate_contact_entry(customer))
+                logger.info(f"✅ Successfully {result} customer {customer_id}")
                 logger.info(f"=================================================================================================")
             except Exception as e:
                 logger.error(f"❌ Error processing customer {customer['id']}: {str(e)}", exc_info=True)
-                failure_count += 1
                 raise e
 
     except Exception as e:
         logger.error(f"❌ Customer sync failed: {str(e)}", exc_info=True)
         raise e
 
-    
-    logger.info(f"✅ Customer Sync Summary: Success = {success_count}, Failures = {failure_count}")
     logger.info("#################################################################################################")
     logger.info("-------------------------------Finished customer sync to SMB-------------------------------------")
     logger.info("#################################################################################################")

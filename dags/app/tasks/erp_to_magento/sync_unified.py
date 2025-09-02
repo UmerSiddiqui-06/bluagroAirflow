@@ -33,8 +33,6 @@ def sync_unified(**kwargs):
         logger.info("Fetching customers...")
         rows = ERPDatabaseClient.Customer.get_all(last_run_date)
 
-        if not rows:
-            logger.info("No customers found")
 
         logger.info(f"Found {len(rows)} customers to process")
 

@@ -28,35 +28,38 @@ def sync_custom_reference_to_erp(**kwargs):
         logger.info("#################################################################################################")
         logger.info("------------------------Starting sync for custom references to SMB--------------------------------")
         logger.info("#################################################################################################")
+        dag_id = kwargs['dag'].dag_id
         last_run_date = get_last_dag_run_successful_date(dag_id)
-        logger.info(f"Last successful run date: {last_run_date} in sync_custom_reference_to_erp")
 
-        logger.info(f"Fetching custom references modified since last successful run: {last_run_date}")
+        # Convert Airflow UTC → France local time (handles DST automatically)
+        if last_run_date:
+            # Convert Airflow UTC → France local time
+            last_run_date = (
+                last_run_date.replace(tzinfo=ZoneInfo("UTC"))
+                .astimezone(ZoneInfo("Europe/Paris"))
+                .replace(tzinfo=None)  # naive France local time for SQL Server
+            )
+        logger.info(f"Last successful run date (converted to Europe/Paris): {last_run_date} in sync_custom_reference_to_erp")
+
+
         custom_references = MagentoAPIClient.CustomReference.get_all(last_run_date)
 
-        if not custom_references:
-            logger.info("No custom references found")
-            logger.info(f"✅ Custom Reference Sync Summary: Success = 0, Failures = 0")
-            return
 
         logger.info(f"Found {len(custom_references)} custom references to process")
         for reference in custom_references:
             try:
                 logger.info(f"=================================================================================================")
                 logger.info(f"🚀 Processing custom reference {reference['id']}")
-                SMBClient.ThirdReference.sync(generate_third_reference_entry(reference))
-                logger.info(f"✅ Custom reference {reference['id']} synced to SMB successfully")
-                success_count += 1
+                result = SMBClient.ThirdReference.sync(generate_third_reference_entry(reference))
+                logger.info(f"✅ Successfully {result} custom reference {reference['id']}")
                 logger.info(f"=================================================================================================")
             except Exception as e:
                 logger.error(f"❌ Error processing custom reference {reference['id']}: {e}")
-                failure_count += 1
                 raise e
     except Exception as e:
         logger.error(f"❌ Error in sync_custom_reference_to_erp: {e}", exc_info=True)
         raise e
     
-    logger.info(f"✅ Custom Reference Sync Summary: Success = {success_count}, Failures = {failure_count}")
     logger.info("#################################################################################################")
     logger.info("------------------------Finished sync for custom references to SMB--------------------------------")
     logger.info("#################################################################################################")

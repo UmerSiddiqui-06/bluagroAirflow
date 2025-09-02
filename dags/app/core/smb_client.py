@@ -143,10 +143,12 @@ class _Contact:
                 # Convert all values to string for consistent comparison
                 existing_record = {k: str(v) if v is not None else None for k, v in existing_record.items()}
 
+        result = "Skipped"
         if not existing_record:
             logger.info(f"Contact {entry_id_str} not found, creating new record")
             # Convert all entry values to string for CSV storage
             synced_record = {key: str(entry.get(key)) if entry.get(key) is not None else None for key in cls.KEYS}
+            result = "Created"
         else:
             logger.info(f"Contact {entry_id_str} found, updating record")
             is_modified = False
@@ -161,10 +163,10 @@ class _Contact:
                     # Handle None values and string comparison
                     if csv_value != entry_value:
                         logger.info(f"Data difference found for field {field} - csv_value:{csv_value} vs entry_value:{entry_value}")
-                        is_modified = True
-            
+                        is_modified = True            
             if not is_modified:
-                return
+                return result
+            result = "Updated"
 
             synced_record = {
                 key: entry_str.get(key) if entry_str.get(key) is not None else existing_record.get(key)
@@ -223,10 +225,12 @@ class _ThirdReference:
                 # Convert all values to string for consistent comparison
                 existing_record = {k: str(v) if v is not None else None for k, v in existing_record.items()}
 
+        result = "Skipped"
         if not existing_record:
             logger.info(f"No existing record found for ThirdId {third_id_str}, ItemId {item_id_str}")
             # Convert all entry values to string for CSV storage
             synced_record = {key: str(entry.get(key)) if entry.get(key) is not None else None for key in cls.KEYS}
+            result = "Created"
         else:
             logger.info(f"Existing record found for ThirdId {third_id_str}, ItemId {item_id_str}")
             is_modified = False
@@ -244,7 +248,8 @@ class _ThirdReference:
                         is_modified = True
             
             if not is_modified:
-                return
+                return result
+            result = "Updated"
 
             synced_record = {
                 key: entry_str.get(key) if entry_str.get(key) is not None else existing_record.get(key)
