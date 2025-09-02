@@ -253,7 +253,7 @@ class Customer(MagentoAPIBase):
         url = f"{cls._get_base_url()}/rest/V1/customers"
         defaults = {
             "confirmed_email": conf.get("customer", "CONFIRMED_EMAIL", fallback=None),
-            "created_in": conf.get("customer", "CREATED_IN", fallback=None),
+            # "created_in": conf.get("customer", "CREATED_IN", fallback=None),
             "login_type": conf.get("customer", "LOGIN_TYPE", fallback=None),
             "account_lock": conf.get("customer", "ACCOUNT_LOCK", fallback=None),
         }

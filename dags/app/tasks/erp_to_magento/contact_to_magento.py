@@ -41,7 +41,13 @@ def generate_customer_payload(record):
     email = record["ContactFields_Email"]
     if conf.get('email', 'OBFUSCATE_EMAIL', fallback='False').lower() == 'true':
         email = obfuscate_email(record["ContactFields_Email"]) if email else None
-    
+    thirdlanguage_map = {
+        "IT": "Italien",
+        "FR": "Français",
+    }
+    created_in = thirdlanguage_map.get(record["ThirdLanguage"], None)
+    if created_in is None:
+        raise ValueError(f"Unable to map third language {record['ThirdLanguage']} to created_in")
     return {
         "email": email,
         "firstname": record["ContactFields_FirstName"],
@@ -49,6 +55,7 @@ def generate_customer_payload(record):
         "prefix": record.get("ContactFields_Civility"),
         "gender": infer_gender(record.get("ContactFields_Civility")),
         "custom_attributes": custom_attributes,
+        "created_in": created_in
     }
 
 def generate_shipping_address_payload(record):
