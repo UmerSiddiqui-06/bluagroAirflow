@@ -109,7 +109,6 @@ def process_customer(record):
     # Process the Subfamily
     try:
         logger.info(f"-------------------------------------------------------------------------------------------------")   
-        logger.info(f"🚀 Processing subfamily for customer {record['Id']}")
         customer_subfamily  = ERPDatabaseClient.CustomerSubFamily.get_by_id(record["SubFamilyId"])
         if not customer_subfamily:
             customer_subfamily = {
