@@ -37,7 +37,7 @@ def generate_customer_payload(record):
             custom_attributes.append({"attribute_code": "franco_port","value": str(franco_port)})
 
     custom_attributes.append({"attribute_code": "id_contact_ebp","value": str(record["Id"])})
-    
+
     thirdlanguage_map = {
         "IT": "Italien",
         "FR": "Français",
@@ -58,6 +58,7 @@ def generate_customer_payload(record):
         "prefix": record.get("ContactFields_Civility"),
         "gender": infer_gender(record.get("ContactFields_Civility")),
         "custom_attributes": custom_attributes,
+        "created_in": created_in
     }
 
 def generate_shipping_address_payload(record):
