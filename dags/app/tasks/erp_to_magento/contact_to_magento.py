@@ -45,9 +45,9 @@ def generate_customer_payload(record):
         "IT": "Italien",
         "FR": "Français",
     }
-    created_in = thirdlanguage_map.get(record["ThirdLanguage"], None)
+    created_in = thirdlanguage_map.get(erp_customer["ThirdLanguage"], None)
     if created_in is None:
-        raise ValueError(f"Unable to map third language {record['ThirdLanguage']} to created_in")
+        raise ValueError(f"Unable to map third language {erp_customer['ThirdLanguage']} to created_in")
     return {
         "email": email,
         "firstname": record["ContactFields_FirstName"],
