@@ -48,7 +48,7 @@ def generate_company_payload(record):
             if customer and "id" in customer:
                 customer_ids.append(customer["id"])
         except ValueError:
-            logger.warning(f"No Magento customer found for contact id {contact['Id']}")
+            logger.info(f"No Magento customer found for contact id {contact['Id']}")
             # skip missing customers
 
     # Remove super_user_id from customer_ids if present

@@ -17,8 +17,7 @@ def generate_customer_payload(record):
 
     erp_customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])
     if not erp_customer:
-        logger.warning(f"Customer with ID {record['AssociatedCustomerId']} not found while processing contact {record['Id']}")
-        erp_customer = {}
+        raise ValueError(f"Customer {record['AssociatedCustomerId']} not found in ERP database")
     else:
         modalite_paiement = erp_customer.get("SettlementModeId")
         if not modalite_paiement:
@@ -62,8 +61,7 @@ def generate_shipping_address_payload(record):
     
     erp_customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])
     if not erp_customer:
-        logger.warning(f"Customer with ID {record['AssociatedCustomerId']} not found while processing shipping address for contact {record['Id']}")
-        erp_customer = {}
+        raise ValueError(f"Customer with ID {record['AssociatedCustomerId']} not found while processing shipping address for contact {record['Id']}")
     custom_attributes = []
     email_contact = record.get("ContactFields_Email")
     if conf.get('email', 'OBFUSCATE_EMAIL', fallback='False').lower() == 'true':
@@ -103,8 +101,7 @@ def generate_shipping_address_payload(record):
 def generate_billing_address_payload(record):
     erp_customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])
     if not erp_customer:
-        logger.warning(f"Customer with ID {record['AssociatedCustomerId']} not found while processing billing address for contact {record['Id']}")
-        erp_customer = {}
+        raise ValueError(f"Customer with ID {record['AssociatedCustomerId']} not found while processing billing address for contact {record['Id']}")
 
     street = remove_none([
         erp_customer.get("MainInvoicingAddress_Address1"),

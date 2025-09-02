@@ -7,7 +7,6 @@ from app.utils.logger import logger
 def generate_third_reference_payload(record):
     id_client = MagentoAPIClient.Customer.get_by_id_contact_ebp(record["ThirdId"])
     if not id_client:
-        logger.warning(f"No Magento customer found for ThirdId {record['ThirdId']}")
         raise ValueError(f"No Magento customer found for ThirdId {record['ThirdId']}")
     return {
         "id_client": id_client["id"],

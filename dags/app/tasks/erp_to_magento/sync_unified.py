@@ -34,7 +34,7 @@ def sync_unified(**kwargs):
         rows = ERPDatabaseClient.Customer.get_all(last_run_date)
 
         if not rows:
-            logger.warning("No customers found")
+            logger.info("No customers found")
             return
 
         logger.info(f"Found {len(rows)} customers to process")

@@ -35,7 +35,7 @@ def sync_custom_reference_to_erp(**kwargs):
         custom_references = MagentoAPIClient.CustomReference.get_all(last_run_date)
 
         if not custom_references:
-            logger.warning("No custom references found")
+            logger.info("No custom references found")
             logger.info(f"✅ Custom Reference Sync Summary: Success = 0, Failures = 0")
             return
 

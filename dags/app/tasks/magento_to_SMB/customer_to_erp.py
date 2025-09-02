@@ -76,7 +76,7 @@ def sync_customer_to_erp(**kwargs):
         customers = MagentoAPIClient.Customer.get_all(last_run_date)
 
         if not customers:
-            logger.warning("No customers found")
+            logger.info("No customers found")
             logger.info(f"✅ Customer Sync Summary: Success = 0, Failures = 0")
             return
 
