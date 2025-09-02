@@ -45,8 +45,6 @@ def generate_customer_payload(record):
     created_in = thirdlanguage_map.get(erp_customer["ThirdLanguage"], None)
     if created_in is None:
         raise ValueError(f"Unable to map third language {erp_customer['ThirdLanguage']} to created_in")
-    else:
-        custom_attributes.append({"attribute_code": "created_in","value": created_in})
 
     email = record["ContactFields_Email"]
     if conf.get('email', 'OBFUSCATE_EMAIL', fallback='False').lower() == 'true':
