@@ -20,7 +20,13 @@ def sync_unified(**kwargs):
 
         # Convert Airflow UTC → France local time (handles DST automatically)
         if last_run_date:
-            last_run_date = last_run_date.replace(tzinfo=ZoneInfo("UTC")).astimezone(ZoneInfo("Europe/Paris"))
+            # Convert Airflow UTC → France local time
+            last_run_date = (
+                last_run_date.replace(tzinfo=ZoneInfo("UTC"))
+                .astimezone(ZoneInfo("Europe/Paris"))
+                .replace(tzinfo=None)  # naive France local time for SQL Server
+            )
+
 
         logger.info(f"Last successful run date (converted to Europe/Paris): {last_run_date} in sync_customer_to_magento")
 
