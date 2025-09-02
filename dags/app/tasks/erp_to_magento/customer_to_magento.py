@@ -8,6 +8,7 @@ from airflow.configuration import conf
 
 from app.tasks.erp_to_magento.customersubfamily_to_magento import process_customer_subfamily
 from app.tasks.erp_to_magento.contact_to_magento import process_contact
+from app.tasks.erp_to_magento.cleanup_company import cleanup_company
 
 import json
 import uuid
@@ -99,45 +100,44 @@ def generate_company_payload(record):
 def process_customer(record):
     """Handles one customer's company sync."""
     if record["xx_company_magento"] == 0 or record["ActiveState"] != 0:
-        return "skipped"
+        try:
+            result = cleanup_company(customer)
+            return "success"
+        except Exception as e:
+            logger.error(f"❌ Error processing customer {customer['Id']} for cleanup: {str(e)}")
+            raise e
     # Process the Subfamily
     try:
         logger.info(f"-------------------------------------------------------------------------------------------------")   
         logger.info(f"🚀 Processing subfamily for customer {record['Id']}")
         customer_subfamily  = ERPDatabaseClient.CustomerSubFamily.get_by_id(record["SubFamilyId"])
         if not customer_subfamily:
-            logger.info(f"Subfamily not found, Constructing subfamily from customer")
             customer_subfamily = {
                 "Id" : record["Id"],
                 "Caption" : record["Name"],
             }   
         else:
-            logger.info(f"Subfamily {customer_subfamily['Id']} found")
-        process_customer_subfamily(customer_subfamily)
-        logger.info(f"✅ Subfamily for customer {record['Id']} processed successfully")
+            process_customer_subfamily(customer_subfamily)
         logger.info(f"-------------------------------------------------------------------------------------------------")
     except Exception as e:
-        logger.error(f"❌ Failed to process subfamily for customer {record['Id']}: {str(e)}", exc_info=True)
         raise e
     # Process all Contacts
+    logger.info(f"-------------------------------------------------------------------------------------------------")
+    logger.info(f"🚀 Processing contacts for customer {record['Id']}")
     contacts=ERPDatabaseClient.Contact.get_by_customer(record["Id"])
+    if not contacts:
+        logger.info(f"No contacts found for customer {record['Id']}")
     for contact in contacts:
         try:
-            logger.info(f"-------------------------------------------------------------------------------------------------")
-            logger.info(f"🚀 Processing contact {contact['Id']}")
-            result = process_contact(contact)
-            if result == "skipped":
-                logger.info(f"Skipping contact {contact['Id']} as its syncing is disabled")
-            elif result == "success":
-                logger.info(f"✅ Contact{contact['Id']} processed successfully")
-            logger.info(f"-------------------------------------------------------------------------------------------------")
+            process_contact(contact)
         except Exception as e:
-            logger.error(f"❌ Failed to process contact {contact['Id']}: {str(e)}", exc_info=True)
             raise e
+    logger.info(f"-------------------------------------------------------------------------------------------------")
     # Process the Company
     payload = generate_company_payload(record)
-    MagentoAPIClient.Company.sync(payload)
-    return "success"
+    result = MagentoAPIClient.Company.sync(payload)
+    logger.info(f"✅ Company for customer {record['Id']} {result} successfully")
+    return 
 
 
 
