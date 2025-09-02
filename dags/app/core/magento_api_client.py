@@ -122,15 +122,18 @@ class Company(MagentoAPIBase):#will update later
             if not id_client_ebp:
                 raise ValueError("Missing id_client_ebp in company payload.")
         except Exception:
-            return cls.create(payload)
+            cls.create(payload)
+            return "Created"
 
         try:
             existing_company = cls.get_by_id_client_ebp(id_client_ebp)
             company_id = existing_company.get("company_id") or existing_company.get("id")
             if not company_id:
-                return cls.create(payload)
+                cls.create(payload)
+                return "Created"
         except Exception:
-            return cls.create(payload)
+            cls.create(payload)
+            return "Created"
 
         needs_update = False
 
@@ -202,10 +205,11 @@ class Company(MagentoAPIBase):#will update later
 
         # --- decision ---
         if not needs_update:
-            return existing_company
+            return "Skipped"
 
         # Call minimal update
-        return cls.update(company_id, existing_company)
+        cls.update(company_id, existing_company)
+        return "Updated"
 
     @classmethod
     def get_all(cls, time: str = None):
@@ -320,16 +324,19 @@ class Customer(MagentoAPIBase):
             try:
                 contact_id = cls._get_contact_id(payload)
             except Exception:
-                return cls.create(payload)
+                cls.create(payload)
+                return "Created"
 
             try:
                 existing_customer_data = cls.get_by_id_contact_ebp(contact_id)
             except Exception:
-                return cls.create(payload)
+                cls.create(payload)
+                return "Created"
 
             customer_id = existing_customer_data.get("id")
             if not customer_id:
-                return cls.create(payload)
+                cls.create(payload)
+                return "Created"
 
         # 3. Compare & merge
         needs_update = False
@@ -368,13 +375,14 @@ class Customer(MagentoAPIBase):
 
         # 4. Decide
         if not needs_update:
-            return existing_customer_data
+            return "Skipped"
         if "extension_attributes" in existing_customer_data:
             if "amcompany_attributes" in existing_customer_data["extension_attributes"]:
                 existing_customer_data["extension_attributes"].pop("amcompany_attributes")
 
         # 5. Perform update
-        return cls.update(customer_id, existing_customer_data)
+        cls.update(customer_id, existing_customer_data)
+        return "Updated"
 
     @classmethod
     def get_by_id(cls, customer_id):
@@ -642,14 +650,15 @@ class Address(MagentoAPIBase):
             raise Exception(f"Error while updating customer address: {e}")
 
         if not needs_update:
-            return customer_data
+            return "Skipped"
         
         if "extension_attributes" in customer_data:
             if "amcompany_attributes" in customer_data["extension_attributes"]:
                 customer_data["extension_attributes"].pop("amcompany_attributes")
 
 
-        return cls.update(customer_data)
+        cls.update(customer_data)
+        return "Updated"
 
     @classmethod
     def get_by_id(cls, address_id):
@@ -762,7 +771,8 @@ class CustomerGroup(MagentoAPIBase):
 
         # No existing group → create
         if not matched_group:
-            return cls.create(payload)
+            cls.create(payload)
+            return "Created"
 
         group_id = matched_group["id"]
 
@@ -775,10 +785,11 @@ class CustomerGroup(MagentoAPIBase):
                 break
 
         if not needs_update:
-            return matched_group
+            return "skipped"
 
         # Perform update
-        return cls.update(group_id, payload)
+        cls.update(group_id, payload)
+        return "Updated"
     
    
 
@@ -865,9 +876,11 @@ class CustomReference(MagentoAPIBase):
         try:
             existing_data = cls.get(payload)
             if "error" in existing_data and existing_data.get("status_code") == 404:
-                return cls.create(payload)
+                cls.create(payload)
+                return "Created"
         except Exception:
-            return cls.create(payload)
+            cls.create(payload)
+            return "Created"
 
         # Compare
         expected_handle = f"{client_id}-{product_sku}"
@@ -875,10 +888,11 @@ class CustomReference(MagentoAPIBase):
         existing_value = existing_data.get("value")
 
         if existing_handle == expected_handle and existing_value == value:
-            return existing_data
+            return "skipped"
 
         # Perform update
-        return cls.update(client_id, product_sku, value)
+        cls.update(client_id, product_sku, value)
+        return "Updated"
 
 
     @classmethod
