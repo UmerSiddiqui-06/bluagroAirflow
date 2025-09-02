@@ -1,4 +1,5 @@
 from datetime import timedelta
+from zoneinfo import ZoneInfo  # ✅ built-in timezone support
 
 from app.tasks.erp_to_magento.customer_to_magento import process_customer
 from app.tasks.erp_to_magento.cleanup_company import cleanup_company
@@ -17,11 +18,11 @@ def sync_unified(**kwargs):
         dag_id = kwargs['dag'].dag_id
         last_run_date = get_last_dag_run_successful_date(dag_id)
 
-        # Adjust from Airflow UTC → ERP DB GMT+2
+        # Convert Airflow UTC → France local time (handles DST automatically)
         if last_run_date:
-            last_run_date = last_run_date + timedelta(hours=2)
+            last_run_date = last_run_date.replace(tzinfo=ZoneInfo("UTC")).astimezone(ZoneInfo("Europe/Paris"))
 
-        logger.info(f"Last successful run date (adjusted to GMT+2): {last_run_date} in sync_customer_to_magento")
+        logger.info(f"Last successful run date (converted to Europe/Paris): {last_run_date} in sync_customer_to_magento")
 
         logger.info("Fetching customers...")
         rows = ERPDatabaseClient.Customer.get_all(last_run_date)
