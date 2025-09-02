@@ -65,11 +65,19 @@ def generate_company_payload(record):
     company_email = record["MainInvoicingContact_Email"]
     if conf.get('email', 'OBFUSCATE_EMAIL', fallback='False').lower() == 'true':
         company_email = obfuscate_email(company_email) if company_email else None
+
+    thirdlanguage_map = {
+        "FR": 1,
+        "IT": 3,
+    }
+    admin_email_store = thirdlanguage_map.get(record["ThirdLanguage"], None)
+    if admin_email_store is None:
+        raise ValueError(f"Unable to map third language {record['ThirdLanguage']} to admin email store")
     return {
         "company_name": record["Name"],
         "legal_name": record["Name"],
-        "status": conf.get("company", "COMPANY_STATUS", fallback=1),
-        "admin_email_store": conf.get("company", "ADMIN_EMAIL_STORE", fallback=1),
+        "status": 1,  # 1 -> Active
+        "admin_email_store": admin_email_store,
         "company_email": company_email,
         "telephone": record.get("MainInvoicingContact_CellPhone") or record.get("MainInvoicingContact_Phone"),
         "vat_tax_id": record["IntracommunityVATNumber"],
