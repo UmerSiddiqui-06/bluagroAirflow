@@ -26,13 +26,14 @@ def cleanup_company(erp_customer):
         else:
             logger.info(f"Skipped company {erp_customer['Id']} as it does not have a Magento company")
 
-    logger.info(f"-------------------------------------------------------------------------------------------------")
+    
     contacts = ERPDatabaseClient.Contact.get_by_customer(erp_customer["Id"])
     for contact in contacts:        
         try:
+            logger.info(f"-------------------------------------------------------------------------------------------------")
             cleanup_customer(contact)
+            logger.info(f"-------------------------------------------------------------------------------------------------")
         except Exception as e:
             logger.error(f"❌ Error while cleaning up ERP contact {contact.get('Id', 'UNKNOWN')}: {str(e)}", exc_info=True)
             raise e
-    logger.info(f"-------------------------------------------------------------------------------------------------")
     return  

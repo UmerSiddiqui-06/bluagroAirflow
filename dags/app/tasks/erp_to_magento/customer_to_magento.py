@@ -122,14 +122,14 @@ def process_customer(record):
     except Exception as e:
         raise e
     # Process all Contacts
-    logger.info(f"-------------------------------------------------------------------------------------------------")
-    logger.info(f"🚀 Processing contacts for customer {record['Id']}")
     contacts=ERPDatabaseClient.Contact.get_by_customer(record["Id"])
     if not contacts:
         logger.info(f"No contacts found for customer {record['Id']}")
     for contact in contacts:
         try:
+            logger.info(f"-------------------------------------------------------------------------------------------------")
             process_contact(contact)
+            logger.info(f"-------------------------------------------------------------------------------------------------")
         except Exception as e:
             raise e
     logger.info(f"-------------------------------------------------------------------------------------------------")
