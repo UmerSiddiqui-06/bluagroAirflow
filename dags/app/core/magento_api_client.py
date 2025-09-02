@@ -251,11 +251,6 @@ class Customer(MagentoAPIBase):
     @classmethod
     def create(cls, customer_payload):
         url = f"{cls._get_base_url()}/rest/V1/customers"
-        defaults = {
-            "confirmed_email": conf.get("customer", "CONFIRMED_EMAIL", fallback=None),
-            "login_type": conf.get("customer", "LOGIN_TYPE", fallback=None),
-            "account_lock": conf.get("customer", "ACCOUNT_LOCK", fallback=None),
-        }
 
         # Remove 'id' if present to avoid Magento treating this as update
         if "id" in customer_payload:
@@ -266,13 +261,9 @@ class Customer(MagentoAPIBase):
             attr["attribute_code"]: attr["value"]
             for attr in payload["customer"].get("custom_attributes", [])
         }
-        custom_fields = []
-        for key, env_value in defaults.items():
-            if key not in existing_attrs and env_value is not None:
-                custom_fields.append({"attribute_code": key, "value": env_value})
+
         if "custom_attributes" not in payload["customer"]:
             payload["customer"]["custom_attributes"] = []
-        payload["customer"]["custom_attributes"].extend(custom_fields)
         response = requests.post(url, headers=cls._get_headers(), json=payload)
         if response.status_code in [200, 201]:
             return response.json()
