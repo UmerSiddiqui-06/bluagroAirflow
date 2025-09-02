@@ -35,7 +35,6 @@ def sync_unified(**kwargs):
 
         if not rows:
             logger.info("No customers found")
-            return
 
         logger.info(f"Found {len(rows)} customers to process")
 
