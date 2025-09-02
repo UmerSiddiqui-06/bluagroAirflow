@@ -189,7 +189,7 @@ def process_contact(record):
     
     # Process Third Reference for Contact
     third_refs = ERPDatabaseClient.ThirdReference.get_by_third_id(record["Id"])
-    logger.info(f"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+    logger.info(f"·································································································")
     if not third_refs:
         logger.info(f"No third references found for contact {record['Id']}")
     for third_ref in third_refs:
@@ -197,5 +197,5 @@ def process_contact(record):
             process_third_reference(third_ref)
         except Exception as e:
             raise e
-    logger.info(f"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+    logger.info(f"·································································································")
 
