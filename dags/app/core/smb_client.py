@@ -32,43 +32,59 @@ class _CustomerSubFamily:
     KEYS = ['Id', 'Caption']
     CSV_FILE = conf.get('smb', 'CUSTOMER_SUBFAMILY_CSV', fallback='customer_subfamily.csv')
     SHARE = conf.get('smb', 'CUSTOMER_SUBFAMILY_SHARE', fallback='')
-    _file_initialized = False
+    
+    # In-memory storage
+    _data = None
+    _initialized = False
     _init_lock = Lock()
 
     @classmethod
-    def sync(cls, entry: Dict[str, Any]) -> None:
+    def _ensure_initialized(cls):
+        """Load data from SMB if not already loaded"""
         with cls._init_lock:
-            if not cls._file_initialized:
+            if not cls._initialized:
                 try:
-                    SMBClient._create_csv(cls.CSV_FILE, cls.KEYS, cls.SHARE)
-                    cls._file_initialized = True
-                    logger.info(f"CSV file {cls.CSV_FILE} initialized successfully")
+                    # Try to load existing data from SMB
+                    cls._data = SMBClient._read_csv(cls.CSV_FILE, cls.SHARE)
+                    logger.info(f"Loaded existing data for {cls.CSV_FILE}")
+                except FileNotFoundError:
+                    # Create new empty DataFrame if file doesn't exist
+                    cls._data = pd.DataFrame(columns=cls.KEYS)
+                    logger.info(f"Created new in-memory storage for {cls.CSV_FILE}")
                 except Exception as e:
-                    raise ConnectionError(f"Failed to initialize CSV: {e}")
+                    logger.error(f"Failed to initialize {cls.CSV_FILE}: {e}")
+                    cls._data = pd.DataFrame(columns=cls.KEYS)
+                
+                cls._initialized = True
 
-        try:
-            csv_df = SMBClient._read_csv(cls.CSV_FILE, cls.SHARE)
-        except Exception as e:
-            raise ConnectionError(f"Failed to read CSV: {e}")
-
-        # Convert entry Id to string for comparison (CSV stores everything as strings)
+    @classmethod
+    def sync(cls, entry: Dict[str, Any]) -> str:
+        """Sync an entry and return the operation result"""
+        cls._ensure_initialized()
+        
+        # Convert entry Id to string for comparison
         entry_id_str = str(entry["Id"])
-        matched_rows = csv_df[csv_df["Id"] == entry_id_str]
+        
+        # Check if entry exists in memory
+        matched_rows = cls._data[cls._data["Id"] == entry_id_str]
         existing_record = matched_rows.iloc[0].to_dict().copy() if not matched_rows.empty else None
 
         if not existing_record:
+            # Check if it exists in ERP database
             existing_record = ERPDatabaseClient.CustomerSubFamily.get_by_id(entry["Id"])
             if existing_record:
                 existing_record = existing_record.copy()
                 # Convert all values to string for consistent comparison
                 existing_record = {k: str(v) if v is not None else None for k, v in existing_record.items()}
 
+        result = "Skipped"
         if not existing_record:
             logger.info(f"CustomerSubFamily {entry_id_str} not found, creating new record")
-            # Convert all entry values to string for CSV storage
+            # Convert all entry values to string for storage
             synced_record = {key: str(entry.get(key)) if entry.get(key) is not None else None for key in cls.KEYS}
+            result = "Created"
         else:
-            logger.info(f"CustomerSubFamily {entry_id_str} found, updating record")
+            logger.info(f"CustomerSubFamily {entry_id_str} found, checking for updates")
             is_modified = False
             # Convert entry values to string for consistent comparison
             entry_str = {k: str(v) if v is not None else None for k, v in entry.items()}
@@ -84,21 +100,32 @@ class _CustomerSubFamily:
                         is_modified = True
             
             if not is_modified:
-                return
-
+                return result
+            
+            result = "Updated"
             synced_record = {
                 key: entry_str.get(key) if entry_str.get(key) is not None else existing_record.get(key)
                 for key in cls.KEYS
             }
 
-        # Use string version of ID for CSV comparison
-        csv_df = csv_df[csv_df["Id"] != str(synced_record["Id"])]
-        updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
+        # Update in-memory data
+        # Remove existing record if it exists
+        cls._data = cls._data[cls._data["Id"] != str(synced_record["Id"])]
+        # Add new/updated record
+        cls._data = pd.concat([cls._data, pd.DataFrame([synced_record])], ignore_index=True)
+        
+        return result
 
-        try:
-            SMBClient._store_csv(updated_df, cls.CSV_FILE, cls.SHARE)
-        except Exception as e:
-            raise ConnectionError(f"Failed to store CSV: {e}")
+    @classmethod
+    def flush(cls):
+        """Write in-memory data to SMB"""
+        if cls._initialized and not cls._data.empty:
+            try:
+                SMBClient._store_csv(cls._data, cls.CSV_FILE, cls.SHARE)
+                logger.info(f"Successfully flushed {len(cls._data)} records to {cls.CSV_FILE}")
+            except Exception as e:
+                logger.error(f"Failed to flush data to {cls.CSV_FILE}: {e}")
+                raise
 
 
 class _Contact:
@@ -112,31 +139,45 @@ class _Contact:
     ]
     CSV_FILE = conf.get('smb', 'CONTACT_CSV', fallback='contact.csv')
     SHARE = conf.get('smb', 'CONTACT_SHARE', fallback='')
-    _file_initialized = False
+    
+    # In-memory storage
+    _data = None
+    _initialized = False
     _init_lock = Lock()
 
     @classmethod
-    def sync(cls, entry: Dict[str, Any]) -> None:
+    def _ensure_initialized(cls):
+        """Load data from SMB if not already loaded"""
         with cls._init_lock:
-            if not cls._file_initialized:
+            if not cls._initialized:
                 try:
-                    SMBClient._create_csv(cls.CSV_FILE, cls.KEYS, cls.SHARE)
-                    cls._file_initialized = True
-                    logger.info(f"CSV file {cls.CSV_FILE} initialized successfully")
+                    # Try to load existing data from SMB
+                    cls._data = SMBClient._read_csv(cls.CSV_FILE, cls.SHARE)
+                    logger.info(f"Loaded existing data for {cls.CSV_FILE}")
+                except FileNotFoundError:
+                    # Create new empty DataFrame if file doesn't exist
+                    cls._data = pd.DataFrame(columns=cls.KEYS)
+                    logger.info(f"Created new in-memory storage for {cls.CSV_FILE}")
                 except Exception as e:
-                    raise ConnectionError(f"Failed to initialize CSV: {e}")
+                    logger.error(f"Failed to initialize {cls.CSV_FILE}: {e}")
+                    cls._data = pd.DataFrame(columns=cls.KEYS)
+                
+                cls._initialized = True
 
-        try:
-            csv_df = SMBClient._read_csv(cls.CSV_FILE, cls.SHARE)
-        except Exception as e:
-            raise ConnectionError(f"Failed to read CSV: {e}")
-
-        # Convert entry Id to string for comparison (CSV stores everything as strings)
+    @classmethod
+    def sync(cls, entry: Dict[str, Any]) -> str:
+        """Sync an entry and return the operation result"""
+        cls._ensure_initialized()
+        
+        # Convert entry Id to string for comparison
         entry_id_str = str(entry["Id"])
-        matched_rows = csv_df[csv_df["Id"] == entry_id_str]
+        
+        # Check if entry exists in memory
+        matched_rows = cls._data[cls._data["Id"] == entry_id_str]
         existing_record = matched_rows.iloc[0].to_dict().copy() if not matched_rows.empty else None
 
         if not existing_record:
+            # Check if it exists in ERP database
             existing_record = ERPDatabaseClient.Contact.get_by_id(entry["Id"])
             if existing_record:
                 existing_record = existing_record.copy()
@@ -146,11 +187,11 @@ class _Contact:
         result = "Skipped"
         if not existing_record:
             logger.info(f"Contact {entry_id_str} not found, creating new record")
-            # Convert all entry values to string for CSV storage
+            # Convert all entry values to string for storage
             synced_record = {key: str(entry.get(key)) if entry.get(key) is not None else None for key in cls.KEYS}
             result = "Created"
         else:
-            logger.info(f"Contact {entry_id_str} found, updating record")
+            logger.info(f"Contact {entry_id_str} found, checking for updates")
             is_modified = False
             # Convert entry values to string for consistent comparison
             entry_str = {k: str(v) if v is not None else None for k, v in entry.items()}
@@ -163,60 +204,84 @@ class _Contact:
                     # Handle None values and string comparison
                     if csv_value != entry_value:
                         logger.info(f"Data difference found for field {field} - csv_value:{csv_value} vs entry_value:{entry_value}")
-                        is_modified = True            
+                        is_modified = True
+            
             if not is_modified:
                 return result
+            
             result = "Updated"
-
             synced_record = {
                 key: entry_str.get(key) if entry_str.get(key) is not None else existing_record.get(key)
                 for key in cls.KEYS
             }
 
-        # Use string version of ID for CSV comparison
-        csv_df = csv_df[csv_df["Id"] != str(synced_record["Id"])]
-        updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
+        # Update in-memory data
+        # Remove existing record if it exists
+        cls._data = cls._data[cls._data["Id"] != str(synced_record["Id"])]
+        # Add new/updated record
+        cls._data = pd.concat([cls._data, pd.DataFrame([synced_record])], ignore_index=True)
+        
+        return result
 
-        try:
-            SMBClient._store_csv(updated_df, cls.CSV_FILE, cls.SHARE)
-        except Exception as e:
-            raise ConnectionError(f"Failed to store CSV: {e}")
+    @classmethod
+    def flush(cls):
+        """Write in-memory data to SMB"""
+        if cls._initialized and not cls._data.empty:
+            try:
+                SMBClient._store_csv(cls._data, cls.CSV_FILE, cls.SHARE)
+                logger.info(f"Successfully flushed {len(cls._data)} records to {cls.CSV_FILE}")
+            except Exception as e:
+                logger.error(f"Failed to flush data to {cls.CSV_FILE}: {e}")
+                raise
 
 
 class _ThirdReference:
     KEYS = ["ThirdId", "ItemId", "Reference"]
     CSV_FILE = conf.get('smb', 'THIRDREFERENCE_CSV', fallback='third_reference.csv')
     SHARE = conf.get('smb', 'THIRDREFERENCE_SHARE', fallback='')
-    _file_initialized = False
+    
+    # In-memory storage
+    _data = None
+    _initialized = False
     _init_lock = Lock()
 
     @classmethod
-    def sync(cls, entry: Dict[str, Any]) -> None:
+    def _ensure_initialized(cls):
+        """Load data from SMB if not already loaded"""
         with cls._init_lock:
-            if not cls._file_initialized:
+            if not cls._initialized:
                 try:
-                    SMBClient._create_csv(cls.CSV_FILE, cls.KEYS, cls.SHARE)
-                    cls._file_initialized = True
-                    logger.info(f"CSV file {cls.CSV_FILE} initialized successfully")
+                    # Try to load existing data from SMB
+                    cls._data = SMBClient._read_csv(cls.CSV_FILE, cls.SHARE)
+                    logger.info(f"Loaded existing data for {cls.CSV_FILE}")
+                except FileNotFoundError:
+                    # Create new empty DataFrame if file doesn't exist
+                    cls._data = pd.DataFrame(columns=cls.KEYS)
+                    logger.info(f"Created new in-memory storage for {cls.CSV_FILE}")
                 except Exception as e:
-                    raise ConnectionError(f"Failed to initialize CSV: {e}")
+                    logger.error(f"Failed to initialize {cls.CSV_FILE}: {e}")
+                    cls._data = pd.DataFrame(columns=cls.KEYS)
+                
+                cls._initialized = True
 
-        try:
-            csv_df = SMBClient._read_csv(cls.CSV_FILE, cls.SHARE)
-        except Exception as e:
-            raise ConnectionError(f"Failed to read CSV: {e}")
-
-        # Convert entry IDs to string for comparison (CSV stores everything as strings)
+    @classmethod
+    def sync(cls, entry: Dict[str, Any]) -> str:
+        """Sync an entry and return the operation result"""
+        cls._ensure_initialized()
+        
+        # Convert entry IDs to string for comparison
         third_id_str = str(entry["ThirdId"])
         item_id_str = str(entry["ItemId"])
         
-        matched_rows = csv_df[
-            (csv_df["ItemId"] == item_id_str) &
-            (csv_df["ThirdId"] == third_id_str)
+        # Check if entry exists in memory
+        matched_rows = cls._data[
+            (cls._data["ItemId"] == item_id_str) &
+            (cls._data["ThirdId"] == third_id_str)
         ]
         existing_record = matched_rows.iloc[0].to_dict().copy() if not matched_rows.empty else None
 
         if not existing_record:
+            # Check if it exists in ERP database
             existing_record = ERPDatabaseClient.ThirdReference.get_by_item_id_and_third_id(
                 entry["ItemId"], entry["ThirdId"]
             )
@@ -228,7 +293,7 @@ class _ThirdReference:
         result = "Skipped"
         if not existing_record:
             logger.info(f"No existing record found for ThirdId {third_id_str}, ItemId {item_id_str}")
-            # Convert all entry values to string for CSV storage
+            # Convert all entry values to string for storage
             synced_record = {key: str(entry.get(key)) if entry.get(key) is not None else None for key in cls.KEYS}
             result = "Created"
         else:
@@ -249,24 +314,34 @@ class _ThirdReference:
             
             if not is_modified:
                 return result
+            
             result = "Updated"
-
             synced_record = {
                 key: entry_str.get(key) if entry_str.get(key) is not None else existing_record.get(key)
                 for key in cls.KEYS
             }
 
-        # Use string versions of IDs for CSV comparison
-        csv_df = csv_df[
-            ~((csv_df["ItemId"] == str(synced_record["ItemId"])) &
-              (csv_df["ThirdId"] == str(synced_record["ThirdId"])))
+        # Update in-memory data
+        # Remove existing record if it exists
+        cls._data = cls._data[
+            ~((cls._data["ItemId"] == str(synced_record["ItemId"])) &
+              (cls._data["ThirdId"] == str(synced_record["ThirdId"])))
         ]
-        updated_df = pd.concat([csv_df, pd.DataFrame([synced_record])], ignore_index=True)
+        # Add new/updated record
+        cls._data = pd.concat([cls._data, pd.DataFrame([synced_record])], ignore_index=True)
+        
+        return result
 
-        try:
-            SMBClient._store_csv(updated_df, cls.CSV_FILE, cls.SHARE)
-        except Exception as e:
-            raise ConnectionError(f"Failed to store CSV: {e}")
+    @classmethod
+    def flush(cls):
+        """Write in-memory data to SMB"""
+        if cls._initialized and not cls._data.empty:
+            try:
+                SMBClient._store_csv(cls._data, cls.CSV_FILE, cls.SHARE)
+                logger.info(f"Successfully flushed {len(cls._data)} records to {cls.CSV_FILE}")
+            except Exception as e:
+                logger.error(f"Failed to flush data to {cls.CSV_FILE}: {e}")
+                raise
 
 
 class SMBClient:
@@ -278,7 +353,6 @@ class SMBClient:
     def _generate_timestamped_filename(base_filename: str) -> str:
         timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
         return f"{timestamp}-{base_filename}.csv"
-
 
     @classmethod
     def _get_latest_timestamped_file(cls, base_filename: str, share: str) -> Optional[str]:
@@ -293,7 +367,11 @@ class SMBClient:
     @staticmethod
     def _extract_timestamp(filename: str) -> datetime:
         try:
-            timestamp_str = filename.split('_')[-2] + '_' + filename.split('_')[-1].split('.')[0]
+            # Handle both formats: timestamp-filename.csv and filename_timestamp.csv
+            if '-' in filename:
+                timestamp_str = filename.split('-')[0]
+            else:
+                timestamp_str = filename.split('_')[-1].split('.')[0]
             return datetime.strptime(timestamp_str, "%Y%m%d_%H%M%S")
         except Exception:
             return datetime.min
@@ -331,7 +409,7 @@ class SMBClient:
 
         filename = cls._get_latest_timestamped_file(base_filename, share)
         if not filename:
-            raise FileNotFoundError(f"No files found matching: {base_filename}_*.csv in share {share}")
+            raise FileNotFoundError(f"No files found matching: {base_filename} in share {share}")
 
         remote_path = rf"\\{server}\{share}\{filename}"
         with smbclient.open_file(remote_path, mode="r", encoding="utf-8") as remote_file:
@@ -343,9 +421,7 @@ class SMBClient:
         server = conf.get('smb', 'SERVER', fallback='')
         share = share or conf.get('smb', 'SHARE', fallback='')
 
-        filename = cls._get_latest_timestamped_file(base_filename, share)
-        if not filename:
-            raise FileNotFoundError(f"No files found matching: {base_filename}_*.csv in share {share}")
+        filename = cls._generate_timestamped_filename(base_filename)
 
         s = StringIO()
         df.to_csv(
@@ -363,6 +439,13 @@ class SMBClient:
 
         return filename
 
+    @classmethod
+    def flush_all(cls):
+        """Flush all in-memory data to SMB"""
+        cls.CustomerSubFamily.flush()
+        cls.Contact.flush()
+        cls.ThirdReference.flush()
+        logger.info("All data flushed to SMB")
 
     @classmethod
     def test_connection(cls) -> bool:
