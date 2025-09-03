@@ -81,17 +81,12 @@ class _Contact:
         with cls._init_lock:
             if not cls._initialized:
                 try:
-                    # Try to load existing data from SMB
-                    cls._data = SMBClient._read_csv(cls.CSV_FILE, cls.SHARE)
-                    logger.info(f"Loaded existing data for {cls.CSV_FILE}")
-                except FileNotFoundError:
                     # Create new empty DataFrame if file doesn't exist
                     cls._data = pd.DataFrame(columns=cls.DB_KEYS)
                     logger.info(f"Created new in-memory storage for {cls.CSV_FILE}")
                 except Exception as e:
                     logger.error(f"Failed to initialize {cls.CSV_FILE}: {e}")
-                    cls._data = pd.DataFrame(columns=cls.DB_KEYS)
-                
+                    raise e
                 cls._initialized = True
 
     @classmethod
@@ -195,17 +190,11 @@ class _ThirdReference:
         with cls._init_lock:
             if not cls._initialized:
                 try:
-                    # Try to load existing data from SMB
-                    cls._data = SMBClient._read_csv(cls.CSV_FILE, cls.SHARE)
-                    logger.info(f"Loaded existing data for {cls.CSV_FILE}")
-                except FileNotFoundError:
-                    # Create new empty DataFrame if file doesn't exist
                     cls._data = pd.DataFrame(columns=cls.DB_KEYS)
                     logger.info(f"Created new in-memory storage for {cls.CSV_FILE}")
                 except Exception as e:
                     logger.error(f"Failed to initialize {cls.CSV_FILE}: {e}")
-                    cls._data = pd.DataFrame(columns=cls.DB_KEYS)
-                
+                    raise e
                 cls._initialized = True
 
     @classmethod
@@ -296,67 +285,6 @@ class SMBClient:
         return f"{timestamp}-{base_filename}.csv"
 
     @classmethod
-    def _get_latest_timestamped_file(cls, base_filename: str, share: str) -> Optional[str]:
-        """List the share and find the latest timestamped file for base_filename."""
-        server = conf.get('smb', 'SERVER', fallback='')
-        files = smbclient.listdir(rf"\\{server}\{share}")
-        matching_files = [f for f in files if f.startswith(base_filename) and f.endswith('.csv')]
-        if not matching_files:
-            return None
-        return max(matching_files, key=lambda x: cls._extract_timestamp(x))
-
-    @staticmethod
-    def _extract_timestamp(filename: str) -> datetime:
-        try:
-            # Handle both formats: timestamp-filename.csv and filename_timestamp.csv
-            if '-' in filename:
-                timestamp_str = filename.split('-')[0]
-            else:
-                timestamp_str = filename.split('_')[-1].split('.')[0]
-            return datetime.strptime(timestamp_str, "%Y%m%d_%H%M%S")
-        except Exception:
-            return datetime.min
-
-    @classmethod
-    def _create_csv(cls, base_filename: str, headers: Optional[List[str]] = None, share: Optional[str] = None) -> str:
-        initialize_smb()
-        server = conf.get('smb', 'SERVER', fallback='')
-        share = share or conf.get('smb', 'SHARE', fallback='')
-
-        filename = cls._generate_timestamped_filename(base_filename)
-
-        # Create CSV text with required formatting
-        s = StringIO()
-        pd.DataFrame(columns=headers or []).to_csv(
-            s,
-            sep=";",
-            quotechar='"',
-            index=False,
-            lineterminator="\r\n"
-        )
-        data = s.getvalue()
-
-        remote_path = rf"\\{server}\{share}\{filename}"
-        with smbclient.open_file(remote_path, mode="w", encoding="utf-8") as remote_file:
-            remote_file.write(data)
-
-        return filename
-
-    @classmethod
-    def _read_csv(cls, base_filename: str, share: Optional[str] = None) -> pd.DataFrame:
-        initialize_smb()
-        server = conf.get('smb', 'SERVER', fallback='')
-        share = share or conf.get('smb', 'SHARE', fallback='')
-
-        filename = cls._get_latest_timestamped_file(base_filename, share)
-        if not filename:
-            raise FileNotFoundError(f"No files found matching: {base_filename} in share {share}")
-
-        remote_path = rf"\\{server}\{share}\{filename}"
-        with smbclient.open_file(remote_path, mode="r", encoding="utf-8") as remote_file:
-            return pd.read_csv(remote_file, sep=";", quotechar='"', encoding="utf-8")
-
-    @classmethod
     def _store_csv(cls, df: pd.DataFrame, base_filename: str, share: Optional[str] = None) -> str:
         initialize_smb()
         server = conf.get('smb', 'SERVER', fallback='')
@@ -388,24 +316,3 @@ class SMBClient:
         cls.ThirdReference.flush()
         logger.info("All data flushed to SMB")
 
-    @classmethod
-    def test_connection(cls) -> bool:
-        try:
-            initialize_smb()
-            server = conf.get('smb', 'SERVER', fallback='')
-            
-            # Test connection to all shares
-            shares_to_test = [
-                conf.get('smb', 'CUSTOMER_SUBFAMILY_SHARE', fallback=''),
-                conf.get('smb', 'CONTACT_SHARE', fallback=''),
-                conf.get('smb', 'THIRDREFERENCE_SHARE', fallback='')
-            ]
-            
-            for share in shares_to_test:
-                if share:
-                    smbclient.listdir(rf"\\{server}\{share}")
-            
-            return True
-        except Exception as e:
-            logger.error(f"SMB connection test failed: {e}")
-            return False
