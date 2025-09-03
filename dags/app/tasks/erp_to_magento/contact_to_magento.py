@@ -88,9 +88,9 @@ def generate_shipping_address_payload(record):
 
     payload = {
         "customer_id": MagentoAPIClient.Customer.get_by_id_contact_ebp(record["Id"])['id'],
-        "firstname": record.get("ContactFields_FirstName"),
-        "lastname": record.get("ContactFields_Name"),
-        "prefix": record.get("ContactFields_Civility"),
+        "firstname": record.get("ContactFields_FirstName") or raise ValueError(f"Contact {record['Id']} first name is None"),
+        "lastname": record.get("ContactFields_Name") or raise ValueError(f"Contact {record['Id']} name is None"),
+        "prefix": record.get("ContactFields_Civility") or raise ValueError(f"Contact {record['Id']} civility is None"),
         "telephone": record.get("ContactFields_Phone") or record.get("ContactFields_CellPhone"),
         "street": street,
         "postcode": record.get("AddressFields_ZipCode"),

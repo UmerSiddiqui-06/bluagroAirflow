@@ -57,7 +57,7 @@ def generate_company_payload(record):
 
     # Build custom attributes dict, skipping keys with None values
     custom_attrs = {
-        "_1747233074347_347": record.get("Siren"),
+        "_1747233074347_347": record.get("Siren") or raise ValueError(f"Customer {record['Id']} siren is None"),
         "_1754292691875_875": record.get("Id"),
     }
     custom_attrs = {k: v for k, v in custom_attrs.items() if v is not None}
@@ -74,32 +74,34 @@ def generate_company_payload(record):
     if admin_email_store is None:
         raise ValueError(f"Unable to map third language {record['ThirdLanguage']} to admin email store")
     return {
-        "company_name": record["Name"],
+        "company_name": record["Name"] or raise ValueError(f"Customer {record['Id']} name is None"),
         "legal_name": record["Name"],
         "status": 1,  # 1 -> Active
-        "admin_email_store": admin_email_store,
-        "company_email": company_email,
-        "telephone": record.get("MainInvoicingContact_CellPhone") or record.get("MainInvoicingContact_Phone"),
+        "admin_email_store": admin_email_store or raise ValueError(f"Unable to map third language {record['ThirdLanguage']} to admin email store"),
+        "company_email": company_email or raise ValueError(f"Customer {record['Id']} email is None"),
+        "telephone": record.get("MainInvoicingContact_CellPhone") or record.get("MainInvoicingContact_Phone") or raise ValueError(f"Customer {record['Id']} has no valid invoicing contact"),
         "vat_tax_id": record["IntracommunityVATNumber"],
         "customer_group_id": MagentoAPIClient.CustomerGroup.get_by_id_subfamily_ebp(record["SubFamilyId"] or record["Id"])["id"],
-        "street": "\n".join(
-            filter(None, [
-                record["MainInvoicingAddress_Address1"],
-                record["MainInvoicingAddress_Address2"],
-                record["MainInvoicingAddress_Address3"],
-                record["MainInvoicingAddress_Address4"],
-            ])
+        "street": (
+            "\n".join(
+                filter(None, [
+                    record["MainInvoicingAddress_Address1"],
+                    record["MainInvoicingAddress_Address2"],
+                    record["MainInvoicingAddress_Address3"],
+                    record["MainInvoicingAddress_Address4"],
+                ])
+            ) or raise ValueError(f"Customer {record['Id']} has no valid invoicing address")
         ),
-        "postcode": record["MainInvoicingAddress_ZipCode"],
-        "city": record["MainInvoicingAddress_City"],
+        "postcode": record["MainInvoicingAddress_ZipCode"] or raise ValueError(f"Customer {record['Id']} has no valid invoicing address"),
+        "city": record["MainInvoicingAddress_City"] or raise ValueError(f"Customer {record['Id']} has no valid invoicing address"),
         "region": record["MainInvoicingAddress_State"],
-        "country_id": record["MainInvoicingAddress_CountryIsoCode"],
+        "country_id": record["MainInvoicingAddress_CountryIsoCode"] or raise ValueError(f"Customer {record['Id']} has no valid invoicing address"),
         "extension_attributes": {
             "amcompany_custom_attributes": (
                 json.dumps(custom_attrs, cls=UUIDEncoder) if custom_attrs else None
             ),
         },
-        "super_user_id": super_user_id,
+        "super_user_id": super_user_id or raise ValueError(f"No super user found for customer {record['Id']}"),
         "customer_ids": customer_ids,
     }
 
