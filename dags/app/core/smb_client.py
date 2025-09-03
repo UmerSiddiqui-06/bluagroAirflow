@@ -28,106 +28,19 @@ def initialize_smb():
         port=port
     )
 
-class _CustomerSubFamily:
-    KEYS = ['Id', 'Caption']
-    CSV_FILE = conf.get('smb', 'CUSTOMER_SUBFAMILY_CSV', fallback='customer_subfamily.csv')
-    SHARE = conf.get('smb', 'CUSTOMER_SUBFAMILY_SHARE', fallback='')
-    
-    # In-memory storage
-    _data = None
-    _initialized = False
-    _init_lock = Lock()
-
-    @classmethod
-    def _ensure_initialized(cls):
-        """Load data from SMB if not already loaded"""
-        with cls._init_lock:
-            if not cls._initialized:
-                try:
-                    # Try to load existing data from SMB
-                    cls._data = SMBClient._read_csv(cls.CSV_FILE, cls.SHARE)
-                    logger.info(f"Loaded existing data for {cls.CSV_FILE}")
-                except FileNotFoundError:
-                    # Create new empty DataFrame if file doesn't exist
-                    cls._data = pd.DataFrame(columns=cls.KEYS)
-                    logger.info(f"Created new in-memory storage for {cls.CSV_FILE}")
-                except Exception as e:
-                    logger.error(f"Failed to initialize {cls.CSV_FILE}: {e}")
-                    cls._data = pd.DataFrame(columns=cls.KEYS)
-                
-                cls._initialized = True
-
-    @classmethod
-    def sync(cls, entry: Dict[str, Any]) -> str:
-        """Sync an entry and return the operation result"""
-        cls._ensure_initialized()
-        
-        # Convert entry Id to string for comparison
-        entry_id_str = str(entry["Id"])
-        
-        # Check if entry exists in memory
-        matched_rows = cls._data[cls._data["Id"] == entry_id_str]
-        existing_record = matched_rows.iloc[0].to_dict().copy() if not matched_rows.empty else None
-
-        if not existing_record:
-            # Check if it exists in ERP database
-            existing_record = ERPDatabaseClient.CustomerSubFamily.get_by_id(entry["Id"])
-            if existing_record:
-                existing_record = existing_record.copy()
-                # Convert all values to string for consistent comparison
-                existing_record = {k: str(v) if v is not None else None for k, v in existing_record.items()}
-
-        result = "Skipped"
-        if not existing_record:
-            # Convert all entry values to string for storage
-            synced_record = {key: str(entry.get(key)) if entry.get(key) is not None else None for key in cls.KEYS}
-            result = "Created"
-        else:
-            is_modified = False
-            # Convert entry values to string for consistent comparison
-            entry_str = {k: str(v) if v is not None else None for k, v in entry.items()}
-            
-            for field in cls.KEYS:
-                if field in entry_str and entry_str[field] is not None:
-                    csv_value = existing_record.get(field)
-                    entry_value = entry_str[field]
-                    
-                    # Handle None values and string comparison
-                    if csv_value != entry_value:
-                        logger.info(f"Data difference found for field {field} - csv_value:{csv_value} vs entry_value:{entry_value}")
-                        is_modified = True
-            
-            if not is_modified:
-                return result
-            
-            result = "Updated"
-            synced_record = {
-                key: entry_str.get(key) if entry_str.get(key) is not None else existing_record.get(key)
-                for key in cls.KEYS
-            }
-
-        # Update in-memory data
-        # Remove existing record if it exists
-        cls._data = cls._data[cls._data["Id"] != str(synced_record["Id"])]
-        # Add new/updated record
-        cls._data = pd.concat([cls._data, pd.DataFrame([synced_record])], ignore_index=True)
-        
-        return result
-
-    @classmethod
-    def flush(cls):
-        """Write in-memory data to SMB"""
-        if cls._initialized and not cls._data.empty:
-            try:
-                SMBClient._store_csv(cls._data, cls.CSV_FILE, cls.SHARE)
-                logger.info(f"Successfully flushed {len(cls._data)} records to {cls.CSV_FILE}")
-            except Exception as e:
-                logger.error(f"Failed to flush data to {cls.CSV_FILE}: {e}")
-                raise
 
 
 class _Contact:
-    KEYS = [
+    CSV_KEYS = [
+        "Code (contact)", "Civilité (contact)", "Nom", "Prénom",
+        "Fonction", "Service/Bureau", "Téléphone fixe", "Fax",
+        "Téléphone portable", "E-mail", "Adresse 1 (principale)", "Adresse 2 (principale)",
+        "Adresse 3 (principale)", "Adresse 4 (principale)", "Code postal (principale)", "Ville (principale)",
+        "Département (principale)", "Code Pays (principale)", "NPAI (principale)", "Site Web (principale)",
+        "Contact web", "Principal de relance", "Type de contact", "Code tiers",
+        "Nom du tiers"
+    ]
+    DB_KEYS = [
         "Id", "ContactFields_Civility", "ContactFields_Name",
         "ContactFields_FirstName", "ContactFields_Fax", "ContactFields_Email",
         "ContactFields_CellPhone", "IsMainDelivery",
@@ -135,6 +48,25 @@ class _Contact:
         "AddressFields_Address4", "AddressFields_ZipCode", "AddressFields_City",
         "AddressFields_State", "AddressFields_CountryIsoCode"
     ]
+    DB_KEYS_TO_CSV_KEYS = {
+        "Id": "Code (contact)",
+        "ContactFields_Civility": "Civilité (contact)",
+        "ContactFields_Name": "Nom",
+        "ContactFields_FirstName": "Prénom",
+        "ContactFields_Fax": "Fax",
+        "ContactFields_Email": "E-mail",
+        "ContactFields_CellPhone": "Téléphone portable",
+        "IsMainDelivery": "Principal de relance",
+        "AddressFields_Address1": "Adresse 1 (principale)",
+        "AddressFields_Address2": "Adresse 2 (principale)",
+        "AddressFields_Address3": "Adresse 3 (principale)",
+        "AddressFields_Address4": "Adresse 4 (principale)",
+        "AddressFields_ZipCode": "Code postal (principale)",
+        "AddressFields_City": "Ville (principale)",
+        "AddressFields_State": "Département (principale)",
+        "AddressFields_CountryIsoCode": "Code Pays (principale)"
+    }
+
     CSV_FILE = conf.get('smb', 'CONTACT_CSV', fallback='contact.csv')
     SHARE = conf.get('smb', 'CONTACT_SHARE', fallback='')
     
@@ -154,11 +86,11 @@ class _Contact:
                     logger.info(f"Loaded existing data for {cls.CSV_FILE}")
                 except FileNotFoundError:
                     # Create new empty DataFrame if file doesn't exist
-                    cls._data = pd.DataFrame(columns=cls.KEYS)
+                    cls._data = pd.DataFrame(columns=cls.DB_KEYS)
                     logger.info(f"Created new in-memory storage for {cls.CSV_FILE}")
                 except Exception as e:
                     logger.error(f"Failed to initialize {cls.CSV_FILE}: {e}")
-                    cls._data = pd.DataFrame(columns=cls.KEYS)
+                    cls._data = pd.DataFrame(columns=cls.DB_KEYS)
                 
                 cls._initialized = True
 
@@ -186,7 +118,7 @@ class _Contact:
         if not existing_record:
             logger.info(f"Contact {entry_id_str} not found, creating new record")
             # Convert all entry values to string for storage
-            synced_record = {key: str(entry.get(key)) if entry.get(key) is not None else None for key in cls.KEYS}
+            synced_record = {key: str(entry.get(key)) if entry.get(key) is not None else None for key in cls.DB_KEYS}
             result = "Created"
         else:
             logger.info(f"Contact {entry_id_str} found, checking for updates")
@@ -194,7 +126,7 @@ class _Contact:
             # Convert entry values to string for consistent comparison
             entry_str = {k: str(v) if v is not None else None for k, v in entry.items()}
             
-            for field in cls.KEYS:
+            for field in cls.DB_KEYS:
                 if field in entry_str and entry_str[field] is not None:
                     csv_value = existing_record.get(field)
                     entry_value = entry_str[field]
@@ -210,7 +142,7 @@ class _Contact:
             result = "Updated"
             synced_record = {
                 key: entry_str.get(key) if entry_str.get(key) is not None else existing_record.get(key)
-                for key in cls.KEYS
+                for key in cls.DB_KEYS
             }
 
         # Update in-memory data
@@ -234,7 +166,21 @@ class _Contact:
 
 
 class _ThirdReference:
-    KEYS = ["ThirdId", "ItemId", "Reference"]
+    CSV_KEYS = [
+        "Référence",
+        "Code barre",
+        "Code article",
+        "Code tiers",
+        "Type",
+        "Libellé référence tiers"
+    ]
+
+    DB_KEYS = ["ThirdId", "ItemId", "Reference"]
+    DB_KEYS_TO_CSV_KEYS = {
+        "Reference": "Référence",
+        "ItemId": "Code article",
+        "ThirdId": "Code tiers"
+    }
     CSV_FILE = conf.get('smb', 'THIRDREFERENCE_CSV', fallback='third_reference.csv')
     SHARE = conf.get('smb', 'THIRDREFERENCE_SHARE', fallback='')
     
@@ -254,11 +200,11 @@ class _ThirdReference:
                     logger.info(f"Loaded existing data for {cls.CSV_FILE}")
                 except FileNotFoundError:
                     # Create new empty DataFrame if file doesn't exist
-                    cls._data = pd.DataFrame(columns=cls.KEYS)
+                    cls._data = pd.DataFrame(columns=cls.DB_KEYS)
                     logger.info(f"Created new in-memory storage for {cls.CSV_FILE}")
                 except Exception as e:
                     logger.error(f"Failed to initialize {cls.CSV_FILE}: {e}")
-                    cls._data = pd.DataFrame(columns=cls.KEYS)
+                    cls._data = pd.DataFrame(columns=cls.DB_KEYS)
                 
                 cls._initialized = True
 
@@ -291,14 +237,14 @@ class _ThirdReference:
         result = "Skipped"
         if not existing_record:
             # Convert all entry values to string for storage
-            synced_record = {key: str(entry.get(key)) if entry.get(key) is not None else None for key in cls.KEYS}
+            synced_record = {key: str(entry.get(key)) if entry.get(key) is not None else None for key in cls.DB_KEYS}
             result = "Created"
         else:
             is_modified = False
             # Convert entry values to string for consistent comparison
             entry_str = {k: str(v) if v is not None else None for k, v in entry.items()}
             
-            for field in cls.KEYS:
+            for field in cls.DB_KEYS:
                 if field in entry_str and entry_str[field] is not None:
                     csv_value = existing_record.get(field)
                     entry_value = entry_str[field]
@@ -314,7 +260,7 @@ class _ThirdReference:
             result = "Updated"
             synced_record = {
                 key: entry_str.get(key) if entry_str.get(key) is not None else existing_record.get(key)
-                for key in cls.KEYS
+                for key in cls.DB_KEYS
             }
 
         # Update in-memory data
@@ -341,7 +287,6 @@ class _ThirdReference:
 
 
 class SMBClient:
-    CustomerSubFamily = _CustomerSubFamily
     Contact = _Contact
     ThirdReference = _ThirdReference
 
