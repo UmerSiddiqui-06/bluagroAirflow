@@ -79,12 +79,10 @@ class _CustomerSubFamily:
 
         result = "Skipped"
         if not existing_record:
-            logger.info(f"CustomerSubFamily {entry_id_str} not found, creating new record")
             # Convert all entry values to string for storage
             synced_record = {key: str(entry.get(key)) if entry.get(key) is not None else None for key in cls.KEYS}
             result = "Created"
         else:
-            logger.info(f"CustomerSubFamily {entry_id_str} found, checking for updates")
             is_modified = False
             # Convert entry values to string for consistent comparison
             entry_str = {k: str(v) if v is not None else None for k, v in entry.items()}
@@ -292,12 +290,10 @@ class _ThirdReference:
 
         result = "Skipped"
         if not existing_record:
-            logger.info(f"No existing record found for ThirdId {third_id_str}, ItemId {item_id_str}")
             # Convert all entry values to string for storage
             synced_record = {key: str(entry.get(key)) if entry.get(key) is not None else None for key in cls.KEYS}
             result = "Created"
         else:
-            logger.info(f"Existing record found for ThirdId {third_id_str}, ItemId {item_id_str}")
             is_modified = False
             # Convert entry values to string for consistent comparison
             entry_str = {k: str(v) if v is not None else None for k, v in entry.items()}
