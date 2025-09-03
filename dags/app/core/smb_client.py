@@ -183,7 +183,7 @@ class _Contact(_SMBBase):
                     
                     # Handle None values and string comparison
                     if csv_value != entry_value:
-                        logger.info(f"Data difference found for field {field} - csv_value:{csv_value} vs entry_value:{entry_value}")
+                        logger.info(f"Data difference found for field {field} - erp value:{csv_value} vs magento value:{entry_value}")
                         is_modified = True
             
             if not is_modified:
@@ -265,7 +265,7 @@ class _ThirdReference(_SMBBase):
                     
                     # Handle None values and string comparison
                     if csv_value != entry_value:
-                        logger.info(f"Data difference found for field {field} - csv_value:{csv_value} vs entry_value:{entry_value}")
+                        logger.info(f"Data difference found for field {field} - erp value:{csv_value} vs magento value:{entry_value}")
                         is_modified = True
             
             if not is_modified:
