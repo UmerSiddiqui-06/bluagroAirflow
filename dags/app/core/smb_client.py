@@ -1,10 +1,8 @@
 import pandas as pd
-import os
-from io import BytesIO, StringIO
+from io import StringIO
 import smbclient
 from app.core.erp_database_client import ERPDatabaseClient
 from datetime import datetime
-from threading import Lock
 from typing import Optional, Dict, List, Any
 from app.utils.logger import logger
 from airflow.configuration import conf
@@ -29,8 +27,84 @@ def initialize_smb():
     )
 
 
+class _SMBBase:
+    """Base class for SMB data handlers"""
+    
+    CSV_KEYS = []
+    DB_KEYS = []
+    DB_KEYS_TO_CSV_KEYS = {}
+    CSV_FILE = ''
+    SHARE = ''
+    
+    # In-memory storage
+    _data = None
+    _initialized = False
 
-class _Contact:
+    @classmethod
+    def _ensure_initialized(cls):
+        """Initialize in-memory storage if not already done"""
+        if not cls._initialized:
+            try:
+                cls._data = pd.DataFrame(columns=cls.DB_KEYS)
+                logger.info(f"Created new in-memory storage for {cls.CSV_FILE}")
+            except Exception as e:
+                logger.error(f"Failed to initialize {cls.CSV_FILE}: {e}")
+                raise e
+            cls._initialized = True
+
+    @classmethod
+    def _store_csv(cls, df: pd.DataFrame) -> str:
+        """Store DataFrame to SMB with CSV key conversion"""
+        initialize_smb()
+        server = conf.get('smb', 'SERVER', fallback='')
+        share = cls.SHARE or conf.get('smb', 'SHARE', fallback='')
+
+        filename = SMBClient._generate_timestamped_filename(cls.CSV_FILE)
+
+        # Create a new DataFrame with CSV keys as columns
+        csv_df = pd.DataFrame(columns=cls.CSV_KEYS)
+        
+        # Map data from DB keys to CSV keys
+        for db_key, csv_key in cls.DB_KEYS_TO_CSV_KEYS.items():
+            if db_key in df.columns:
+                csv_df[csv_key] = df[db_key]
+            else:
+                # If DB key doesn't exist in source, fill with None
+                csv_df[csv_key] = None
+        
+        # Fill any remaining CSV columns that weren't mapped with None
+        for csv_key in cls.CSV_KEYS:
+            if csv_key not in csv_df.columns:
+                csv_df[csv_key] = None
+
+        s = StringIO()
+        csv_df.to_csv(
+            s,
+            sep=";",
+            quotechar='"',
+            index=False,
+            lineterminator="\r\n"
+        )
+        data = s.getvalue()
+
+        remote_path = rf"\\{server}\{share}\{filename}"
+        with smbclient.open_file(remote_path, mode="w", encoding="utf-8") as remote_file:
+            remote_file.write(data)
+
+        return filename
+
+    @classmethod
+    def flush(cls):
+        """Write in-memory data to SMB"""
+        if cls._initialized and not cls._data.empty:
+            try:
+                cls._store_csv(cls._data)
+                logger.info(f"Successfully flushed {len(cls._data)} records to {cls.CSV_FILE}")
+            except Exception as e:
+                logger.error(f"Failed to flush data to {cls.CSV_FILE}: {e}")
+                raise
+
+class _Contact(_SMBBase):
     CSV_KEYS = [
         "Code (contact)", "Civilité (contact)", "Nom", "Prénom",
         "Fonction", "Service/Bureau", "Téléphone fixe", "Fax",
@@ -69,25 +143,6 @@ class _Contact:
 
     CSV_FILE = conf.get('smb', 'CONTACT_CSV', fallback='contact.csv')
     SHARE = conf.get('smb', 'CONTACT_SHARE', fallback='')
-    
-    # In-memory storage
-    _data = None
-    _initialized = False
-    _init_lock = Lock()
-
-    @classmethod
-    def _ensure_initialized(cls):
-        """Load data from SMB if not already loaded"""
-        with cls._init_lock:
-            if not cls._initialized:
-                try:
-                    # Create new empty DataFrame if file doesn't exist
-                    cls._data = pd.DataFrame(columns=cls.DB_KEYS)
-                    logger.info(f"Created new in-memory storage for {cls.CSV_FILE}")
-                except Exception as e:
-                    logger.error(f"Failed to initialize {cls.CSV_FILE}: {e}")
-                    raise e
-                cls._initialized = True
 
     @classmethod
     def sync(cls, entry: Dict[str, Any]) -> str:
@@ -148,19 +203,7 @@ class _Contact:
         
         return result
 
-    @classmethod
-    def flush(cls):
-        """Write in-memory data to SMB"""
-        if cls._initialized and not cls._data.empty:
-            try:
-                SMBClient._store_csv(cls._data, cls.CSV_FILE, cls.SHARE)
-                logger.info(f"Successfully flushed {len(cls._data)} records to {cls.CSV_FILE}")
-            except Exception as e:
-                logger.error(f"Failed to flush data to {cls.CSV_FILE}: {e}")
-                raise
-
-
-class _ThirdReference:
+class _ThirdReference(_SMBBase):
     CSV_KEYS = [
         "Référence",
         "Code barre",
@@ -178,24 +221,6 @@ class _ThirdReference:
     }
     CSV_FILE = conf.get('smb', 'THIRDREFERENCE_CSV', fallback='third_reference.csv')
     SHARE = conf.get('smb', 'THIRDREFERENCE_SHARE', fallback='')
-    
-    # In-memory storage
-    _data = None
-    _initialized = False
-    _init_lock = Lock()
-
-    @classmethod
-    def _ensure_initialized(cls):
-        """Load data from SMB if not already loaded"""
-        with cls._init_lock:
-            if not cls._initialized:
-                try:
-                    cls._data = pd.DataFrame(columns=cls.DB_KEYS)
-                    logger.info(f"Created new in-memory storage for {cls.CSV_FILE}")
-                except Exception as e:
-                    logger.error(f"Failed to initialize {cls.CSV_FILE}: {e}")
-                    raise e
-                cls._initialized = True
 
     @classmethod
     def sync(cls, entry: Dict[str, Any]) -> str:
@@ -263,17 +288,6 @@ class _ThirdReference:
         
         return result
 
-    @classmethod
-    def flush(cls):
-        """Write in-memory data to SMB"""
-        if cls._initialized and not cls._data.empty:
-            try:
-                SMBClient._store_csv(cls._data, cls.CSV_FILE, cls.SHARE)
-                logger.info(f"Successfully flushed {len(cls._data)} records to {cls.CSV_FILE}")
-            except Exception as e:
-                logger.error(f"Failed to flush data to {cls.CSV_FILE}: {e}")
-                raise
-
 
 class SMBClient:
     Contact = _Contact
@@ -285,34 +299,8 @@ class SMBClient:
         return f"{timestamp}-{base_filename}.csv"
 
     @classmethod
-    def _store_csv(cls, df: pd.DataFrame, base_filename: str, share: Optional[str] = None) -> str:
-        initialize_smb()
-        server = conf.get('smb', 'SERVER', fallback='')
-        share = share or conf.get('smb', 'SHARE', fallback='')
-
-        filename = cls._generate_timestamped_filename(base_filename)
-
-        s = StringIO()
-        df.to_csv(
-            s,
-            sep=";",
-            quotechar='"',
-            index=False,
-            lineterminator="\r\n"
-        )
-        data = s.getvalue()
-
-        remote_path = rf"\\{server}\{share}\{filename}"
-        with smbclient.open_file(remote_path, mode="w", encoding="utf-8") as remote_file:
-            remote_file.write(data)
-
-        return filename
-
-    @classmethod
     def flush_all(cls):
         """Flush all in-memory data to SMB"""
-        cls.CustomerSubFamily.flush()
         cls.Contact.flush()
         cls.ThirdReference.flush()
         logger.info("All data flushed to SMB")
-
