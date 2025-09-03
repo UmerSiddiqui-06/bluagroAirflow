@@ -11,7 +11,13 @@ from airflow.configuration import conf
 import os
 
 from app.tasks.erp_to_magento.thirdreference_to_magento import process_third_reference
-
+# -------------------------------
+# Helper function for inline checks
+# -------------------------------
+def require(value, message):
+    if not value:
+        raise ValueError(message)
+    return value
 def generate_customer_payload(record):
     custom_attributes = []
 
@@ -50,10 +56,10 @@ def generate_customer_payload(record):
     if conf.get('email', 'OBFUSCATE_EMAIL', fallback='False').lower() == 'true':
         email = obfuscate_email(record["ContactFields_Email"]) if email else None
     return {
-        "email": email,
-        "firstname": record["ContactFields_FirstName"],
-        "lastname": record["ContactFields_Name"],
-        "prefix": record.get("ContactFields_Civility"),
+        "email": require(email, f"ContactFields_Email is not present in contact {record['Id']}"),
+        "firstname": require(record["ContactFields_FirstName"], f"ContactFields_FirstName is not present in contact {record['Id']}"),
+        "lastname": require(record["ContactFields_Name"], f"ContactFields_Name is not present in contact {record['Id']}"),
+        "prefix": require(record["ContactFields_Civility"], f"ContactFields_Civility is not present in contact {record['Id']}"),
         "gender": infer_gender(record.get("ContactFields_Civility")),
         "custom_attributes": custom_attributes,
         "created_in": created_in
@@ -79,6 +85,8 @@ def generate_shipping_address_payload(record):
             "attribute_code": "email_contact",
             "value": email_contact
         })
+    else:
+        logger.warning(f"Email contact not found for contact {record['Id']}")
     
     if record.get("ContactFields_CellPhone"):
         custom_attributes.append({
@@ -88,17 +96,17 @@ def generate_shipping_address_payload(record):
 
     payload = {
         "customer_id": MagentoAPIClient.Customer.get_by_id_contact_ebp(record["Id"])['id'],
-        "firstname": record.get("ContactFields_FirstName") or raise ValueError(f"Contact {record['Id']} first name is None"),
-        "lastname": record.get("ContactFields_Name") or raise ValueError(f"Contact {record['Id']} name is None"),
-        "prefix": record.get("ContactFields_Civility") or raise ValueError(f"Contact {record['Id']} civility is None"),
-        "telephone": record.get("ContactFields_Phone") or record.get("ContactFields_CellPhone"),
-        "street": street,
-        "postcode": record.get("AddressFields_ZipCode"),
-        "city": record.get("AddressFields_City"),
+        "firstname": require(record["ContactFields_FirstName"], f"ContactFields_FirstName is not present in contact {record['Id']}"),
+        "lastname": require(record["ContactFields_Name"], f"ContactFields_Name is not present in contact {record['Id']}"),
+        "prefix":  require(record["ContactFields_Civility"], f"ContactFields_Civility is not present in contact {record['Id']}"),
+        "telephone": require(record.get("ContactFields_Phone") or record.get("ContactFields_CellPhone"), f"ContactFields_Phone or ContactFields_CellPhone is not present in contact {record['Id']}"),
+        "street": require(street, f"AddressFields_Address* is not present in contact {record['Id']}"),
+        "postcode": require(record.get("AddressFields_ZipCode"), f"AddressFields_ZipCode is not present in contact {record['Id']}"),
+        "city": require(record.get("AddressFields_City"), f"AddressFields_City is not present in contact {record['Id']}"),
         "region": {
             "region": record.get("AddressFields_State")
         },
-        "country_id": record.get("AddressFields_CountryIsoCode"),
+        "country_id": require(record.get("AddressFields_CountryIsoCode"), f"AddressFields_CountryIsoCode is not present in contact {record['Id']}"),
         "custom_attributes": custom_attributes,
         "company": erp_customer.get("Name"),
         "vat_id": erp_customer.get("IntracommunityVATNumber"),
@@ -130,6 +138,8 @@ def generate_billing_address_payload(record):
             "attribute_code": "email_contact",
             "value": email_contact
         })
+    else:
+        logger.warning(f"Email contact not found for contact {record['Id']}")
     
     if erp_customer.get("MainInvoicingContact_CellPhone"):
         custom_attributes.append({
@@ -139,17 +149,17 @@ def generate_billing_address_payload(record):
 
     payload = {
         "customer_id": customer_id,
-        "firstname": erp_customer.get("MainInvoicingContact_FirstName"),
-        "lastname": erp_customer.get("MainInvoicingContact_Name"),
-        "prefix": erp_customer.get("MainInvoicingContact_Civility"),
-        "telephone": erp_customer.get("MainInvoicingContact_Phone") or erp_customer.get("MainInvoicingContact_CellPhone"),
-        "street": street,
-        "postcode": erp_customer.get("MainInvoicingAddress_ZipCode"),
-        "city": erp_customer.get("MainInvoicingAddress_City"),
+        "firstname": require(erp_customer.get("MainInvoicingContact_FirstName"), f"MainInvoicingContact_FirstName is not present in contact {record['Id']}"),
+        "lastname": require(erp_customer.get("MainInvoicingContact_Name"), f"MainInvoicingContact_Name is not present in contact {record['Id']}"),
+        "prefix": require(erp_customer.get("MainInvoicingContact_Civility"), f"MainInvoicingContact_Civility is not present in contact {record['Id']}"),
+        "telephone": require(erp_customer.get("MainInvoicingContact_Phone") or erp_customer.get("MainInvoicingContact_CellPhone"), f"MainInvoicingContact_Phone or MainInvoicingContact_CellPhone is not present in contact {record['Id']}"),
+        "street": require(street, f"MainInvoicingAddress_Address* is not present in contact {record['Id']}"),
+        "postcode": require(erp_customer.get("MainInvoicingAddress_ZipCode"), f"MainInvoicingAddress_ZipCode is not present in contact {record['Id']}"),
+        "city": require(erp_customer.get("MainInvoicingAddress_City"), f"MainInvoicingAddress_City is not present in contact {record['Id']}"),
         "region": {
             "region": erp_customer.get("MainInvoicingAddress_State")
         },
-        "country_id": erp_customer.get("MainInvoicingAddress_CountryIsoCode"),
+        "country_id": require(erp_customer.get("MainInvoicingAddress_CountryIsoCode"), f"MainInvoicingAddress_CountryIsoCode is not present in contact {record['Id']}"),
         "custom_attributes": custom_attributes,
         "company": erp_customer.get("Name"),
         "vat_id": erp_customer.get("IntracommunityVATNumber"),

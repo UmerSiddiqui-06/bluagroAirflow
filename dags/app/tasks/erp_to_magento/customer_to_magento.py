@@ -13,7 +13,13 @@ from app.tasks.erp_to_magento.cleanup_company import cleanup_company
 import json
 import uuid
 import os
-
+# -------------------------------
+# Helper function for inline checks
+# -------------------------------
+def require(value, message):
+    if not value:
+        raise ValueError(message)
+    return value
 # --- Custom JSON Encoder for UUIDs ---
 class UUIDEncoder(json.JSONEncoder):
     def default(self, obj):
@@ -57,7 +63,7 @@ def generate_company_payload(record):
 
     # Build custom attributes dict, skipping keys with None values
     custom_attrs = {
-        "_1747233074347_347": record.get("Siren") or raise ValueError(f"Customer {record['Id']} siren is None"),
+        "_1747233074347_347": require(record.get("Siren"), f"Customer {record['Id']} siren is None"),
         "_1754292691875_875": record.get("Id"),
     }
     custom_attrs = {k: v for k, v in custom_attrs.items() if v is not None}
@@ -74,15 +80,15 @@ def generate_company_payload(record):
     if admin_email_store is None:
         raise ValueError(f"Unable to map third language {record['ThirdLanguage']} to admin email store")
     return {
-        "company_name": record["Name"] or raise ValueError(f"Customer {record['Id']} name is None"),
+        "company_name": require(record["Name"], f"Customer {record['Id']} name is None"),
         "legal_name": record["Name"],
         "status": 1,  # 1 -> Active
-        "admin_email_store": admin_email_store or raise ValueError(f"Unable to map third language {record['ThirdLanguage']} to admin email store"),
-        "company_email": company_email or raise ValueError(f"Customer {record['Id']} email is None"),
-        "telephone": record.get("MainInvoicingContact_CellPhone") or record.get("MainInvoicingContact_Phone") or raise ValueError(f"Customer {record['Id']} has no valid invoicing contact"),
+        "admin_email_store": require(admin_email_store, f"Unable to map third language {record['ThirdLanguage']} to admin email store"),
+        "company_email": require(company_email, f"Customer {record['Id']} email is None"),
+        "telephone": require(record.get("MainInvoicingContact_CellPhone") or record.get("MainInvoicingContact_Phone"), f"Customer {record['Id']} has no valid invoicing contact"),
         "vat_tax_id": record["IntracommunityVATNumber"],
         "customer_group_id": MagentoAPIClient.CustomerGroup.get_by_id_subfamily_ebp(record["SubFamilyId"] or record["Id"])["id"],
-        "street": (
+        "street": require(
             "\n".join(
                 filter(None, [
                     record["MainInvoicingAddress_Address1"],
@@ -90,18 +96,18 @@ def generate_company_payload(record):
                     record["MainInvoicingAddress_Address3"],
                     record["MainInvoicingAddress_Address4"],
                 ])
-            ) or raise ValueError(f"Customer {record['Id']} has no valid invoicing address")
+            ), f"Customer {record['Id']} has no valid invoicing address"
         ),
-        "postcode": record["MainInvoicingAddress_ZipCode"] or raise ValueError(f"Customer {record['Id']} has no valid invoicing address"),
-        "city": record["MainInvoicingAddress_City"] or raise ValueError(f"Customer {record['Id']} has no valid invoicing address"),
+        "postcode": require(record["MainInvoicingAddress_ZipCode"], f"Customer {record['Id']} has no valid invoicing address"),
+        "city": require(record["MainInvoicingAddress_City"], f"Customer {record['Id']} has no valid invoicing address"),
         "region": record["MainInvoicingAddress_State"],
-        "country_id": record["MainInvoicingAddress_CountryIsoCode"] or raise ValueError(f"Customer {record['Id']} has no valid invoicing address"),
+        "country_id": require(record["MainInvoicingAddress_CountryIsoCode"], f"Customer {record['Id']} has no valid invoicing address"),
         "extension_attributes": {
             "amcompany_custom_attributes": (
                 json.dumps(custom_attrs, cls=UUIDEncoder) if custom_attrs else None
             ),
         },
-        "super_user_id": super_user_id or raise ValueError(f"No super user found for customer {record['Id']}"),
+        "super_user_id": require(super_user_id, f"No super user found for customer {record['Id']}"),
         "customer_ids": customer_ids,
     }
 
