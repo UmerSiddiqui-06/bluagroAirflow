@@ -11,7 +11,7 @@ class MagentoAPIBase:
     @classmethod
     def _get_base_url(cls):
         # Get the base URL from the environment variable  AIRFLOW__API__BASE_URL
-        base_url = conf.get("api", "BASE_URL", fallback="")
+        base_url = os.getenv("BASE_URL", "")
         if not base_url:
             raise ValueError("BASE_URL must be set in the environment variables")
         return base_url
@@ -19,7 +19,7 @@ class MagentoAPIBase:
     @classmethod
     def _get_headers(cls):
         # Get the token from the environment variable AIRFLOW__API__TOKEN
-        token = conf.get("api", "TOKEN", fallback="")
+        token = os.getenv("TOKEN", "")
         if not token:
             raise ValueError("TOKEN must be set in the environment variables")
         return {

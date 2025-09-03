@@ -69,7 +69,7 @@ def generate_company_payload(record):
     custom_attrs = {k: v for k, v in custom_attrs.items() if v is not None}
 
     company_email = record["MainInvoicingContact_Email"]
-    if conf.get('email', 'OBFUSCATE_EMAIL', fallback='False').lower() == 'true':
+    if os.getenv('OBFUSCATE_EMAIL', 'False').lower() == 'true':
         company_email = obfuscate_email(company_email) if company_email else None
 
     thirdlanguage_map = {

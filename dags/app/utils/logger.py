@@ -7,7 +7,7 @@ import threading
 
 
 # Uses AIRFLOW__EMAIL__EMAIL_RECIPIENTS environment variable
-email_recipients = [email.strip() for email in conf.get("email", "EMAIL_RECIPIENTS", fallback="").split(",") if email.strip()]
+email_recipients = [email.strip() for email in os.getenv("EMAIL_RECIPIENTS", "").split(",") if email.strip()]
 
 # Global in-memory storage for alerts
 alert_buffer = []

@@ -45,7 +45,7 @@ def generate_customer_payload(record):
     custom_attributes.append({"attribute_code": "id_contact_ebp","value": str(record["Id"])})
 
     email = record["ContactFields_Email"]
-    if conf.get('email', 'OBFUSCATE_EMAIL', fallback='False').lower() == 'true':
+    if os.getenv("OBFUSCATE_EMAIL", "False").lower() == 'true':
         email = obfuscate_email(record["ContactFields_Email"]) if email else None
     return {
         "email": require(email, f"ContactFields_Email is not present in contact {record['Id']}"),
@@ -69,7 +69,7 @@ def generate_shipping_address_payload(record):
         raise ValueError(f"Customer with ID {record['AssociatedCustomerId']} not found while processing shipping address for contact {record['Id']}")
     custom_attributes = []
     email_contact = record.get("ContactFields_Email")
-    if conf.get('email', 'OBFUSCATE_EMAIL', fallback='False').lower() == 'true':
+    if os.getenv("OBFUSCATE_EMAIL", "False").lower() == 'true':
         email_contact = obfuscate_email(email_contact) if email_contact else None
     if email_contact is not None:
         custom_attributes.append({
@@ -122,7 +122,7 @@ def generate_billing_address_payload(record):
 
     custom_attributes = []
     email_contact = erp_customer.get("MainInvoicingContact_Email")
-    if conf.get('email', 'OBFUSCATE_EMAIL', fallback='False').lower() == 'true':
+    if os.getenv('OBFUSCATE_EMAIL', 'False').lower() == 'true':
         email_contact = obfuscate_email(email_contact) if email_contact else None
     if email_contact is not None:
         custom_attributes.append({
