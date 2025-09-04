@@ -4,6 +4,7 @@ from app.utils.dag_run_time import get_last_dag_run_successful_date
 from app.utils.logger import logger
 from datetime import datetime
 from app.core.core_utils.field_extractors import extract_custom_attribute_value
+import os
 
 def generate_third_reference_entry(record):
     customer = MagentoAPIClient.Customer.get_by_id(record["id_client"])
