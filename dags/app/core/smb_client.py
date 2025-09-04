@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Optional, Dict, List, Any
 from app.utils.logger import logger
 from airflow.configuration import conf
-
+import os
 # Initialize SMB connection once
 def initialize_smb():
     """Initialize SMB connection with environment variables."""
@@ -56,7 +56,7 @@ class _SMBBase:
     def _store_csv(cls, df: pd.DataFrame) -> str:
         """Store DataFrame to SMB with CSV key conversion"""
         initialize_smb()
-        server = conf.get('smb', 'SERVER', fallback='')
+        server = os.getenv('SMB_SERVER', '')
         share = cls.SHARE or os.getenv('SMB_SHARE', '')
 
         filename = SMBClient._generate_timestamped_filename(cls.CSV_FILE)
