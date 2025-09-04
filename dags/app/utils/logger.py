@@ -1,9 +1,9 @@
 import logging
-from airflow.configuration import conf
 from airflow.utils.email import send_email
 from airflow.operators.python import get_current_context
 from typing import List, Dict, Any
 import threading
+import os
 
 
 # Uses AIRFLOW__EMAIL__EMAIL_RECIPIENTS environment variable
