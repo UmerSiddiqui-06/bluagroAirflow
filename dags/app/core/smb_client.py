@@ -10,10 +10,10 @@ from airflow.configuration import conf
 # Initialize SMB connection once
 def initialize_smb():
     """Initialize SMB connection with environment variables."""
-    server = conf.get('smb', 'SERVER', fallback='')
-    username = conf.get('smb', 'USERNAME', fallback='')
-    password = conf.get('smb', 'PASSWORD', fallback='')
-    port_str = conf.get('smb', 'PORT', fallback='')
+    server = os.getenv("SMB_SERVER", "")
+    username = os.getenv("SMB_USERNAME", "")
+    password = os.getenv("SMB_PASSWORD", "")
+    port_str = os.getenv("SMB_PORT", "")
     port = int(port_str) if port_str else None
 
     if not server or not username:
@@ -57,7 +57,7 @@ class _SMBBase:
         """Store DataFrame to SMB with CSV key conversion"""
         initialize_smb()
         server = conf.get('smb', 'SERVER', fallback='')
-        share = cls.SHARE or conf.get('smb', 'SHARE', fallback='')
+        share = cls.SHARE or os.getenv('SMB_SHARE', '')
 
         filename = SMBClient._generate_timestamped_filename(cls.CSV_FILE)
 
@@ -141,8 +141,8 @@ class _Contact(_SMBBase):
         "AddressFields_CountryIsoCode": "Code Pays (principale)"
     }
 
-    CSV_FILE = conf.get('smb', 'CONTACT_CSV', fallback='contact.csv')
-    SHARE = conf.get('smb', 'CONTACT_SHARE', fallback='')
+    CSV_FILE = os.getenv('SMB_CONTACT_CSV', 'contact.csv')
+    SHARE = os.getenv('SMB_CONTACT_SHARE', '')
 
     @classmethod
     def sync(cls, entry: Dict[str, Any]) -> str:
@@ -219,8 +219,8 @@ class _ThirdReference(_SMBBase):
         "ItemId": "Code article",
         "ThirdId": "Code tiers"
     }
-    CSV_FILE = conf.get('smb', 'THIRDREFERENCE_CSV', fallback='third_reference.csv')
-    SHARE = conf.get('smb', 'THIRDREFERENCE_SHARE', fallback='')
+    CSV_FILE = os.getenv('SMB_THIRDREFERENCE_CSV', 'third_reference.csv')
+    SHARE = os.getenv('SMB_THIRDREFERENCE_SHARE', '')
 
     @classmethod
     def sync(cls, entry: Dict[str, Any]) -> str:
