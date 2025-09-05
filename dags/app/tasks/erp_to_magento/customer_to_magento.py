@@ -117,10 +117,10 @@ def process_customer(record):
     """Handles one customer's company sync."""
     if record["xx_company_magento"] == 0 or record["ActiveState"] != 0:
         try:
-            result = cleanup_company(customer)
+            result = cleanup_company(record)
             return "success"
         except Exception as e:
-            logger.error(f"❌ Error processing customer {customer['Id']} for cleanup: {str(e)}")
+            logger.error(f"❌ Error processing customer {record['Id']} for cleanup: {str(e)}")
             raise e
     # Process the Subfamily
     try:
