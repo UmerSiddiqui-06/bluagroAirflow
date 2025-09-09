@@ -738,10 +738,10 @@ class CustomerGroup(MagentoAPIBase):
         - If exists and different → update directly
         """
         full_code = payload.get("code")
-        if not full_code or "-" not in full_code:
-            raise ValueError("Customer group 'code' must be in 'id-name' format (e.g., '123-B2B').")
+        if not full_code or "\u0020-\u0020" not in full_code:
+            raise ValueError("Customer group 'code' must be in 'id-name' format (e.g., '123\u0020-\u0020B2B').")
 
-        id_part, _ = full_code.split("-", 1)
+        id_part, _ = full_code.split("\u0020-\u0020", 1)
 
         # Fetch all customer groups once
         try:
@@ -754,7 +754,7 @@ class CustomerGroup(MagentoAPIBase):
             group_code = group.get("code", "")
             if "-" not in group_code:
                 continue
-            group_id_part, _ = group_code.split("-", 1)
+            group_id_part, _ = group_code.split("\u0020-\u0020", 1)
             if group_id_part == id_part:
                 matched_group = group
                 break
@@ -786,12 +786,12 @@ class CustomerGroup(MagentoAPIBase):
     @classmethod
     def get_by_id_subfamily_ebp(cls, id_subfamily_ebp):
         """
-        Fetch the first customer group whose code starts with '{id_subfamily_ebp}-'.
+        Fetch the first customer group whose code starts with '{id_subfamily_ebp}\u0020-\u0020'.
         """
         all_groups = cls.get_all()  # Assuming this returns a list of groups with 'code' key
         for group in all_groups:
             group_code = group.get("code", "")
-            if group_code.startswith(f"{id_subfamily_ebp}-"):
+            if group_code.startswith(f"{id_subfamily_ebp}\u0020-\u0020"):
                 return group
         return None
 

@@ -9,7 +9,7 @@ MAX_WORKERS = 5  # adjust depending on Magento API limits
 
 def generate_customer_group_payload(record):
     return {
-        "code": f"{record['Id']}-{record['Caption']}",
+        "code": f"{record['Id']}\u0020-\u0020{record['Caption']}",
         "tax_class_id": 3  # Typically 3 for customer groups
     }
 
