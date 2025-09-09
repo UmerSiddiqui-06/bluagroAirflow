@@ -116,7 +116,7 @@ def generate_company_payload(record):
     if error_log:
         error_message = f"Validation errors for customer {record['Id']}:\n" + "\n".join(error_log)
         logger.error(error_message)
-        raise
+        raise Exception()
 
     # Build the payload if all required fields are present
     return {

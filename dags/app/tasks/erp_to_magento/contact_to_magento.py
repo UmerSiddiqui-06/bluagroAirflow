@@ -61,7 +61,7 @@ def generate_customer_payload(record):
     if error_log:
         error_message = f"Validation errors for contact {record['Id']}:\n" + "\n".join(error_log)
         logger.error(error_message)
-        raise 
+        raise Exception()
 
     return {
         "email": email,
@@ -125,8 +125,7 @@ def generate_shipping_address_payload(record):
     # If there are any errors, log them all and raisexception
     if error_log:
         error_message = f"Validation errors for shipping address of contact {record['Id']}:\n" + "\n".join(error_log)
-        logger.error(error_message)
-        raise 
+        raise Exception()
     payload = {
         "customer_id": magento_customer['id'],
         "firstname": record["ContactFields_FirstName"],
@@ -204,7 +203,7 @@ def generate_billing_address_payload(record):
     if error_log:
         error_message = f"Validation errors for billing address of contact {record['Id']}:\n" + "\n".join(error_log)
         logger.error(error_message)
-        raise 
+        raise Exception()
 
     payload = {
         "customer_id": magento_customer['id'] if magento_customer else None,
