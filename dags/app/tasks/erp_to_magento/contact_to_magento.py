@@ -90,13 +90,12 @@ def generate_shipping_address_payload(record):
     email_contact = record.get("ContactFields_Email")
     if os.getenv("OBFUSCATE_EMAIL", "False").lower() == 'true':
         email_contact = obfuscate_email(email_contact) if email_contact else None
-    if email_contact is not None:
+    if email_contact:
         custom_attributes.append({
             "attribute_code": "email_contact",
             "value": email_contact
         })
-    else:
-        logger.warning(f"Email contact not found for contact {record['Id']}")
+
     
     if record.get("ContactFields_CellPhone"):
         custom_attributes.append({
@@ -112,7 +111,7 @@ def generate_shipping_address_payload(record):
     except ValueError:
         error_log.append(f"Failed to fetch Magento customer for contact {record['Id']}")
 
-    # Check all required fields
+    # Check all required fields including email
     require(record["ContactFields_FirstName"], "firstname", error_log)
     require(record["ContactFields_Name"], "lastname", error_log)
     require(record["ContactFields_Civility"], "prefix", error_log)
@@ -121,6 +120,7 @@ def generate_shipping_address_payload(record):
     require(record.get("AddressFields_ZipCode"), "postcode", error_log)
     require(record.get("AddressFields_City"), "city", error_log)
     require(record.get("AddressFields_CountryIsoCode"), "country_id", error_log)
+    require(record.get("ContactFields_Email"), "email", error_log)  # Added email validation
 
     # If there are any errors, log them all and raise exception
     if error_log:
@@ -174,13 +174,11 @@ def generate_billing_address_payload(record):
     email_contact = erp_customer.get("MainInvoicingContact_Email") if erp_customer else None
     if os.getenv('OBFUSCATE_EMAIL', 'False').lower() == 'true':
         email_contact = obfuscate_email(email_contact) if email_contact else None
-    if email_contact is not None:
+    if email_contact:
         custom_attributes.append({
             "attribute_code": "email_contact",
             "value": email_contact
         })
-    else:
-        logger.warning(f"Email contact not found for contact {record['Id']}")
     
     if erp_customer and erp_customer.get("MainInvoicingContact_CellPhone"):
         custom_attributes.append({
@@ -188,7 +186,7 @@ def generate_billing_address_payload(record):
             "value": erp_customer.get("MainInvoicingContact_CellPhone")
         })
 
-    # Check all required fields (only if erp_customer exists)
+    # Check all required fields including email (only if erp_customer exists)
     if erp_customer:
         require(erp_customer.get("MainInvoicingContact_FirstName"), "firstname", error_log)
         require(erp_customer.get("MainInvoicingContact_Name"), "lastname", error_log)
@@ -198,6 +196,7 @@ def generate_billing_address_payload(record):
         require(erp_customer.get("MainInvoicingAddress_ZipCode"), "postcode", error_log)
         require(erp_customer.get("MainInvoicingAddress_City"), "city", error_log)
         require(erp_customer.get("MainInvoicingAddress_CountryIsoCode"), "country_id", error_log)
+        require(erp_customer.get("MainInvoicingContact_Email"), "email", error_log)  # Added email validation
     else:
         # Add placeholder errors since erp_customer is missing
         error_log.append("ERP customer data not available for validation")
