@@ -131,8 +131,7 @@ def process_customer(record):
                 "Id" : record["Id"],
                 "Caption" : record["Name"],
             }   
-        else:
-            process_customer_subfamily(customer_subfamily)
+        process_customer_subfamily(customer_subfamily)
         logger.info(f"-------------------------------------------------------------------------------------------------")
     except Exception as e:
         raise e

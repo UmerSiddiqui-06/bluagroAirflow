@@ -48,12 +48,13 @@ def sync_unified(**kwargs):
                 raise e
     except Exception as e:
         logger.error(f"Error in sync_customer_to_magento: {str(e)}", exc_info=True)
+        send_buffered_alerts(**kwargs)
         raise e
 
     logger.info("#################################################################################################")
     logger.info("------------------------------Finished customer sync to Magento-----------------------------------")
     logger.info("#################################################################################################")
-
     send_buffered_alerts(**kwargs)
+    
 
     return
