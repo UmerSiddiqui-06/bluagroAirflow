@@ -87,7 +87,7 @@ def generate_company_payload(record):
         "company_email": require(company_email, f"Customer {record['Id']} email is None"),
         "telephone": require(record.get("MainInvoicingContact_CellPhone") or record.get("MainInvoicingContact_Phone"), f"Customer {record['Id']} has no valid invoicing contact"),
         "vat_tax_id": record["IntracommunityVATNumber"],
-        "customer_group_id": MagentoAPIClient.CustomerGroup.get_by_id_subfamily_ebp(record["SubFamilyId"] or record["Id"])["id"],
+        "customer_group_id": MagentoAPIClient.CustomerGroup.get_by_id_subfamily_ebp(record["SubFamilyId"] or str(record["Id"]).split('-')[-1])["id"],
         "street": require(
             "\n".join(
                 filter(None, [
