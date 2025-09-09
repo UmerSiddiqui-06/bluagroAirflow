@@ -5,7 +5,7 @@ from app.utils.logger import logger
 from datetime import datetime
 from app.core.core_utils.field_extractors import extract_custom_attribute_value
 import os
-
+from zoneinfo import ZoneInfo
 def generate_third_reference_entry(record):
     customer = MagentoAPIClient.Customer.get_by_id(record["id_client"])
     if not customer:
