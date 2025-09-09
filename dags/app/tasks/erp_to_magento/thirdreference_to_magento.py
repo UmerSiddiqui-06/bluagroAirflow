@@ -19,11 +19,11 @@ def process_third_reference(record):
     """Generate payload and send it, handling exceptions."""
     try:
         if record['ReferenceThirdType']!=1:
-            logger.info(f"Skipped third reference {record['Id']} because it is disabled")
+            logger.info(f"Skipped third reference Id: {record['Id']}, ThirdId: {record['ThirdId']} because it is disabled")
             return
         payload = generate_third_reference_payload(record)
         result = MagentoAPIClient.CustomReference.sync(payload)
-        logger.info(f"✅ Third reference {record['Id']} {result} successfully")
+        logger.info(f"✅ Third reference Id: {record['Id']}, ThirdId: {record['ThirdId']} {result} successfully")
     except Exception as e:
         logger.error(f"❌ Failed to process third reference {record['Id']}: {str(e)}")
         raise e     

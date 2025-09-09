@@ -163,11 +163,11 @@ def generate_billing_address_payload(record):
 def process_contact(record):
     # Process Customer
     if record["xx_customer_magento"] == 0:
-        logger.info(f"Skipping contact {record['Id']} as its syncing is disabled")
+        logger.info(f"Skipping contact Id: {record['Id']}, ContactFields_Name: {record['ContactFields_Name']} as its syncing is disabled")
         return 
         
     result = MagentoAPIClient.Customer.sync(generate_customer_payload(record))
-    logger.info(f"✅ contact {record['Id']} {result} successfully")
+    logger.info(f"✅ contact Id: {record['Id']}, ContactFields_Name: {record['ContactFields_Name']} {result} successfully")
 
     # Process Addresses for Contact
     erp_customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])
@@ -177,26 +177,26 @@ def process_contact(record):
         billing_address_payload['default_shipping'] = True
         try:
             result = MagentoAPIClient.Address.sync(billing_address_payload)
-            logger.info(f"✅ Billing + shipping address for contact {record['Id']} {result} successfully")
+            logger.info(f"✅ Billing + shipping address for contact Id: {record['Id']}, ContactFields_Name: {record['ContactFields_Name']} {result} successfully")
         except Exception as e:
             raise e
     else:
         try:     
             result = MagentoAPIClient.Address.sync(generate_billing_address_payload(record))
-            logger.info(f"✅ Billing address for contact {record['Id']} {result} successfully")
+            logger.info(f"✅ Billing address for contact Id: {record['Id']}, ContactFields_Name: {record['ContactFields_Name']} {result} successfully")
         except Exception as e:
             raise e
 
         try:
             result = MagentoAPIClient.Address.sync(generate_shipping_address_payload(record))
-            logger.info(f"✅ Shipping address for contact {record['Id']} {result} successfully")
+            logger.info(f"✅ Shipping address for contact Id: {record['Id']}, ContactFields_Name: {record['ContactFields_Name']} {result} successfully")
         except Exception as e:
             raise e
     
     # Process Third Reference for Contact
     logger.info(f"·································································································")
     third_refs = ERPDatabaseClient.ThirdReference.get_by_third_id(record["Id"])
-    logger.info(f"Found {len(third_refs)} third references for contact {record['Id']}")
+    logger.info(f"Found {len(third_refs)} third references for contact Id: {record['Id']}, ContactFields_Name: {record['ContactFields_Name']}")
     for third_ref in third_refs:
         try:
             process_third_reference(third_ref)

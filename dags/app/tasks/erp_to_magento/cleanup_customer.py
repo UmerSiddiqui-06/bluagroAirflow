@@ -13,7 +13,7 @@ def cleanup_customer(erp_contact):
     try:
         magento_customer = MagentoAPIClient.Customer.get_by_id_contact_ebp(contact_id)
     except Exception as e:
-        logger.info(f"Skipping contact {contact_id} as no Magento customer found")
+        logger.info(f"Skipping contact Id: {contact_id}, ContactFields_Name: {erp_contact['ContactFields_Name']} as no Magento customer found")
         return 
     
     # Determine if we should delete the customer
@@ -51,7 +51,7 @@ def cleanup_customer(erp_contact):
                         }
                     )
                 except Exception as e:
-                    logger.info(f"Skipping custom reference {third_ref['Id']} for contact {contact_id}")
+                    logger.info(f"Skipping custom reference Id: {third_ref['Id']}, Contact {contact_id}")
                     continue    
                 MagentoAPIClient.CustomReference.delete(
                     {

@@ -43,11 +43,11 @@ def sync_unified(**kwargs):
         for record in rows:        
             try:
                 logger.info(f"=================================================================================================")
-                logger.info(f"🚀 Processing customer {record['Id']}")
+                logger.info(f"🚀 Processing customer Id: {record['Id']}, Name:{record['Name']}")
                 process_customer(record)
                 logger.info(f"================================================================================================")
             except Exception as e:
-                logger.error(f"❌ Failed to process customer {record['Id']}: {str(e)}", exc_info=True)
+                logger.error(f"❌ Failed to process customer Id: {record['Id']}, Name: {record['Name']}: {str(e)}", exc_info=True)
                 cleanup_company(record)
                 raise e
     except Exception as e:

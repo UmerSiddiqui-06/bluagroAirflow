@@ -120,7 +120,7 @@ def process_customer(record):
             result = cleanup_company(record)
             return "success"
         except Exception as e:
-            logger.error(f"❌ Error processing customer {record['Id']} for cleanup: {str(e)}")
+            logger.error(f"❌ Error processing customer Id: {record['Id']}, Name: {record['Name']} for cleanup: {str(e)}")
             raise e
     # Process the Subfamily
     try:
@@ -137,7 +137,7 @@ def process_customer(record):
         raise e
     # Process all Contacts
     contacts=ERPDatabaseClient.Contact.get_by_customer(record["Id"])
-    logger.info(f"Found {len(contacts)} contacts for customer {record['Id']}")
+    logger.info(f"Found {len(contacts)} contacts for customer Id: {record['Id']}, Name: {record['Name']}")
     for contact in contacts:
         try:
             logger.info(f"-------------------------------------------------------------------------------------------------")
@@ -149,7 +149,7 @@ def process_customer(record):
     # Process the Company
     payload = generate_company_payload(record)
     result = MagentoAPIClient.Company.sync(payload)
-    logger.info(f"✅ Company for customer {record['Id']} {result} successfully")
+    logger.info(f"✅ Company for customer Id: {record['Id']}, Name: {record['Name']} {result} successfully")
     return 
 
 
