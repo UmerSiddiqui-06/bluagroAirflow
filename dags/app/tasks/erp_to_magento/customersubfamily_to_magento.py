@@ -5,7 +5,6 @@ from app.utils.dag_run_time import get_last_dag_run_successful_date
 from airflow.operators.python import get_current_context
 from app.utils.logger import logger
 
-MAX_WORKERS = 5  # adjust depending on Magento API limits
 
 def generate_customer_group_payload(record):
     return {
