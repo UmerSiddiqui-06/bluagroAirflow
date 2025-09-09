@@ -128,7 +128,7 @@ def process_customer(record):
         customer_subfamily  = ERPDatabaseClient.CustomerSubFamily.get_by_id(record["SubFamilyId"])
         if not customer_subfamily:
             customer_subfamily = {
-                "Id" : record["Id"],
+                "Id" : str(record["Id"]).split('-')[-1],
                 "Caption" : record["Name"],
             }   
         process_customer_subfamily(customer_subfamily)
