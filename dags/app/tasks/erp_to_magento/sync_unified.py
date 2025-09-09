@@ -31,7 +31,11 @@ def sync_unified(**kwargs):
         logger.info(f"Last successful run date (converted to Europe/Paris): {last_run_date} in sync_customer_to_magento")
 
         logger.info("Fetching customers...")
-        rows = ERPDatabaseClient.Customer.get_all(last_run_date)
+        rows = []
+        if last_run_date:
+            rows = ERPDatabaseClient.Customer.get_all(last_run_date)
+        else:
+            rows = ERPDatabaseClient.Customer.get_all(xx_company_magento=1, ActiveState=0)
 
 
         logger.info(f"Found {len(rows)} customers to process")

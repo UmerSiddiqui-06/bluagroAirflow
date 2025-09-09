@@ -90,29 +90,49 @@ class ERPDatabaseBase:
 # ---------- Customer ----------
 class Customer(ERPDatabaseBase):
     @classmethod
-    def get_all(cls, since_datetime: Optional[str] = None) -> List[Dict[str, Any]]:
+    def get_all(
+        cls,
+        since_datetime: Optional[str] = None,
+        xx_company_magento: Optional[str] = None,
+        active_state: Optional[int] = None
+    ) -> List[Dict[str, Any]]:
         """
-        Get all customers optionally filtered by modification date.
+        Get all customers optionally filtered by modification date,
+        Magento company id, and active state.
         
         Args:
             since_datetime: Only return customers modified after this datetime
+            xx_company_magento: Filter by Magento company id
+            active_state: Filter by ActiveState flag (e.g., 1 = active, 0 = inactive)
             
         Returns:
             List of customer records
         """
+        query = "SELECT * FROM Customer"
+        conditions = []
+        params = []
+
         if since_datetime:
-            query = "SELECT * FROM Customer WHERE sysModifiedDate > %s"
-            try:
-                return cls.execute_query(query, (since_datetime,)) or []
-            except Exception as e:
-                logger.error(f"Failed to fetch customers: {str(e)}")
-                return []
-        
+            conditions.append("sysModifiedDate > %s")
+            params.append(since_datetime)
+
+        if xx_company_magento:
+            conditions.append("xx_company_magento = %s")
+            params.append(xx_company_magento)
+
+        if active_state is not None:
+            conditions.append("ActiveState = %s")
+            params.append(active_state)
+
+        if conditions:
+            query += " WHERE " + " AND ".join(conditions)
+
         try:
-            return cls.execute_query("SELECT * FROM Customer") or []
+            return cls.execute_query(query, tuple(params)) or []
         except Exception as e:
             logger.error(f"Failed to fetch customers: {str(e)}")
             return []
+
 
     @classmethod
     @lru_cache(maxsize=1024)
