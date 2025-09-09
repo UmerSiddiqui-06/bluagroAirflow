@@ -152,17 +152,11 @@ class _Contact(_SMBBase):
         # Convert entry Id to string for comparison
         entry_id_str = str(entry["Id"])
         
-        # Check if entry exists in memory
-        matched_rows = cls._data[cls._data["Id"] == entry_id_str]
-        existing_record = matched_rows.iloc[0].to_dict().copy() if not matched_rows.empty else None
 
-        if not existing_record:
-            # Check if it exists in ERP database
-            existing_record = ERPDatabaseClient.Contact.get_by_id(entry["Id"])
-            if existing_record:
-                existing_record = existing_record.copy()
-                # Convert all values to string for consistent comparison
-                existing_record = {k: str(v) if v is not None else None for k, v in existing_record.items()}
+        existing_record = ERPDatabaseClient.Contact.get_by_id(entry["Id"])
+        if existing_record:
+            # Convert all values to string for consistent comparison
+            existing_record = {k: str(v) if v is not None else None for k, v in existing_record.items()}
 
         result = "Skipped"
         if not existing_record:
@@ -196,8 +190,6 @@ class _Contact(_SMBBase):
             }
 
         # Update in-memory data
-        # Remove existing record if it exists
-        cls._data = cls._data[cls._data["Id"] != str(synced_record["Id"])]
         # Add new/updated record
         cls._data = pd.concat([cls._data, pd.DataFrame([synced_record])], ignore_index=True)
         
@@ -227,26 +219,15 @@ class _ThirdReference(_SMBBase):
         """Sync an entry and return the operation result"""
         cls._ensure_initialized()
         
-        # Convert entry IDs to string for comparison
-        third_id_str = str(entry["ThirdId"])
-        item_id_str = str(entry["ItemId"])
         
-        # Check if entry exists in memory
-        matched_rows = cls._data[
-            (cls._data["ItemId"] == item_id_str) &
-            (cls._data["ThirdId"] == third_id_str)
-        ]
-        existing_record = matched_rows.iloc[0].to_dict().copy() if not matched_rows.empty else None
-
-        if not existing_record:
-            # Check if it exists in ERP database
-            existing_record = ERPDatabaseClient.ThirdReference.get_by_item_id_and_third_id(
-                entry["ItemId"], entry["ThirdId"]
-            )
-            if existing_record:
-                existing_record = existing_record.copy()
-                # Convert all values to string for consistent comparison
-                existing_record = {k: str(v) if v is not None else None for k, v in existing_record.items()}
+        # Check if it exists in ERP database
+        existing_record = ERPDatabaseClient.ThirdReference.get_by_item_id_and_third_id(
+            entry["ItemId"], entry["ThirdId"]
+        )
+        if existing_record:
+            existing_record = existing_record.copy()
+            # Convert all values to string for consistent comparison
+            existing_record = {k: str(v) if v is not None else None for k, v in existing_record.items()}
 
         result = "Skipped"
         if not existing_record:
@@ -278,11 +259,6 @@ class _ThirdReference(_SMBBase):
             }
 
         # Update in-memory data
-        # Remove existing record if it exists
-        cls._data = cls._data[
-            ~((cls._data["ItemId"] == str(synced_record["ItemId"])) &
-              (cls._data["ThirdId"] == str(synced_record["ThirdId"])))
-        ]
         # Add new/updated record
         cls._data = pd.concat([cls._data, pd.DataFrame([synced_record])], ignore_index=True)
         
