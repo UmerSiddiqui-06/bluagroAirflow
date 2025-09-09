@@ -145,43 +145,47 @@ def generate_company_payload(record):
 
 # --- Worker Function ---
 def process_customer(record):
-    """Handles one customer's company sync."""
-    if record["xx_company_magento"] == 0 or record["ActiveState"] != 0:
-        try:
-            result = cleanup_company(record)
-            return "success"
-        except Exception as e:
-            logger.error(f"❌ Error processing customer Id: {record['Id']}, Name: {record['Name']} for cleanup: {str(e)}")
-            raise
-    # Process the Subfamily
     try:
-        logger.info(f"-------------------------------------------------------------------------------------------------")   
-        customer_subfamily  = ERPDatabaseClient.CustomerSubFamily.get_by_id(record["SubFamilyId"])
-        if not customer_subfamily:
-            customer_subfamily = {
-                "Id" : str(record["Id"]).split('-')[-1],
-                "Caption" : record["Name"],
-            }   
-        process_customer_subfamily(customer_subfamily)
-        logger.info(f"-------------------------------------------------------------------------------------------------")
-    except Exception as e:
-        raise
-    # Process all Contacts
-    contacts=ERPDatabaseClient.Contact.get_by_customer(record["Id"])
-    logger.info(f"Found {len(contacts)} contacts for customer Id: {record['Id']}, Name: {record['Name']}")
-    for contact in contacts:
+        """Handles one customer's company sync."""
+        if record["xx_company_magento"] == 0 or record["ActiveState"] != 0:
+            try:
+                result = cleanup_company(record)
+                return "success"
+            except Exception as e:
+                logger.error(f"❌ Error processing customer Id: {record['Id']}, Name: {record['Name']} for cleanup: {str(e)}")
+                raise
+        # Process the Subfamily
         try:
-            logger.info(f"-------------------------------------------------------------------------------------------------")
-            process_contact(contact)
+            logger.info(f"-------------------------------------------------------------------------------------------------")   
+            customer_subfamily  = ERPDatabaseClient.CustomerSubFamily.get_by_id(record["SubFamilyId"])
+            if not customer_subfamily:
+                customer_subfamily = {
+                    "Id" : str(record["Id"]).split('-')[-1],
+                    "Caption" : record["Name"],
+                }   
+            process_customer_subfamily(customer_subfamily)
             logger.info(f"-------------------------------------------------------------------------------------------------")
         except Exception as e:
             raise
-    logger.info(f"-------------------------------------------------------------------------------------------------")
-    # Process the Company
-    payload = generate_company_payload(record)
-    result = MagentoAPIClient.Company.sync(payload)
-    logger.info(f"✅ Company for customer Id: {record['Id']}, Name: {record['Name']} {result} successfully")
-    return 
+        # Process all Contacts
+        contacts=ERPDatabaseClient.Contact.get_by_customer(record["Id"])
+        logger.info(f"Found {len(contacts)} contacts for customer Id: {record['Id']}, Name: {record['Name']}")
+        for contact in contacts:
+            try:
+                logger.info(f"-------------------------------------------------------------------------------------------------")
+                process_contact(contact)
+                logger.info(f"-------------------------------------------------------------------------------------------------")
+            except Exception as e:
+                raise
+        logger.info(f"-------------------------------------------------------------------------------------------------")
+        # Process the Company
+        payload = generate_company_payload(record)
+        result = MagentoAPIClient.Company.sync(payload)
+        logger.info(f"✅ Company for customer Id: {record['Id']}, Name: {record['Name']} {result} successfully")
+        return 
+    except Exception as e:
+        logger.error(f"❌ Error processing customer Id: {record['Id']}, Name: {record['Name']}: {str(e)}", exc_info=True)
+        raise
 
 
 

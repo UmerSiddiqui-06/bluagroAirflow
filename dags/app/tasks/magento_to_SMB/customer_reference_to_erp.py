@@ -8,10 +8,12 @@ import os
 def generate_third_reference_entry(record):
     customer = MagentoAPIClient.Customer.get_by_id(record["id_client"])
     if not customer:
-        raise ValueError(f"No Magento customer found for id_client {record['id_client']}")
+        logger.error(f"No Magento customer found for id_client {record['id_client']}")
+        raise
     id_contact_ebp = extract_custom_attribute_value(customer['custom_attributes'], 'id_contact_ebp')
     if not id_contact_ebp:
-        raise ValueError(f"No id_contact_ebp found for customer {record['id_client']}")
+        logger.error(f"No id_contact_ebp found for customer {record['id_client']}")
+        raise
     return {
         "ThirdId": id_contact_ebp,
         "ItemId": record["sku_produit"],
