@@ -4,7 +4,6 @@ from app.core.smb_client import SMBClient
 from app.utils.dag_run_time import get_last_dag_run_successful_date
 from app.utils.logger import logger
 from app.core.core_utils.field_extractors import extract_default_shipping_address, extract_amcompany_custom_attribute_value_from_customer, extract_custom_attribute_value, extract_default_billing_address
-from zoneinfo import ZoneInfo
 def generate_contact_entry(record):
     company_id_of_customer = extract_amcompany_custom_attribute_value_from_customer(record, "company_id")
     super_user_of_company = None
@@ -71,17 +70,7 @@ def sync_customer_to_erp(**kwargs):
         dag_id = kwargs['dag'].dag_id
         last_run_date = get_last_dag_run_successful_date(dag_id)
 
-        # Convert Airflow UTC → France local time (handles DST automatically)
-        if last_run_date:
-            # Convert Airflow UTC → France local time
-            last_run_date = (
-                last_run_date.replace(tzinfo=ZoneInfo("UTC"))
-                .astimezone(ZoneInfo("Europe/Paris"))
-                .replace(tzinfo=None)  # naive France local time for SQL Server
-            )
-
-        logger.info(f"Last successful run date (converted to Europe/Paris): {last_run_date} in sync_customer_to_erp")
-
+        logger.info(f"Last successful run date: {last_run_date} in sync_customer_to_erp")
         customers = MagentoAPIClient.Customer.get_all(last_run_date)
 
 

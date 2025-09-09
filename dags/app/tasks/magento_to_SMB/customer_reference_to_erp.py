@@ -5,7 +5,6 @@ from app.utils.logger import logger
 from datetime import datetime
 from app.core.core_utils.field_extractors import extract_custom_attribute_value
 import os
-from zoneinfo import ZoneInfo
 def generate_third_reference_entry(record):
     customer = MagentoAPIClient.Customer.get_by_id(record["id_client"])
     if not customer:
@@ -32,15 +31,7 @@ def sync_custom_reference_to_erp(**kwargs):
         dag_id = kwargs['dag'].dag_id
         last_run_date = get_last_dag_run_successful_date(dag_id)
 
-        # Convert Airflow UTC → France local time (handles DST automatically)
-        if last_run_date:
-            # Convert Airflow UTC → France local time
-            last_run_date = (
-                last_run_date.replace(tzinfo=ZoneInfo("UTC"))
-                .astimezone(ZoneInfo("Europe/Paris"))
-                .replace(tzinfo=None)  # naive France local time for SQL Server
-            )
-        logger.info(f"Last successful run date (converted to Europe/Paris): {last_run_date} in sync_custom_reference_to_erp")
+        logger.info(f"Last successful run date (UTC): {last_run_date} in sync_custom_reference_to_erp")
 
 
         custom_references = MagentoAPIClient.CustomReference.get_all(last_run_date)
