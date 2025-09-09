@@ -57,7 +57,7 @@ def generate_customer_payload(record):
     require(record["ContactFields_Name"], "lastname", error_log)
     require(record["ContactFields_Civility"], "prefix", error_log)
 
-    # If there are any errors, log them all and raise exception
+    # If there are any errors, log them all and raisexception
     if error_log:
         error_message = f"Validation errors for contact {record['Id']}:\n" + "\n".join(error_log)
         logger.error(error_message)
@@ -122,12 +122,11 @@ def generate_shipping_address_payload(record):
     require(record.get("AddressFields_CountryIsoCode"), "country_id", error_log)
     require(record.get("ContactFields_Email"), "email", error_log)  # Added email validation
 
-    # If there are any errors, log them all and raise exception
+    # If there are any errors, log them all and raisexception
     if error_log:
         error_message = f"Validation errors for shipping address of contact {record['Id']}:\n" + "\n".join(error_log)
         logger.error(error_message)
-        raise ValueError(error_message)
-
+        raise 
     payload = {
         "customer_id": magento_customer['id'],
         "firstname": record["ContactFields_FirstName"],
@@ -201,7 +200,7 @@ def generate_billing_address_payload(record):
         # Add placeholder errors since erp_customer is missing
         error_log.append("ERP customer data not available for validation")
 
-    # If there are any errors, log them all and raise exception
+    # If there are any errors, log them all and raisexception
     if error_log:
         error_message = f"Validation errors for billing address of contact {record['Id']}:\n" + "\n".join(error_log)
         logger.error(error_message)
@@ -248,19 +247,19 @@ def process_contact(record):
             result = MagentoAPIClient.Address.sync(billing_address_payload)
             logger.info(f"✅ Billing + shipping address for contact Id: {record['Id']}, ContactFields_Name: {record['ContactFields_Name']} {result} successfully")
         except Exception as e:
-            raise e
+            raise
     else:
         try:     
             result = MagentoAPIClient.Address.sync(generate_billing_address_payload(record))
             logger.info(f"✅ Billing address for contact Id: {record['Id']}, ContactFields_Name: {record['ContactFields_Name']} {result} successfully")
         except Exception as e:
-            raise e
+            raise
 
         try:
             result = MagentoAPIClient.Address.sync(generate_shipping_address_payload(record))
             logger.info(f"✅ Shipping address for contact Id: {record['Id']}, ContactFields_Name: {record['ContactFields_Name']} {result} successfully")
         except Exception as e:
-            raise e
+            raise
     
     # Process Third Reference for Contact
     logger.info(f"·································································································")
@@ -270,6 +269,6 @@ def process_contact(record):
         try:
             process_third_reference(third_ref)
         except Exception as e:
-            raise e
+            raise
     logger.info(f"·································································································")
 

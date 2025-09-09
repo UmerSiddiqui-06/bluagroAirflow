@@ -37,7 +37,7 @@ def cleanup_customer(erp_contact):
             MagentoAPIClient.Customer.delete(magento_customer["id"])
             logger.info(f"✅ Customer {magento_customer['id']} deleted successfully")
         except Exception as e:
-            raise e
+            raise
         
         third_refs = ERPDatabaseClient.ThirdReference.get_by_third_id(contact_id)
         logger.info(f"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")   
@@ -62,7 +62,7 @@ def cleanup_customer(erp_contact):
                 logger.info(f"✅ Custom reference {third_ref['Id']} for contact {contact_id} deleted successfully")
             except Exception as e:
                 logger.error(f"Failed to delete custom reference for contact {contact_id}: {str(e)}")
-                raise e
+                raise
         logger.info(f"~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
         return
     else:

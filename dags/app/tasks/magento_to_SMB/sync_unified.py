@@ -19,4 +19,4 @@ def sync_unified(**kwargs):
     except Exception as e:
         logger.error(f"Error in sync_unified: {str(e)}", exc_info=True)
         send_buffered_alerts(**kwargs)
-        raise e
+        raise

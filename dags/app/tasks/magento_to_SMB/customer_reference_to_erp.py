@@ -47,10 +47,10 @@ def sync_custom_reference_to_erp(**kwargs):
                 logger.info(f"=================================================================================================")
             except Exception as e:
                 logger.error(f"❌ Error processing custom reference {reference['id']}: {e}")
-                raise e
+                raise
     except Exception as e:
         logger.error(f"❌ Error in sync_custom_reference_to_erp: {e}", exc_info=True)
-        raise e
+        raise
     
     logger.info("#################################################################################################")
     logger.info("------------------------Finished sync for custom references to SMB--------------------------------")

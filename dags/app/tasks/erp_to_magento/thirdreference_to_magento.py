@@ -26,4 +26,4 @@ def process_third_reference(record):
         logger.info(f"✅ Third reference Id: {record['Id']}, ThirdId: {record['ThirdId']} {result} successfully")
     except Exception as e:
         logger.error(f"❌ Failed to process third reference {record['Id']}: {str(e)}")
-        raise e     
+        raise     

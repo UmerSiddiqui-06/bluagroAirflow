@@ -35,5 +35,5 @@ def cleanup_company(erp_customer):
             logger.info(f"-------------------------------------------------------------------------------------------------")
         except Exception as e:
             logger.error(f"❌ Error while cleaning up ERP contact {contact.get('Id', 'UNKNOWN')}: {str(e)}", exc_info=True)
-            raise e
+            raise
     return  

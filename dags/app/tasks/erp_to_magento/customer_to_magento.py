@@ -112,11 +112,11 @@ def generate_company_payload(record):
     require(record["MainInvoicingAddress_CountryIsoCode"], "country_id", error_log)
     require(super_user_id, "super_user_id", error_log)
 
-    # If there are any errors, log them all and raise exception
+    # If there are any errors, log them all and raisexception
     if error_log:
         error_message = f"Validation errors for customer {record['Id']}:\n" + "\n".join(error_log)
         logger.error(error_message)
-        raise ValueError(error_message)
+        raise
 
     # Build the payload if all required fields are present
     return {
@@ -152,7 +152,7 @@ def process_customer(record):
             return "success"
         except Exception as e:
             logger.error(f"❌ Error processing customer Id: {record['Id']}, Name: {record['Name']} for cleanup: {str(e)}")
-            raise e
+            raise
     # Process the Subfamily
     try:
         logger.info(f"-------------------------------------------------------------------------------------------------")   
@@ -165,7 +165,7 @@ def process_customer(record):
         process_customer_subfamily(customer_subfamily)
         logger.info(f"-------------------------------------------------------------------------------------------------")
     except Exception as e:
-        raise e
+        raise
     # Process all Contacts
     contacts=ERPDatabaseClient.Contact.get_by_customer(record["Id"])
     logger.info(f"Found {len(contacts)} contacts for customer Id: {record['Id']}, Name: {record['Name']}")
@@ -175,7 +175,7 @@ def process_customer(record):
             process_contact(contact)
             logger.info(f"-------------------------------------------------------------------------------------------------")
         except Exception as e:
-            raise e
+            raise
     logger.info(f"-------------------------------------------------------------------------------------------------")
     # Process the Company
     payload = generate_company_payload(record)

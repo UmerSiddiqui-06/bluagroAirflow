@@ -85,11 +85,11 @@ def sync_customer_to_erp(**kwargs):
                 logger.info(f"=================================================================================================")
             except Exception as e:
                 logger.error(f"❌ Error processing customer {customer['id']}: {str(e)}", exc_info=True)
-                raise e
+                raise
 
     except Exception as e:
         logger.error(f"❌ Customer sync failed: {str(e)}", exc_info=True)
-        raise e
+        raise
 
     logger.info("#################################################################################################")
     logger.info("-------------------------------Finished customer sync to SMB-------------------------------------")

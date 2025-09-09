@@ -49,7 +49,7 @@ class _SMBBase:
                 logger.info(f"Created new in-memory storage for {cls.CSV_FILE}")
             except Exception as e:
                 logger.error(f"Failed to initialize {cls.CSV_FILE}: {e}")
-                raise e
+                raise
             cls._initialized = True
 
     @classmethod

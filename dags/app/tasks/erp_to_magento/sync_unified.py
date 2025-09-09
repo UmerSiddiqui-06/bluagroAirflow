@@ -49,11 +49,11 @@ def sync_unified(**kwargs):
             except Exception as e:
                 logger.error(f"❌ Failed to process customer Id: {record['Id']}, Name: {record['Name']}: {str(e)}", exc_info=True)
                 cleanup_company(record)
-                raise e
+                raise
     except Exception as e:
         logger.error(f"Error in sync_customer_to_magento: {str(e)}", exc_info=True)
         send_buffered_alerts(**kwargs)
-        raise e
+        raise
 
     logger.info("#################################################################################################")
     logger.info("------------------------------Finished customer sync to Magento-----------------------------------")
