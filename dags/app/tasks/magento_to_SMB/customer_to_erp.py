@@ -23,7 +23,7 @@ def generate_contact_entry(record):
         "ContactFields_Name": record.get("lastname", None),
         "ContactFields_FirstName": record.get("firstname", None),
         "ContactFields_Email": record.get("email", None),
-        "IsMainDelivery": "VRAI" if record['id'] == super_user_of_company else "FAUX"
+        "IsMainDelivery": record['id'] == super_user_of_company,
     }
     sync_shipping = True
     if shipping and billing:
