@@ -54,7 +54,7 @@ class _SMBBase:
 
     @classmethod
     def _store_csv(cls, df: pd.DataFrame) -> str:
-        """Store DataFrame to SMB with CSV key conversion"""
+        """Store DataFrame to SMB with CSV key conversion and boolean handling"""
         initialize_smb()
         server = os.getenv('SMB_SERVER', '')
         share = cls.SHARE or os.getenv('SMB_SHARE', '')
@@ -69,7 +69,6 @@ class _SMBBase:
             if db_key in df.columns:
                 csv_df[csv_key] = df[db_key]
             else:
-                # If DB key doesn't exist in source, fill with None
                 csv_df[csv_key] = None
         
         # Fill any remaining CSV columns that weren't mapped with None
@@ -77,6 +76,14 @@ class _SMBBase:
             if csv_key not in csv_df.columns:
                 csv_df[csv_key] = None
 
+        # Convert boolean columns to "VRAI"/"FAUX"
+        if hasattr(cls, "BOOLEAN_KEYS") and cls.BOOLEAN_KEYS:
+            for bool_key in cls.BOOLEAN_KEYS:
+                csv_key = cls.DB_KEYS_TO_CSV_KEYS.get(bool_key)
+                if csv_key and csv_key in csv_df.columns:
+                    csv_df[csv_key] = csv_df[csv_key].apply(lambda x: "VRAI" if x in [True, "True", "true", 1] else "FAUX")
+
+        # Write CSV to string
         s = StringIO()
         csv_df.to_csv(
             s,
@@ -87,6 +94,7 @@ class _SMBBase:
         )
         data = s.getvalue()
 
+        # Write to SMB
         remote_path = rf"\\{server}\{share}\{filename}"
         with smbclient.open_file(remote_path, mode="w", encoding="utf-8") as remote_file:
             remote_file.write(data)
@@ -140,7 +148,7 @@ class _Contact(_SMBBase):
         "AddressFields_State": "Département (principale)",
         "AddressFields_CountryIsoCode": "Code Pays (principale)"
     }
-
+    BOOLEAN_KEYS = ["IsMainDelivery"]
     CSV_FILE = os.getenv('SMB_CONTACT_CSV', 'contact.csv')
     SHARE = os.getenv('SMB_CONTACT_SHARE', '')
 
