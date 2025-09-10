@@ -360,7 +360,21 @@ class ThirdReference(ERPDatabaseBase):
         except Exception as e:
             logger.error(f"Failed to fetch ThirdReference by ThirdId {third_id}: {str(e)}")
             return []
-
+class Address(ERPDatabaseBase):
+    @classmethod
+    def get_main_by_customer(cls, customer_id: int, address_type: str) -> Optional[Dict[str, Any]]:
+        if customer_id is None or address_type not in {"delivery", "invoicing"}:
+            return None
+        if address_type == "delivery":
+            query = "SELECT * FROM Address WHERE AssociatedCustomerId = %s AND IsMainDelivery = 1"
+        else:
+            query = "SELECT * FROM Address WHERE AssociatedCustomerId = %s AND IsMainInvoicing = 1"
+        try:
+            rows = cls.execute_query(query, (customer_id,))
+            return rows[0] if rows else None
+        except Exception as e:
+            logger.error(f"Failed to fetch main {address_type} address for customer {customer_id}: {str(e)}")
+            return None
 # ---------- Central Client Wrapper ----------
 class ERPDatabaseClient:
     Customer = Customer

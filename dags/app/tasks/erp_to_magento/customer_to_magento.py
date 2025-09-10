@@ -32,27 +32,20 @@ def require(value, field_name, error_log, custom_message=None):
 
 def generate_company_payload(record):
     error_log = []
-    
-    # Get super_user_id
+    # ------------------- Super User Logic -------------------
     super_user_id = None
     if record["UseInvoicingContactAsDeliveryContact"]:
         super_user_contact = ERPDatabaseClient.Contact.get_main_by_customer(record["Id"], "invoicing")
     else:
         super_user_contact = ERPDatabaseClient.Contact.get_main_by_customer(record["Id"], "delivery")
-    
-    if not super_user_contact:
-        error_log.append(f"No main delivery contact found for customer {record['Id']}")
-    else:
-        # Fetch the super user from Magento
+    if super_user_contact:
         try:
             super_user = MagentoAPIClient.Customer.get_by_id_contact_ebp(super_user_contact['Id'])
-            super_user_id = super_user.get('id') if super_user else None
-            if not super_user_id:
-                error_log.append(f"No id field in Magento customer for contact {super_user_contact['Id']}")
         except ValueError as e:
             error_log.append(f"Failed to fetch super user for contact {super_user_contact['Id']}: {e}")
-
-    # Get customer_ids
+        super_user_id = super_user.get('id') if super_user else None
+    require(super_user_id, "super_user_id", error_log)
+    # ------------------- Customer IDs -------------------
     customer_ids = []
     contacts = ERPDatabaseClient.Contact.get_by_customer(record["Id"])
     for contact in contacts:
@@ -62,77 +55,100 @@ def generate_company_payload(record):
                 customer_ids.append(customer["id"])
         except ValueError:
             logger.info(f"No Magento customer found for contact id {contact['Id']}")
-            # skip missing customers
 
-    # Remove super_user_id from customer_ids if present
     if super_user_id in customer_ids:
         customer_ids.remove(super_user_id)
 
-    # Build custom attributes dict, skipping keys with None values
+    # ------------------- Custom Attributes -------------------
     custom_attrs = {
         "_1747233074347_347": require(record.get("Siren"), "custom_attributes/_1747233074347_347 (Siren)", error_log),
         "_1754292691875_875": record.get("Id"),
     }
     custom_attrs = {k: v for k, v in custom_attrs.items() if v is not None}
 
+    # ------------------- Company Email -------------------
     company_email = record["MainInvoicingContact_Email"]
     if os.getenv('OBFUSCATE_EMAIL', 'False').lower() == 'true':
         company_email = obfuscate_email(company_email) if company_email else None
+    require(company_email, "company_email", error_log)
 
+    # ------------------- Admin Email Store Mapping -------------------
     thirdlanguage_map = {
-        "FR": 1,
-        "IT": 3,
+        "FR": 1, 
+        "IT": 3
     }
     admin_email_store = thirdlanguage_map.get(record["ThirdLanguage"], None)
-    if admin_email_store is None:
-        error_log.append(f"Unable to map third language {record['ThirdLanguage']} to admin email store")
-    
-    # Check all required fields with detailed error messages
-    require(record["Name"], "company_name", error_log)
     require(admin_email_store, "admin_email_store", error_log)
-    require(company_email, "company_email", error_log)
+
+    # ------------------- Company Name -------------------
+    require(record["Name"], "company_name", error_log)
     
-    # Check telephone
+    # ------------------- Telephone -------------------
     telephone = record.get("MainInvoicingContact_CellPhone") or record.get("MainInvoicingContact_Phone")
     require(telephone, "telephone", error_log)
-    
-    # Check address fields
-    street = "\n".join(
-        filter(None, [
-            record["MainInvoicingAddress_Address1"],
-            record["MainInvoicingAddress_Address2"],
-            record["MainInvoicingAddress_Address3"],
-            record["MainInvoicingAddress_Address4"],
-        ])
-    )
-    require(street, "street", error_log)
-    
-    require(record["MainInvoicingAddress_ZipCode"], "postcode", error_log)
-    require(record["MainInvoicingAddress_City"], "city", error_log)
-    require(record["MainInvoicingAddress_CountryIsoCode"], "country_id", error_log)
-    require(super_user_id, "super_user_id", error_log)
 
-    # If there are any errors, log them all and raisexception
+    # ------------------- Address (Primary Source: Customer record) -------------------
+    street_parts = [
+        record.get("MainInvoicingAddress_Address1"),
+        record.get("MainInvoicingAddress_Address2"),
+        record.get("MainInvoicingAddress_Address3"),
+        record.get("MainInvoicingAddress_Address4"),
+    ]
+    street = "\n".join(filter(None, street_parts))
+
+    postcode = record.get("MainInvoicingAddress_ZipCode")
+    city = record.get("MainInvoicingAddress_City")
+    state = record.get("MainInvoicingAddress_State")
+    country = record.get("MainInvoicingAddress_CountryIsoCode")
+
+    # ------------------- Address Fallback -------------------
+    if not (street and postcode and city and country):
+        if record["UseInvoicingContactAsDeliveryContact"]:
+            fallback_addr = ERPDatabaseClient.Address.get_main_by_customer(record["Id"], "invoicing")
+        else:
+            fallback_addr = ERPDatabaseClient.Address.get_main_by_customer(record["Id"], "delivery")
+
+        if fallback_addr:
+            street_parts = [
+                fallback_addr.get("AddressFields_Address1"),
+                fallback_addr.get("AddressFields_Address2"),
+                fallback_addr.get("AddressFields_Address3"),
+                fallback_addr.get("AddressFields_Address4"),
+            ]
+            street = "\n".join(filter(None, street_parts))
+            postcode = fallback_addr.get("AddressFields_ZipCode")
+            city = fallback_addr.get("AddressFields_City")
+            state = fallback_addr.get("AddressFields_State")
+            country = fallback_addr.get("AddressFields_CountryIsoCode")
+
+    # Validate after fallback
+    require(street, "street", error_log)
+    require(postcode, "postcode", error_log)
+    require(city, "city", error_log)
+    require(country, "country_id", error_log)
+
     if error_log:
         error_message = f"Validation errors for customer {record['Id']}:\n" + "\n".join(error_log)
         logger.error(error_message)
-        raise Exception()
+        raise Exception(error_message)
 
-    # Build the payload if all required fields are present
+    # ------------------- Payload -------------------
     return {
         "company_name": record["Name"],
         "legal_name": record["Name"],
-        "status": 1,  # 1 -> Active
+        "status": 1,
         "admin_email_store": admin_email_store,
         "company_email": company_email,
         "telephone": telephone,
         "vat_tax_id": record["IntracommunityVATNumber"],
-        "customer_group_id": MagentoAPIClient.CustomerGroup.get_by_id_subfamily_ebp(record["SubFamilyId"] or str(record["Id"]).split('-')[-1])["id"],
+        "customer_group_id": MagentoAPIClient.CustomerGroup.get_by_id_subfamily_ebp(
+            record["SubFamilyId"] or str(record["Id"]).split('-')[-1]
+        )["id"],
         "street": street,
-        "postcode": record["MainInvoicingAddress_ZipCode"],
-        "city": record["MainInvoicingAddress_City"],
-        "region": record["MainInvoicingAddress_State"],
-        "country_id": record["MainInvoicingAddress_CountryIsoCode"],
+        "postcode": postcode,
+        "city": city,
+        "region": state,
+        "country_id": country,
         "extension_attributes": {
             "amcompany_custom_attributes": (
                 json.dumps(custom_attrs, cls=UUIDEncoder) if custom_attrs else None
@@ -141,7 +157,6 @@ def generate_company_payload(record):
         "super_user_id": super_user_id,
         "customer_ids": customer_ids,
     }
-
 
 # --- Worker Function ---
 def process_customer(record):
