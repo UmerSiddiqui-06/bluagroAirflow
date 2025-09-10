@@ -90,7 +90,6 @@ def generate_shipping_address_payload(record):
 
     # ------------------- Address Fallback -------------------
     if not (street and postcode and city and country):
-        logger.warning(f"⚠️ Shipping address incomplete in Contact {record['Id']}, using fallback address")
         fallback_addr = ERPDatabaseClient.Address.get_main_by_customer(record["AssociatedCustomerId"], "delivery")
 
         if fallback_addr:
