@@ -381,6 +381,7 @@ class ERPDatabaseClient:
     Contact = Contact
     CustomerSubFamily = CustomerSubFamily
     ThirdReference = ThirdReference
+    Address = Address
 
     @staticmethod
     def test_connection() -> bool:
