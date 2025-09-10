@@ -74,21 +74,61 @@ def generate_customer_payload(record):
 
 def generate_shipping_address_payload(record):
     error_log = []
-    
-    street = remove_none([
+
+    # ------------------- Street & Address (Primary Source: record fields) -------------------
+    street_parts = [
         record.get("AddressFields_Address1"),
         record.get("AddressFields_Address2"),
         record.get("AddressFields_Address3"),
         record.get("AddressFields_Address4"),
-    ])
-    
+    ]
+    street = remove_none(street_parts)
+    postcode = record.get("AddressFields_ZipCode")
+    city = record.get("AddressFields_City")
+    state = record.get("AddressFields_State")
+    country = record.get("AddressFields_CountryIsoCode")
+
+    # ------------------- Address Fallback -------------------
+    if not (street and postcode and city and country):
+        logger.warning(f"⚠️ Shipping address incomplete in Contact {record['Id']}, using fallback address")
+        fallback_addr = ERPDatabaseClient.Address.get_main_by_customer(record["AssociatedCustomerId"], "delivery")
+
+        if fallback_addr:
+            street_parts = [
+                fallback_addr.get("AddressFields_Address1"),
+                fallback_addr.get("AddressFields_Address2"),
+                fallback_addr.get("AddressFields_Address3"),
+                fallback_addr.get("AddressFields_Address4"),
+            ]
+            street = remove_none(street_parts)
+            postcode = fallback_addr.get("AddressFields_ZipCode")
+            city = fallback_addr.get("AddressFields_City")
+            state = fallback_addr.get("AddressFields_State")
+            country = fallback_addr.get("AddressFields_CountryIsoCode")
+
+    require(street, "street", error_log)
+    require(postcode, "postcode", error_log)
+    require(city, "city", error_log)
+    require(country, "country_id", error_log)
+
+    # ------------------- ERP Customer -------------------
     erp_customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])
     if not erp_customer:
-        error_log.append(f"Customer with ID {record['AssociatedCustomerId']} not found")
-    
+        logger.error(f"Customer with ID {record['AssociatedCustomerId']} not found")
+        raise Exception()
+
+    # ------------------- Magento Customer -------------------
+    magento_customer = None
+    try:
+        magento_customer = MagentoAPIClient.Customer.get_by_id_contact_ebp(record["Id"])
+    except ValueError:
+        pass
+    require(magento_customer, "customer_id", error_log)
+
+    # ------------------- Custom Attributes -------------------
     custom_attributes = []
     email_contact = record.get("ContactFields_Email")
-    if os.getenv("OBFUSCATE_EMAIL", "False").lower() == 'true':
+    if os.getenv("OBFUSCATE_EMAIL", "False").lower() == "true":
         email_contact = obfuscate_email(email_contact) if email_contact else None
     if email_contact:
         custom_attributes.append({
@@ -96,80 +136,97 @@ def generate_shipping_address_payload(record):
             "value": email_contact
         })
 
-    
     if record.get("ContactFields_CellPhone"):
         custom_attributes.append({
             "attribute_code": "telephone_mobile",
             "value": record.get("ContactFields_CellPhone")
         })
 
-    # Get customer ID from Magento
-    magento_customer = None
-    try:
-        magento_customer = MagentoAPIClient.Customer.get_by_id_contact_ebp(record["Id"])
-        require(magento_customer, "customer_id", error_log)
-    except ValueError:
-        error_log.append(f"Failed to fetch Magento customer for contact {record['Id']}")
-
-    # Check all required fields including email
-    require(record["ContactFields_FirstName"], "firstname", error_log)
-    require(record["ContactFields_Name"], "lastname", error_log)
-    require(record["ContactFields_Civility"], "prefix", error_log)
+    # ------------------- Required Fields -------------------
+    require(record.get("ContactFields_FirstName"), "firstname", error_log)
+    require(record.get("ContactFields_Name"), "lastname", error_log)
+    require(record.get("ContactFields_Civility"), "prefix", error_log)
     require(record.get("ContactFields_Phone") or record.get("ContactFields_CellPhone"), "telephone", error_log)
-    require(street, "street", error_log)
-    require(record.get("AddressFields_ZipCode"), "postcode", error_log)
-    require(record.get("AddressFields_City"), "city", error_log)
-    require(record.get("AddressFields_CountryIsoCode"), "country_id", error_log)
-    require(record.get("ContactFields_Email"), "email", error_log)  # Added email validation
+    require(record.get("ContactFields_Email"), "email", error_log)
 
-    # If there are any errors, log them all and raisexception
+    # ------------------- Handle Errors -------------------
     if error_log:
         error_message = f"Validation errors for shipping address of contact {record['Id']}:\n" + "\n".join(error_log)
-        raise Exception()
+        logger.error(error_message)
+        raise Exception(error_message)
+
+    # ------------------- Payload -------------------
     payload = {
-        "customer_id": magento_customer['id'],
-        "firstname": record["ContactFields_FirstName"],
-        "lastname": record["ContactFields_Name"],
-        "prefix": record["ContactFields_Civility"],
+        "customer_id": magento_customer["id"] if magento_customer else None,
+        "firstname": record.get("ContactFields_FirstName"),
+        "lastname": record.get("ContactFields_Name"),
+        "prefix": record.get("ContactFields_Civility"),
         "telephone": record.get("ContactFields_Phone") or record.get("ContactFields_CellPhone"),
         "street": street,
-        "postcode": record.get("AddressFields_ZipCode"),
-        "city": record.get("AddressFields_City"),
-        "region": {
-            "region": record.get("AddressFields_State")
-        },
-        "country_id": record.get("AddressFields_CountryIsoCode"),
+        "postcode": postcode,
+        "city": city,
+        "region": {"region": state},
+        "country_id": country,
         "custom_attributes": custom_attributes,
-        "company": erp_customer.get("Name") if erp_customer else None,
-        "vat_id": erp_customer.get("IntracommunityVATNumber") if erp_customer else None,
-        "default_shipping": True
+        "company": erp_customer.get("Name")
+        "vat_id": erp_customer.get("IntracommunityVATNumber")
+        "default_shipping": True,
     }
     return payload
+
 
 def generate_billing_address_payload(record):
     error_log = []
     
     erp_customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])
     if not erp_customer:
-        error_log.append(f"Customer with ID {record['AssociatedCustomerId']} not found")
+        error_log.error(f"Customer with ID {record['AssociatedCustomerId']} not found")
+        raise Exception()
 
-    street = remove_none([
-        erp_customer.get("MainInvoicingAddress_Address1") if erp_customer else None,
-        erp_customer.get("MainInvoicingAddress_Address2") if erp_customer else None,
-        erp_customer.get("MainInvoicingAddress_Address3") if erp_customer else None,
-        erp_customer.get("MainInvoicingAddress_Address4") if erp_customer else None,
-    ])
+    # ------------------- Street & Address (Primary Source: Customer record) -------------------
+    street_parts = [
+        erp_customer.get("MainInvoicingAddress_Address1"),
+        erp_customer.get("MainInvoicingAddress_Address2"),
+        erp_customer.get("MainInvoicingAddress_Address3"),
+        erp_customer.get("MainInvoicingAddress_Address4"), 
+    ]
+    street = remove_none(street_parts)
+    postcode = erp_customer.get("MainInvoicingAddress_ZipCode") 
+    city = erp_customer.get("MainInvoicingAddress_City")
+    state = erp_customer.get("MainInvoicingAddress_State")
+    country = erp_customer.get("MainInvoicingAddress_CountryIsoCode")
+    # ------------------- Address Fallback -------------------
+    if not (street and postcode and city and country):
+        fallback_addr = ERPDatabaseClient.Address.get_main_by_customer(record["AssociatedCustomerId"], "invoicing")
 
-    # Get customer ID from Magento
+        if fallback_addr:
+            street_parts = [
+                fallback_addr.get("AddressFields_Address1"),
+                fallback_addr.get("AddressFields_Address2"),
+                fallback_addr.get("AddressFields_Address3"),
+                fallback_addr.get("AddressFields_Address4"),
+            ]
+            street = remove_none(street_parts)
+            postcode = fallback_addr.get("AddressFields_ZipCode")
+            city = fallback_addr.get("AddressFields_City")
+            state = fallback_addr.get("AddressFields_State")
+            country = fallback_addr.get("AddressFields_CountryIsoCode")
+
+    require(street, "street", error_log)
+    require(postcode, "postcode", error_log)
+    require(city, "city", error_log)
+    require(country, "country_id", error_log)
+    # ------------------- Magento Customer -------------------
     magento_customer = None
     try:
         magento_customer = MagentoAPIClient.Customer.get_by_id_contact_ebp(record["Id"])
-        require(magento_customer, "customer_id", error_log)
     except ValueError:
-        error_log.append(f"Failed to fetch Magento customer for contact {record['Id']}")
+        pass
+    require(magento_customer, "customer_id", error_log)
 
+    # ------------------- Custom Attributes -------------------
     custom_attributes = []
-    email_contact = erp_customer.get("MainInvoicingContact_Email") if erp_customer else None
+    email_contact = erp_customer.get("MainInvoicingContact_Email"),
     if os.getenv('OBFUSCATE_EMAIL', 'False').lower() == 'true':
         email_contact = obfuscate_email(email_contact) if email_contact else None
     if email_contact:
@@ -184,27 +241,20 @@ def generate_billing_address_payload(record):
             "value": erp_customer.get("MainInvoicingContact_CellPhone")
         })
 
-    # Check all required fields including email (only if erp_customer exists)
-    if erp_customer:
-        require(erp_customer.get("MainInvoicingContact_FirstName"), "firstname", error_log)
-        require(erp_customer.get("MainInvoicingContact_Name"), "lastname", error_log)
-        require(erp_customer.get("MainInvoicingContact_Civility"), "prefix", error_log)
-        require(erp_customer.get("MainInvoicingContact_Phone") or erp_customer.get("MainInvoicingContact_CellPhone"), "telephone", error_log)
-        require(street, "street", error_log)
-        require(erp_customer.get("MainInvoicingAddress_ZipCode"), "postcode", error_log)
-        require(erp_customer.get("MainInvoicingAddress_City"), "city", error_log)
-        require(erp_customer.get("MainInvoicingAddress_CountryIsoCode"), "country_id", error_log)
-        require(erp_customer.get("MainInvoicingContact_Email"), "email", error_log)  # Added email validation
-    else:
-        # Add placeholder errors since erp_customer is missing
-        error_log.append("ERP customer data not available for validation")
+    # -------------------- Check Required Fields -------------------
+    require(erp_customer.get("MainInvoicingContact_FirstName"), "firstname", error_log)
+    require(erp_customer.get("MainInvoicingContact_Name"), "lastname", error_log)
+    require(erp_customer.get("MainInvoicingContact_Civility"), "prefix", error_log)
+    require(erp_customer.get("MainInvoicingContact_Phone") or erp_customer.get("MainInvoicingContact_CellPhone"), "telephone", error_log)
+    require(erp_customer.get("MainInvoicingContact_Email"), "email", error_log)
 
-    # If there are any errors, log them all and raisexception
+
     if error_log:
         error_message = f"Validation errors for billing address of contact {record['Id']}:\n" + "\n".join(error_log)
         logger.error(error_message)
-        raise Exception()
+        raise Exception(error_message)
 
+    # ------------------- Payload -------------------
     payload = {
         "customer_id": magento_customer['id'] if magento_customer else None,
         "firstname": erp_customer.get("MainInvoicingContact_FirstName") if erp_customer else None,
@@ -212,12 +262,10 @@ def generate_billing_address_payload(record):
         "prefix": erp_customer.get("MainInvoicingContact_Civility") if erp_customer else None,
         "telephone": (erp_customer.get("MainInvoicingContact_Phone") or erp_customer.get("MainInvoicingContact_CellPhone")) if erp_customer else None,
         "street": street,
-        "postcode": erp_customer.get("MainInvoicingAddress_ZipCode") if erp_customer else None,
-        "city": erp_customer.get("MainInvoicingAddress_City") if erp_customer else None,
-        "region": {
-            "region": erp_customer.get("MainInvoicingAddress_State") if erp_customer else None
-        },
-        "country_id": erp_customer.get("MainInvoicingAddress_CountryIsoCode") if erp_customer else None,
+        "postcode": postcode,
+        "city": city,
+        "region": {"region": state},
+        "country_id": country,
         "custom_attributes": custom_attributes,
         "company": erp_customer.get("Name") if erp_customer else None,
         "vat_id": erp_customer.get("IntracommunityVATNumber") if erp_customer else None,

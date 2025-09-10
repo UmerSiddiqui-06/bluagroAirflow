@@ -41,8 +41,8 @@ def generate_company_payload(record):
     if super_user_contact:
         try:
             super_user = MagentoAPIClient.Customer.get_by_id_contact_ebp(super_user_contact['Id'])
-        except ValueError as e:
-            error_log.append(f"Failed to fetch super user for contact {super_user_contact['Id']}: {e}")
+        except ValueError:
+            pass
         super_user_id = super_user.get('id') if super_user else None
     require(super_user_id, "super_user_id", error_log)
     # ------------------- Customer IDs -------------------
@@ -54,7 +54,7 @@ def generate_company_payload(record):
             if customer and "id" in customer:
                 customer_ids.append(customer["id"])
         except ValueError:
-            logger.info(f"No Magento customer found for contact id {contact['Id']}")
+            pass
 
     if super_user_id in customer_ids:
         customer_ids.remove(super_user_id)
