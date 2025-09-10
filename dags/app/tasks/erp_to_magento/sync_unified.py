@@ -43,7 +43,7 @@ def sync_unified(**kwargs):
         for record in rows:        
             try:
                 logger.info(f"=================================================================================================")
-                logger.info(f"🚀 Processing customer Id: {record['Id']}, Name:{record['Name']}")
+                logger.info(f"🚀 Processing customer Id: {record['Id']}, Name: {record['Name']}")
                 process_customer(record)
                 logger.info(f"================================================================================================")
             except Exception as e:
