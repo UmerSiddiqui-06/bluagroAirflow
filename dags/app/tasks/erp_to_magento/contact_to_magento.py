@@ -157,7 +157,7 @@ def generate_shipping_address_payload(record):
 
     # ------------------- Payload -------------------
     payload = {
-        "customer_id": magento_customer["id"] if magento_customer else None,
+        "customer_id": magento_customer["id"],
         "firstname": record.get("ContactFields_FirstName"),
         "lastname": record.get("ContactFields_Name"),
         "prefix": record.get("ContactFields_Civility"),
@@ -168,8 +168,8 @@ def generate_shipping_address_payload(record):
         "region": {"region": state},
         "country_id": country,
         "custom_attributes": custom_attributes,
-        "company": erp_customer.get("Name")
-        "vat_id": erp_customer.get("IntracommunityVATNumber")
+        "company": erp_customer.get("Name"),
+        "vat_id": erp_customer.get("IntracommunityVATNumber"),
         "default_shipping": True,
     }
     return payload
@@ -256,19 +256,19 @@ def generate_billing_address_payload(record):
 
     # ------------------- Payload -------------------
     payload = {
-        "customer_id": magento_customer['id'] if magento_customer else None,
-        "firstname": erp_customer.get("MainInvoicingContact_FirstName") if erp_customer else None,
-        "lastname": erp_customer.get("MainInvoicingContact_Name") if erp_customer else None,
-        "prefix": erp_customer.get("MainInvoicingContact_Civility") if erp_customer else None,
-        "telephone": (erp_customer.get("MainInvoicingContact_Phone") or erp_customer.get("MainInvoicingContact_CellPhone")) if erp_customer else None,
+        "customer_id": magento_customer['id'],
+        "firstname": erp_customer.get("MainInvoicingContact_FirstName"),
+        "lastname": erp_customer.get("MainInvoicingContact_Name"),
+        "prefix": erp_customer.get("MainInvoicingContact_Civility") ,
+        "telephone": (erp_customer.get("MainInvoicingContact_Phone") or erp_customer.get("MainInvoicingContact_CellPhone")),
         "street": street,
         "postcode": postcode,
         "city": city,
         "region": {"region": state},
         "country_id": country,
         "custom_attributes": custom_attributes,
-        "company": erp_customer.get("Name") if erp_customer else None,
-        "vat_id": erp_customer.get("IntracommunityVATNumber") if erp_customer else None,
+        "company": erp_customer.get("Name"),
+        "vat_id": erp_customer.get("IntracommunityVATNumber"),
         "default_billing": True
     }
     return payload
