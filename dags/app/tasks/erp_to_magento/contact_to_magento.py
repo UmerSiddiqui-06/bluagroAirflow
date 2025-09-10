@@ -226,7 +226,7 @@ def generate_billing_address_payload(record):
 
     # ------------------- Custom Attributes -------------------
     custom_attributes = []
-    email_contact = erp_customer.get("MainInvoicingContact_Email"),
+    email_contact = erp_customer.get("MainInvoicingContact_Email")
     if os.getenv('OBFUSCATE_EMAIL', 'False').lower() == 'true':
         email_contact = obfuscate_email(email_contact) if email_contact else None
     if email_contact:
