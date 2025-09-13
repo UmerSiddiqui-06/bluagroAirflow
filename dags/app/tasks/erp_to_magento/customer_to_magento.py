@@ -167,7 +167,7 @@ def process_customer(record):
                 result = cleanup_company(record)
                 return "success"
             except Exception as e:
-                logger.error(f"❌ Error processing customer Id: {record['Id']}, Name: {record['Name']} for cleanup: {str(e)}")
+                logger.error(f"❌ Error processing customer Id: {record['Id']}, Name: {record['Name']} for cleanup")
                 raise
         # Process the Subfamily
         try:
@@ -199,7 +199,7 @@ def process_customer(record):
         logger.info(f"✅ Company for customer Id: {record['Id']}, Name: {record['Name']} {result} successfully")
         return 
     except Exception as e:
-        logger.error(f"❌ Error processing customer Id: {record['Id']}, Name: {record['Name']}: {str(e)}", exc_info=True)
+        logger.error(f"❌ Error processing customer Id: {record['Id']}, Name: {record['Name']}")
         raise
 
 

@@ -19,6 +19,6 @@ def process_customer_subfamily(record):
     try:
         result = MagentoAPIClient.CustomerGroup.sync(payload)     
         logger.info(f"✅ CustomerSubFamily Id: {record['Id']}, Caption: {record['Caption']} {result} successfully")
-    except Exception as e:
-        logger.error(f"❌ Failed to process CustomerSubFamily {record['Id']}: {str(e)}")
+    except Exception:
+        logger.error(f"❌ Failed to process CustomerSubFamily {record['Id']}")
         raise

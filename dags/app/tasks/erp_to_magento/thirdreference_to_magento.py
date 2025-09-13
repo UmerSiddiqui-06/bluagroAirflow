@@ -8,7 +8,7 @@ def generate_third_reference_payload(record):
     id_client = MagentoAPIClient.Customer.get_by_id_contact_ebp(record["ThirdId"])
     if not id_client:
         logger.error(f"No Magento customer found for ThirdId {record['ThirdId']}")
-        raise 
+        raise Exception()
     return {
         "id_client": id_client["id"],
         "sku_produit": record["ItemId"],
@@ -25,6 +25,6 @@ def process_third_reference(record):
         payload = generate_third_reference_payload(record)
         result = MagentoAPIClient.CustomReference.sync(payload)
         logger.info(f"✅ Third reference Id: {record['Id']}, ThirdId: {record['ThirdId']} {result} successfully")
-    except Exception as e:
-        logger.error(f"❌ Failed to process third reference {record['Id']}: {str(e)}")
+    except Exception:
+        logger.error(f"❌ Failed to process third reference {record['Id']}")
         raise     

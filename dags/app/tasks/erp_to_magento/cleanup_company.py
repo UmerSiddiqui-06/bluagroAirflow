@@ -23,7 +23,7 @@ def cleanup_company(erp_customer):
                     MagentoAPIClient.Company.delete(magento_company["company_id"])
                     logger.info(f"✅ Successfully deleted company {magento_company['company_id']}")
                 except Exception as e:
-                    logger.error(f"❌ Failed to delete company {magento_company['company_id']}: {e}", exc_info=True)
+                    logger.error(f"❌ Failed to delete company {magento_company['company_id']}")
                     raise
             else:
                 logger.info(f"Skipped company {erp_customer['Id']} as it does not have a Magento company")
@@ -36,9 +36,9 @@ def cleanup_company(erp_customer):
                 cleanup_customer(contact)
                 logger.info(f"-------------------------------------------------------------------------------------------------")
             except Exception as e:
-                logger.error(f"❌ Error while cleaning up ERP contact {contact.get('Id', 'UNKNOWN')}: {str(e)}", exc_info=True)
+                logger.error(f"❌ Error while cleaning up ERP contact {contact.get('Id', 'UNKNOWN')}")
                 raise
         return  
     except Exception as e:
-        logger.error(f"❌ Error in cleanup_company for customer Id: {erp_customer.get('Id', 'UNKNOWN')}: {str(e)}", exc_info=True)
+        logger.error(f"❌ Error in cleanup_company for customer Id: {erp_customer.get('Id', 'UNKNOWN')}")
         raise

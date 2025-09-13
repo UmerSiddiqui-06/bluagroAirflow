@@ -297,22 +297,22 @@ def process_contact(record):
             try:
                 result = MagentoAPIClient.Address.sync(billing_address_payload)
                 logger.info(f"✅ Billing + shipping address for contact Id: {record['Id']}, ContactFields_Name: {record['ContactFields_Name']} {result} successfully")
-            except Exception as e:
-                logger.error(f"❌ Error processing contact Id: {record['Id']}, ContactFields_Name: {record['ContactFields_Name']} for billing + shipping address: {str(e)}")
+            except Exception:
+                logger.error(f"❌ Error processing contact Id: {record['Id']}, ContactFields_Name: {record['ContactFields_Name']} for billing + shipping address")
                 raise
         else:
             try:     
                 result = MagentoAPIClient.Address.sync(generate_billing_address_payload(record))
                 logger.info(f"✅ Billing address for contact Id: {record['Id']}, ContactFields_Name: {record['ContactFields_Name']} {result} successfully")
-            except Exception as e:
-                logger.error(f"❌ Error processing contact Id: {record['Id']}, ContactFields_Name: {record['ContactFields_Name']} for billing address: {str(e)}")
+            except Exception:
+                logger.error(f"❌ Error processing contact Id: {record['Id']}, ContactFields_Name: {record['ContactFields_Name']} for billing address")
                 raise
 
             try:
                 result = MagentoAPIClient.Address.sync(generate_shipping_address_payload(record))
                 logger.info(f"✅ Shipping address for contact Id: {record['Id']}, ContactFields_Name: {record['ContactFields_Name']} {result} successfully")
-            except Exception as e:
-                logger.error(f"❌ Error processing contact Id: {record['Id']}, ContactFields_Name: {record['ContactFields_Name']} for shipping address: {str(e)}")
+            except Exception:
+                logger.error(f"❌ Error processing contact Id: {record['Id']}, ContactFields_Name: {record['ContactFields_Name']} for shipping address")
                 raise
         
         # Process Third Reference for Contact
@@ -326,6 +326,6 @@ def process_contact(record):
                 raise
         logger.info(f"·································································································")
     except Exception as e:
-        logger.error(f"❌ Error processing contact Id: {record['Id']}, ContactFields_Name: {record['ContactFields_Name']}: {str(e)}", exc_info=True)
+        logger.error(f"❌ Error processing contact Id: {record['Id']}, ContactFields_Name: {record['ContactFields_Name']}")
         raise
 
