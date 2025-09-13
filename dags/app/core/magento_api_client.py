@@ -703,7 +703,6 @@ class CustomerGroup(MagentoAPIBase):
     @classmethod
     def create(cls, payload):
         url = f"{cls._get_base_url()}/rest/V1/customerGroups"
-        logger.debug(f"Creating customer group with payload: {payload}")
         wrapped_payload = {"group": payload}
         response = requests.post(url, headers=cls._get_headers(), json=wrapped_payload)
         if response.status_code == 200:
