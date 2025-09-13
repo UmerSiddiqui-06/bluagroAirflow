@@ -114,7 +114,7 @@ def sync_customer_to_erp(**kwargs):
                 shipping = extract_default_shipping_address(customer["addresses"])
                 billing = extract_default_billing_address(customer["addresses"])
 
-                sync_shipping = False
+                sync_shipping = True
                 if (
                     not shipping
                     or (billing and shipping.get("id") == billing.get("id"))
