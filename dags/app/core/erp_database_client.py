@@ -362,6 +362,17 @@ class ThirdReference(ERPDatabaseBase):
             return []
 class Address(ERPDatabaseBase):
     @classmethod
+    def get_by_id(cls, address_id: int) -> Optional[Dict[str, Any]]:
+        if address_id is None:
+            return None
+        query = "SELECT * FROM Address WHERE Id = %s"
+        try:
+            rows = cls.execute_query(query, (address_id,))
+            return rows[0] if rows else None
+        except Exception as e:
+            logger.error(f"Failed to fetch address by ID {address_id}: {str(e)}")
+            return None
+    @classmethod
     def get_main_by_customer(cls, customer_id: int, address_type: str) -> Optional[Dict[str, Any]]:
         if customer_id is None or address_type not in {"delivery", "invoicing"}:
             return None
