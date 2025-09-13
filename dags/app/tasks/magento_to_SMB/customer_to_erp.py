@@ -4,7 +4,7 @@ from app.core.smb_client import SMBClient
 from app.utils.dag_run_time import get_last_dag_run_successful_date
 from app.utils.logger import logger
 from app.core.core_utils.field_extractors import extract_default_shipping_address, extract_amcompany_custom_attribute_value_from_customer, extract_custom_attribute_value, extract_default_billing_address
-def generate_address_entry(address_data, customer_id):
+def generate_shipping_address_entry(address_data, customer_id):
     """Generate address entry for separate address sync"""
     
     # Extract id_adresse_ebp from address custom attributes
@@ -20,6 +20,7 @@ def generate_address_entry(address_data, customer_id):
         "AddressFields_City": address_data.get("city", None),
         "AddressFields_State": address_data.get("region", {}).get("region"),
         "AddressFields_CountryIsoCode": address_data.get("country_id", None),
+        "IsMainDelivery": True,
     }
     
     return address_entry
@@ -123,7 +124,7 @@ def sync_customer_to_erp(**kwargs):
 
                 # Sync shipping address
                 if sync_shipping:
-                    address_entry = generate_address_entry(shipping, customer_id)
+                    address_entry = generate_shipping_address_entry(shipping, customer_id)
                     try:
                         address_result = SMBClient.Address.sync(address_entry)
                         logger.info(f"✅ Successfully {address_result} shipping address for customer {customer_id}")

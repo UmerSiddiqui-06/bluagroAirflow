@@ -283,7 +283,7 @@ class _Address(_SMBBase):
     DB_KEYS = [
         "Id", "AddressFields_Address1", "AddressFields_Address2", "AddressFields_Address3",
         "AddressFields_Address4", "AddressFields_ZipCode", "AddressFields_City",
-        "AddressFields_State", "AddressFields_CountryIsoCode"
+        "AddressFields_State", "AddressFields_CountryIsoCode","IsMainDelivery"
     ]
     
     DB_KEYS_TO_CSV_KEYS = {
@@ -296,6 +296,7 @@ class _Address(_SMBBase):
         "AddressFields_City": "Ville",
         "AddressFields_State": "Département",
         "AddressFields_CountryIsoCode": "Code Pays"
+        "IsMainDelivery": "Principale de livraison"
     }
     
     CSV_FILE = os.getenv('SMB_ADDRESS_CSV', 'address.csv')
