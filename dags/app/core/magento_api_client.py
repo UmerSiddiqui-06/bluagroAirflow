@@ -37,7 +37,7 @@ class Company(MagentoAPIBase):#will update later
         if response.status_code in [200, 201]:
             return response.json()
         else:
-            raise Exception(f"Failed to create company: {response.status_code} - {response.text}}") 
+            raise Exception(f"Failed to create company: {response.status_code} - {response.text}") 
 
     @classmethod
     def get_by_id(cls, company_id):
