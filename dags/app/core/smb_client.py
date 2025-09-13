@@ -124,7 +124,7 @@ class _Contact(_SMBBase):
     ]
     DB_KEYS = [
         "Id", "ContactFields_Civility", "ContactFields_Name",
-        "ContactFields_FirstName", "ContactFields_Fax", "ContactFields_Email",
+        "ContactFields_FirstName",  "ContactFields_Email",
         "ContactFields_CellPhone","ContactFields_Phone", "IsMainDelivery",
         "AddressFields_Address1", "AddressFields_Address2", "AddressFields_Address3",
         "AddressFields_Address4", "AddressFields_ZipCode", "AddressFields_City",
@@ -135,7 +135,6 @@ class _Contact(_SMBBase):
         "ContactFields_Civility": "Civilité (contact)",
         "ContactFields_Name": "Nom",
         "ContactFields_FirstName": "Prénom",
-        "ContactFields_Fax": "Fax",
         "ContactFields_Email": "E-mail",
         "ContactFields_CellPhone": "Téléphone portable",
         "ContactFields_Phone": "Téléphone fixe",
