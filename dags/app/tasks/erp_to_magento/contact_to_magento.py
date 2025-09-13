@@ -75,6 +75,23 @@ def generate_customer_payload(record):
 def generate_shipping_address_payload(record):
     error_log = []
 
+
+    # ------------------- Custom Attributes -------------------
+    custom_attributes = []
+    email_contact = record.get("ContactFields_Email")
+    if os.getenv("OBFUSCATE_EMAIL", "False").lower() == "true":
+        email_contact = obfuscate_email(email_contact) if email_contact else None
+    if email_contact:
+        custom_attributes.append({
+            "attribute_code": "email_contact",
+            "value": email_contact
+        })
+
+    if record.get("ContactFields_CellPhone"):
+        custom_attributes.append({
+            "attribute_code": "telephone_mobile",
+            "value": record.get("ContactFields_CellPhone")
+        })
     # ------------------- Street & Address (Primary Source: record fields) -------------------
     street_parts = [
         record.get("AddressFields_Address1"),
@@ -104,6 +121,10 @@ def generate_shipping_address_payload(record):
             city = fallback_addr.get("AddressFields_City")
             state = fallback_addr.get("AddressFields_State")
             country = fallback_addr.get("AddressFields_CountryIsoCode")
+            custom_attributes.append({
+                "attribute_code": "id_adresse_ebp",
+                "value": fallback_addr["Id"]
+            })
 
     require(street, "street", error_log)
     require(postcode, "postcode", error_log)
@@ -123,23 +144,6 @@ def generate_shipping_address_payload(record):
     except ValueError:
         pass
     require(magento_customer, "customer_id", error_log)
-
-    # ------------------- Custom Attributes -------------------
-    custom_attributes = []
-    email_contact = record.get("ContactFields_Email")
-    if os.getenv("OBFUSCATE_EMAIL", "False").lower() == "true":
-        email_contact = obfuscate_email(email_contact) if email_contact else None
-    if email_contact:
-        custom_attributes.append({
-            "attribute_code": "email_contact",
-            "value": email_contact
-        })
-
-    if record.get("ContactFields_CellPhone"):
-        custom_attributes.append({
-            "attribute_code": "telephone_mobile",
-            "value": record.get("ContactFields_CellPhone")
-        })
 
     # ------------------- Required Fields -------------------
     require(record.get("ContactFields_FirstName"), "firstname", error_log)
