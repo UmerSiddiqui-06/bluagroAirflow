@@ -6,14 +6,9 @@ from app.utils.logger import logger
 from app.core.core_utils.field_extractors import extract_default_shipping_address, extract_amcompany_custom_attribute_value_from_customer, extract_custom_attribute_value, extract_default_billing_address
 def generate_address_entry(address_data, customer_id):
     """Generate address entry for separate address sync"""
-    if not address_data:
-        return None
     
     # Extract id_adresse_ebp from address custom attributes
     id_adresse_ebp = extract_custom_attribute_value(address_data.get("custom_attributes", []), "id_adresse_ebp")
-    
-    if not id_adresse_ebp:
-        return None
     
     address_entry = {
         "Id": id_adresse_ebp,
@@ -118,9 +113,16 @@ def sync_customer_to_erp(**kwargs):
                 shipping = extract_default_shipping_address(customer["addresses"])
                 billing = extract_default_billing_address(customer["addresses"])
 
-                if shipping and billing and shipping.get("id") == billing.get("id"):
-                    shipping = None  # No need to sync separately
-                if shipping:
+                sync_shipping = False
+                if (
+                    not shipping
+                    or (billing and shipping.get("id") == billing.get("id"))
+                    or not extract_custom_attribute_value(shipping.get("custom_attributes", []), "id_adresse_ebp")
+                ):
+                    sync_shipping = False
+
+                # Sync shipping address
+                if sync_shipping:
                     address_entry = generate_address_entry(shipping, customer_id)
                     try:
                         address_result = SMBClient.Address.sync(address_entry)
