@@ -295,7 +295,7 @@ class _Address(_SMBBase):
         "AddressFields_ZipCode": "Code postal",
         "AddressFields_City": "Ville",
         "AddressFields_State": "Département",
-        "AddressFields_CountryIsoCode": "Code Pays"
+        "AddressFields_CountryIsoCode": "Code Pays",
         "IsMainDelivery": "Principale de livraison"
     }
     
