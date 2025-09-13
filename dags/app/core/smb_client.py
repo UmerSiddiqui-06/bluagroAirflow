@@ -154,54 +154,58 @@ class _Contact(_SMBBase):
 
     @classmethod
     def sync(cls, entry: Dict[str, Any]) -> str:
-        """Sync an entry and return the operation result"""
-        cls._ensure_initialized()
-        
-        # Convert entry Id to string for comparison
-        entry_id_str = str(entry["Id"])
-        
-
-        existing_record = ERPDatabaseClient.Contact.get_by_id(entry["Id"])
-        if existing_record:
-            # Convert all values to string for consistent comparison
-            existing_record = {k: str(v) if v is not None else None for k, v in existing_record.items()}
-
-        result = "Skipped"
-        if not existing_record:
-            logger.info(f"Contact {entry_id_str} not found, creating new record")
-            # Convert all entry values to string for storage
-            synced_record = {key: str(entry.get(key)) if entry.get(key) is not None else None for key in cls.DB_KEYS}
-            result = "Created"
-        else:
-            logger.info(f"Contact {entry_id_str} found, checking for updates")
-            is_modified = False
-            # Convert entry values to string for consistent comparison
-            entry_str = {k: str(v) if v is not None else None for k, v in entry.items()}
+        try:
+            """Sync an entry and return the operation result"""
+            cls._ensure_initialized()
             
-            for field in cls.DB_KEYS:
-                if field in entry_str and entry_str[field] is not None:
-                    csv_value = existing_record.get(field)
-                    entry_value = entry_str[field]
-                    
-                    # Handle None values and string comparison
-                    if csv_value != entry_value:
-                        logger.info(f"Data difference found for field {field} - erp value:{csv_value} vs magento value:{entry_value}")
-                        is_modified = True
+            # Convert entry Id to string for comparison
+            entry_id_str = str(entry["Id"])
             
-            if not is_modified:
-                return result
-            
-            result = "Updated"
-            synced_record = {
-                key: entry_str.get(key) if entry_str.get(key) is not None else existing_record.get(key)
-                for key in cls.DB_KEYS
-            }
 
-        # Update in-memory data
-        # Add new/updated record
-        cls._data = pd.concat([cls._data, pd.DataFrame([synced_record])], ignore_index=True)
-        
-        return result
+            existing_record = ERPDatabaseClient.Contact.get_by_id(entry["Id"])
+            if existing_record:
+                # Convert all values to string for consistent comparison
+                existing_record = {k: str(v) if v is not None else None for k, v in existing_record.items()}
+
+            result = "Skipped"
+            if not existing_record:
+                logger.info(f"Contact {entry_id_str} not found, creating new record")
+                # Convert all entry values to string for storage
+                synced_record = {key: str(entry.get(key)) if entry.get(key) is not None else None for key in cls.DB_KEYS}
+                result = "Created"
+            else:
+                logger.info(f"Contact {entry_id_str} found, checking for updates")
+                is_modified = False
+                # Convert entry values to string for consistent comparison
+                entry_str = {k: str(v) if v is not None else None for k, v in entry.items()}
+                
+                for field in cls.DB_KEYS:
+                    if field in entry_str and entry_str[field] is not None:
+                        csv_value = existing_record.get(field)
+                        entry_value = entry_str[field]
+                        
+                        # Handle None values and string comparison
+                        if csv_value != entry_value:
+                            logger.info(f"Data difference found for field {field} - erp value:{csv_value} vs magento value:{entry_value}")
+                            is_modified = True
+                
+                if not is_modified:
+                    return result
+                
+                result = "Updated"
+                synced_record = {
+                    key: entry_str.get(key) if entry_str.get(key) is not None else existing_record.get(key)
+                    for key in cls.DB_KEYS
+                }
+
+            # Update in-memory data
+            # Add new/updated record
+            cls._data = pd.concat([cls._data, pd.DataFrame([synced_record])], ignore_index=True)
+            
+            return result
+        except Exception as e:
+            logger.error(f"Failed to sync contact Id {entry.get('Id', 'UNKNOWN')}: {e}")
+            raise
 
 class _ThirdReference(_SMBBase):
     CSV_KEYS = [
@@ -224,53 +228,57 @@ class _ThirdReference(_SMBBase):
 
     @classmethod
     def sync(cls, entry: Dict[str, Any]) -> str:
-        """Sync an entry and return the operation result"""
-        cls._ensure_initialized()
-        
-        
-        # Check if it exists in ERP database
-        existing_record = ERPDatabaseClient.ThirdReference.get_by_item_id_and_third_id(
-            entry["ItemId"], entry["ThirdId"]
-        )
-        if existing_record:
-            existing_record = existing_record.copy()
-            # Convert all values to string for consistent comparison
-            existing_record = {k: str(v) if v is not None else None for k, v in existing_record.items()}
+        try:
+            """Sync an entry and return the operation result"""
+            cls._ensure_initialized()
+            
+            
+            # Check if it exists in ERP database
+            existing_record = ERPDatabaseClient.ThirdReference.get_by_item_id_and_third_id(
+                entry["ItemId"], entry["ThirdId"]
+            )
+            if existing_record:
+                existing_record = existing_record.copy()
+                # Convert all values to string for consistent comparison
+                existing_record = {k: str(v) if v is not None else None for k, v in existing_record.items()}
 
-        result = "Skipped"
-        if not existing_record:
-            # Convert all entry values to string for storage
-            synced_record = {key: str(entry.get(key)) if entry.get(key) is not None else None for key in cls.DB_KEYS}
-            result = "Created"
-        else:
-            is_modified = False
-            # Convert entry values to string for consistent comparison
-            entry_str = {k: str(v) if v is not None else None for k, v in entry.items()}
-            
-            for field in cls.DB_KEYS:
-                if field in entry_str and entry_str[field] is not None:
-                    csv_value = existing_record.get(field)
-                    entry_value = entry_str[field]
-                    
-                    # Handle None values and string comparison
-                    if csv_value != entry_value:
-                        logger.info(f"Data difference found for field {field} - erp value:{csv_value} vs magento value:{entry_value}")
-                        is_modified = True
-            
-            if not is_modified:
-                return result
-            
-            result = "Updated"
-            synced_record = {
-                key: entry_str.get(key) if entry_str.get(key) is not None else existing_record.get(key)
-                for key in cls.DB_KEYS
-            }
+            result = "Skipped"
+            if not existing_record:
+                # Convert all entry values to string for storage
+                synced_record = {key: str(entry.get(key)) if entry.get(key) is not None else None for key in cls.DB_KEYS}
+                result = "Created"
+            else:
+                is_modified = False
+                # Convert entry values to string for consistent comparison
+                entry_str = {k: str(v) if v is not None else None for k, v in entry.items()}
+                
+                for field in cls.DB_KEYS:
+                    if field in entry_str and entry_str[field] is not None:
+                        csv_value = existing_record.get(field)
+                        entry_value = entry_str[field]
+                        
+                        # Handle None values and string comparison
+                        if csv_value != entry_value:
+                            logger.info(f"Data difference found for field {field} - erp value:{csv_value} vs magento value:{entry_value}")
+                            is_modified = True
+                
+                if not is_modified:
+                    return result
+                
+                result = "Updated"
+                synced_record = {
+                    key: entry_str.get(key) if entry_str.get(key) is not None else existing_record.get(key)
+                    for key in cls.DB_KEYS
+                }
 
-        # Update in-memory data
-        # Add new/updated record
-        cls._data = pd.concat([cls._data, pd.DataFrame([synced_record])], ignore_index=True)
-        
-        return result
+            # Update in-memory data
+            # Add new/updated record
+            cls._data = pd.concat([cls._data, pd.DataFrame([synced_record])], ignore_index=True)
+            
+            return result
+        except Exception as e:
+            logger.error(f"Failed to sync third reference (ThirdId: {entry.get('ThirdId', 'UNKNOWN')}, ItemId: {entry.get('ItemId', 'UNKNOWN')}): {e}")
+            raise
 
 class _Address(_SMBBase):
     CSV_KEYS = [
@@ -304,53 +312,57 @@ class _Address(_SMBBase):
 
     @classmethod
     def sync(cls, entry: Dict[str, Any]) -> str:
-        """Sync an entry and return the operation result"""
-        cls._ensure_initialized()
-        
-        # Convert entry Id to string for comparison
-        entry_id_str = str(entry["Id"])
-        
-        existing_record = ERPDatabaseClient.Address.get_by_id(entry["Id"])
-        if existing_record:
-            # Convert all values to string for consistent comparison
-            existing_record = {k: str(v) if v is not None else None for k, v in existing_record.items()}
+        try:
+            """Sync an entry and return the operation result"""
+            cls._ensure_initialized()
+            
+            # Convert entry Id to string for comparison
+            entry_id_str = str(entry["Id"])
+            
+            existing_record = ERPDatabaseClient.Address.get_by_id(entry["Id"])
+            if existing_record:
+                # Convert all values to string for consistent comparison
+                existing_record = {k: str(v) if v is not None else None for k, v in existing_record.items()}
 
-        result = "Skipped"
-        if not existing_record:
-            logger.info(f"Address {entry_id_str} not found, creating new record")
-            # Convert all entry values to string for storage
-            synced_record = {key: str(entry.get(key)) if entry.get(key) is not None else None for key in cls.DB_KEYS}
-            result = "Created"
-        else:
-            logger.info(f"Address {entry_id_str} found, checking for updates")
-            is_modified = False
-            # Convert entry values to string for consistent comparison
-            entry_str = {k: str(v) if v is not None else None for k, v in entry.items()}
-            
-            for field in cls.DB_KEYS:
-                if field in entry_str and entry_str[field] is not None:
-                    csv_value = existing_record.get(field)
-                    entry_value = entry_str[field]
-                    
-                    # Handle None values and string comparison
-                    if csv_value != entry_value:
-                        logger.info(f"Data difference found for field {field} - erp value:{csv_value} vs magento value:{entry_value}")
-                        is_modified = True
-            
-            if not is_modified:
-                return result
-            
-            result = "Updated"
-            synced_record = {
-                key: entry_str.get(key) if entry_str.get(key) is not None else existing_record.get(key)
-                for key in cls.DB_KEYS
-            }
+            result = "Skipped"
+            if not existing_record:
+                logger.info(f"Address {entry_id_str} not found, creating new record")
+                # Convert all entry values to string for storage
+                synced_record = {key: str(entry.get(key)) if entry.get(key) is not None else None for key in cls.DB_KEYS}
+                result = "Created"
+            else:
+                logger.info(f"Address {entry_id_str} found, checking for updates")
+                is_modified = False
+                # Convert entry values to string for consistent comparison
+                entry_str = {k: str(v) if v is not None else None for k, v in entry.items()}
+                
+                for field in cls.DB_KEYS:
+                    if field in entry_str and entry_str[field] is not None:
+                        csv_value = existing_record.get(field)
+                        entry_value = entry_str[field]
+                        
+                        # Handle None values and string comparison
+                        if csv_value != entry_value:
+                            logger.info(f"Data difference found for field {field} - erp value:{csv_value} vs magento value:{entry_value}")
+                            is_modified = True
+                
+                if not is_modified:
+                    return result
+                
+                result = "Updated"
+                synced_record = {
+                    key: entry_str.get(key) if entry_str.get(key) is not None else existing_record.get(key)
+                    for key in cls.DB_KEYS
+                }
 
-        # Update in-memory data
-        # Add new/updated record
-        cls._data = pd.concat([cls._data, pd.DataFrame([synced_record])], ignore_index=True)
-        
-        return result
+            # Update in-memory data
+            # Add new/updated record
+            cls._data = pd.concat([cls._data, pd.DataFrame([synced_record])], ignore_index=True)
+            
+            return result
+        except Exception as e:
+            logger.error(f"Failed to sync address Id {entry.get('Id', 'UNKNOWN')}: {e}")
+            raise
 
 class SMBClient:
     Contact = _Contact
