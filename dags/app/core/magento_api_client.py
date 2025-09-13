@@ -13,7 +13,8 @@ class MagentoAPIBase:
         # Get the base URL from the environment variable  AIRFLOW__API__BASE_URL
         base_url = os.getenv("BASE_URL", "")
         if not base_url:
-            raise ValueError("BASE_URL must be set in the environment variables")
+            logger.error("BASE_URL environment variable is not set.")
+            raise ValueError()
         return base_url
 
     @classmethod
@@ -21,7 +22,8 @@ class MagentoAPIBase:
         # Get the token from the environment variable AIRFLOW__API__TOKEN
         token = os.getenv("TOKEN", "")
         if not token:
-            raise ValueError("TOKEN must be set in the environment variables")
+            logger.error("TOKEN environment variable is not set.")
+            raise ValueError()
         return {
             "Authorization": f"Bearer {token}",
             "Content-Type": "application/json"
@@ -37,7 +39,8 @@ class Company(MagentoAPIBase):#will update later
         if response.status_code in [200, 201]:
             return response.json()
         else:
-            raise Exception(f"Failed to create company: {response.status_code} - {response.text}")
+            logger.error(f"Failed to create company: {response.status_code} - {response.text}")
+            raise Exception()
 
     @classmethod
     def get_by_id(cls, company_id):
@@ -47,12 +50,14 @@ class Company(MagentoAPIBase):#will update later
         if response.status_code == 200:
             return response.json()
         else:
-            raise Exception(f"Failed to fetch company: {response.status_code} - {response.text}")
+            logger.error(f"Failed to fetch company: {response.status_code} - {response.text}")
+            raise Exception()
 
     @classmethod
     def get_by_id_client_ebp(cls, id_client_ebp_value):#done
         if not id_client_ebp_value:
-            raise ValueError("id_client_ebp_value cannot be empty.")
+            logger.error("id_client_ebp_value cannot be empty.")
+            raise Exception()
 
         url = f"{cls._get_base_url()}/rest/V1/amcompany/company/all"
         params = {
@@ -61,7 +66,8 @@ class Company(MagentoAPIBase):#will update later
         }
         response = requests.get(url, headers=cls._get_headers(), params=params)
         if response.status_code != 200:
-            raise Exception(f"Failed to fetch companies: {response.status_code} - {response.text}")
+            logger.error(f"Failed to fetch companies: {response.status_code} - {response.text}")
+            raise Exception()
 
         companies = response.json().get("items", [])
 
@@ -69,8 +75,8 @@ class Company(MagentoAPIBase):#will update later
             extracted_value = cls._extract_id_client_ebp(company)
             if str(extracted_value).strip().lower() == str(id_client_ebp_value).strip().lower():
                 return company
-
-        raise Exception(f"No company found with id_client_ebp = {id_client_ebp_value}")
+        logger.error(f"No company found with id_client_ebp = {id_client_ebp_value}")
+        raise Exception()
 
 
 
