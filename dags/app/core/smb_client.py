@@ -125,7 +125,7 @@ class _Contact(_SMBBase):
     DB_KEYS = [
         "Id", "ContactFields_Civility", "ContactFields_Name",
         "ContactFields_FirstName", "ContactFields_Fax", "ContactFields_Email",
-        "ContactFields_CellPhone", "IsMainDelivery",
+        "ContactFields_CellPhone","ContactFields_Phone", "IsMainDelivery",
         "AddressFields_Address1", "AddressFields_Address2", "AddressFields_Address3",
         "AddressFields_Address4", "AddressFields_ZipCode", "AddressFields_City",
         "AddressFields_State", "AddressFields_CountryIsoCode"
@@ -138,6 +138,7 @@ class _Contact(_SMBBase):
         "ContactFields_Fax": "Fax",
         "ContactFields_Email": "E-mail",
         "ContactFields_CellPhone": "Téléphone portable",
+        "ContactFields_Phone": "Téléphone fixe",
         "IsMainDelivery": "Principal de relance",
         "AddressFields_Address1": "Adresse 1 (principale)",
         "AddressFields_Address2": "Adresse 2 (principale)",
@@ -272,9 +273,88 @@ class _ThirdReference(_SMBBase):
         
         return result
 
+class _Address(_SMBBase):
+    CSV_KEYS = [
+        "Code (tiers)", "Nom du tiers", "Identifiant de l'adresse", "Adresse 1", "Adresse 2",
+        "Adresse 3", "Adresse 4", "Ville", "Code postal", "Département", "NPAI",
+        "Code Pays", "Site Web", "Nom de l'adresse", "Type livraison", "Type facturation",
+        "Principale de livraison", "Principale de facturation", "Principale de relance"
+    ]
+    
+    DB_KEYS = [
+        "Id", "AddressFields_Address1", "AddressFields_Address2", "AddressFields_Address3",
+        "AddressFields_Address4", "AddressFields_ZipCode", "AddressFields_City",
+        "AddressFields_State", "AddressFields_CountryIsoCode"
+    ]
+    
+    DB_KEYS_TO_CSV_KEYS = {
+        "Id": "Identifiant de l'adresse",
+        "AddressFields_Address1": "Adresse 1",
+        "AddressFields_Address2": "Adresse 2",
+        "AddressFields_Address3": "Adresse 3",
+        "AddressFields_Address4": "Adresse 4",
+        "AddressFields_ZipCode": "Code postal",
+        "AddressFields_City": "Ville",
+        "AddressFields_State": "Département",
+        "AddressFields_CountryIsoCode": "Code Pays"
+    }
+    
+    CSV_FILE = os.getenv('SMB_ADDRESS_CSV', 'address.csv')
+    SHARE = os.getenv('SMB_ADDRESS_SHARE', '')
+
+    @classmethod
+    def sync(cls, entry: Dict[str, Any]) -> str:
+        """Sync an entry and return the operation result"""
+        cls._ensure_initialized()
+        
+        # Convert entry Id to string for comparison
+        entry_id_str = str(entry["Id"])
+        
+        existing_record = ERPDatabaseClient.Address.get_by_id(entry["Id"])
+        if existing_record:
+            # Convert all values to string for consistent comparison
+            existing_record = {k: str(v) if v is not None else None for k, v in existing_record.items()}
+
+        result = "Skipped"
+        if not existing_record:
+            logger.info(f"Address {entry_id_str} not found, creating new record")
+            # Convert all entry values to string for storage
+            synced_record = {key: str(entry.get(key)) if entry.get(key) is not None else None for key in cls.DB_KEYS}
+            result = "Created"
+        else:
+            logger.info(f"Address {entry_id_str} found, checking for updates")
+            is_modified = False
+            # Convert entry values to string for consistent comparison
+            entry_str = {k: str(v) if v is not None else None for k, v in entry.items()}
+            
+            for field in cls.DB_KEYS:
+                if field in entry_str and entry_str[field] is not None:
+                    csv_value = existing_record.get(field)
+                    entry_value = entry_str[field]
+                    
+                    # Handle None values and string comparison
+                    if csv_value != entry_value:
+                        logger.info(f"Data difference found for field {field} - erp value:{csv_value} vs magento value:{entry_value}")
+                        is_modified = True
+            
+            if not is_modified:
+                return result
+            
+            result = "Updated"
+            synced_record = {
+                key: entry_str.get(key) if entry_str.get(key) is not None else existing_record.get(key)
+                for key in cls.DB_KEYS
+            }
+
+        # Update in-memory data
+        # Add new/updated record
+        cls._data = pd.concat([cls._data, pd.DataFrame([synced_record])], ignore_index=True)
+        
+        return result
 
 class SMBClient:
     Contact = _Contact
+    Address = _Address
     ThirdReference = _ThirdReference
 
     @staticmethod
