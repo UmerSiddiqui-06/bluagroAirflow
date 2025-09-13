@@ -123,7 +123,7 @@ def generate_shipping_address_payload(record):
             country = fallback_addr.get("AddressFields_CountryIsoCode")
             custom_attributes.append({
                 "attribute_code": "id_adresse_ebp",
-                "value": fallback_addr["Id"]
+                "value": str(fallback_addr["Id"])
             })
 
     require(street, "street", error_log)
