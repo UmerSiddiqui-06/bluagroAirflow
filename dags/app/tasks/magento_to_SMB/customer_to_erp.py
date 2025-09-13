@@ -31,8 +31,8 @@ def generate_contact_entry(record):
     if company_id_of_customer:
         try:
             super_user_of_company = MagentoAPIClient.Company.get_by_id(company_id_of_customer)["super_user_id"]
-        except Exception as e:
-            logger.error(f"Error fetching company by ID {company_id_of_customer}: {e}")  
+        except Exception:
+            pass  
     id_contact_ebp = extract_custom_attribute_value(record["custom_attributes"], "id_contact_ebp")
     shipping = extract_default_shipping_address(record["addresses"])
     billing = extract_default_billing_address(record["addresses"])
@@ -133,12 +133,12 @@ def sync_customer_to_erp(**kwargs):
                         raise Exception()
                                 
                 logger.info(f"=================================================================================================")
-            except Exception as e:
-                logger.error(f"❌ Error processing customer {customer['id']}: {str(e)}", exc_info=True)
+            except Exception:
+                logger.error(f"❌ Error processing customer {customer['id']}")
                 raise
 
-    except Exception as e:
-        logger.error(f"❌ Customer sync failed: {str(e)}", exc_info=True)
+    except Exception:
+        logger.error(f"❌ Customer sync failed")
         raise
 
     logger.info("#################################################################################################")

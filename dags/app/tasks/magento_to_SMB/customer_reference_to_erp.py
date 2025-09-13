@@ -9,11 +9,11 @@ def generate_third_reference_entry(record):
     customer = MagentoAPIClient.Customer.get_by_id(record["id_client"])
     if not customer:
         logger.error(f"No Magento customer found for id_client {record['id_client']}")
-        raise
+        raise Exception()
     id_contact_ebp = extract_custom_attribute_value(customer['custom_attributes'], 'id_contact_ebp')
     if not id_contact_ebp:
         logger.error(f"No id_contact_ebp found for customer {record['id_client']}")
-        raise
+        raise Exception()
     return {
         "ThirdId": id_contact_ebp,
         "ItemId": record["sku_produit"],
@@ -47,11 +47,11 @@ def sync_custom_reference_to_erp(**kwargs):
                 result = SMBClient.ThirdReference.sync(generate_third_reference_entry(reference))
                 logger.info(f"✅ Successfully {result} custom reference {reference['id']}")
                 logger.info(f"=================================================================================================")
-            except Exception as e:
-                logger.error(f"❌ Error processing custom reference {reference['id']}: {e}")
+            except Exception:
+                logger.error(f"❌ Error processing custom reference {reference['id']}")
                 raise
-    except Exception as e:
-        logger.error(f"❌ Error in sync_custom_reference_to_erp: {e}", exc_info=True)
+    except Exception:
+        logger.error(f"❌ Error in sync_custom_reference_to_erp")
         raise
     
     logger.info("#################################################################################################")

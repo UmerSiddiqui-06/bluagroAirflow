@@ -16,7 +16,7 @@ def sync_unified(**kwargs):
         logger.info("##############################################################")
         logger.info("########### FINISHED MAGENTO EBP SYNCING UNIFIED #############")
         logger.info("##############################################################")
-    except Exception as e:
-        logger.error(f"Error in sync_unified: {str(e)}", exc_info=True)
+    except Exception:
+        logger.error(f"Error in sync_unified")
         send_buffered_alerts(**kwargs)
         raise
