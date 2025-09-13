@@ -418,7 +418,6 @@ class Customer(MagentoAPIBase):
         data = response.json()
         items = data.get("items", [])
         if not items:
-            logger.error(f"No customer found with id_contact_ebp = {contact_id}")
             raise Exception()
         return items[0]
 
@@ -973,7 +972,6 @@ class CustomReference(MagentoAPIBase):
         elif response.status_code == 404:
             return {"error": "Reference not found", "status_code": 404}
         else:
-            logger.error(f"Failed to fetch custom reference: {response.status_code} - {response.text}")
             raise Exception()
 
     @classmethod
