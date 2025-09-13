@@ -379,4 +379,5 @@ class SMBClient:
         """Flush all in-memory data to SMB"""
         cls.Contact.flush()
         cls.ThirdReference.flush()
+        cls.Address.flush()
         logger.info("All data flushed to SMB")
