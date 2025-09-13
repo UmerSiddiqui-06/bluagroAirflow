@@ -14,7 +14,7 @@ class MagentoAPIBase:
         base_url = os.getenv("BASE_URL", "")
         if not base_url:
             logger.error("BASE_URL environment variable is not set.")
-            raise ValueError()
+            raise Exception()
         return base_url
 
     @classmethod
@@ -23,7 +23,7 @@ class MagentoAPIBase:
         token = os.getenv("TOKEN", "")
         if not token:
             logger.error("TOKEN environment variable is not set.")
-            raise ValueError()
+            raise Exception()
         return {
             "Authorization": f"Bearer {token}",
             "Content-Type": "application/json"
@@ -108,9 +108,11 @@ class Company(MagentoAPIBase):#will update later
         Sends the updated company payload to Magento without doing any comparison logic.
         """
         if not company_id:
-            raise ValueError("company_id is required for update.")
+            logger.error("company_id is required for update.")
+            raise Exception()
         if not final_payload:
-            raise ValueError("final_payload cannot be empty.")
+            logger.error("final_payload cannot be empty.")
+            raise Exception()
 
         url = f"{cls._get_base_url()}/rest/V1/amcompany/company/{company_id}"
         payload = {"company": final_payload}
@@ -119,14 +121,16 @@ class Company(MagentoAPIBase):#will update later
         if response.status_code == 200:
             return response.json()
         else:
-            raise Exception(f"Failed to update company: {response.status_code} - {response.text}")
+            logger.error(f"Failed to update company: {response.status_code} - {response.text}")
+            raise Exception()
 
     @classmethod
     def sync(cls, payload):
         try:
             id_client_ebp = cls._extract_id_client_ebp(payload)
             if not id_client_ebp:
-                raise ValueError("Missing id_client_ebp in company payload.")
+                logger.error("Missing id_client_ebp in company payload.")
+                raise Exception()
         except Exception:
             cls.create(payload)
             return "Created"
@@ -233,7 +237,8 @@ class Company(MagentoAPIBase):#will update later
 
         response = requests.get(url, headers=cls._get_headers(), params=params)
         if response.status_code != 200:
-            raise Exception(f"❌ Failed to fetch company list: {response.status_code} - {response.text}")
+            logger.error(f"Failed to fetch company list: {response.status_code} - {response.text}")
+            raise Exception()
 
         return response.json().get("items", [])
 
@@ -241,15 +246,17 @@ class Company(MagentoAPIBase):#will update later
     @classmethod
     def delete(cls, company_id):
         if not company_id:
-            raise ValueError("Company ID cannot be empty.")
+            logger.error("Company ID cannot be empty.")
+            raise Exception()
 
         url = f"{cls._get_base_url()}/rest/V1/amcompany/company/{company_id}"
         response = requests.delete(url, headers=cls._get_headers())
 
         if response.status_code == 200:
-            return {"message": f"✅ Company with ID {company_id} deleted successfully."}
+            return {"message": f"Company with ID {company_id} deleted successfully."}
         else:
-            raise Exception(f"❌ Failed to delete company: {response.status_code} - {response.text}")
+            logger.error(f"Failed to delete company: {response.status_code} - {response.text}")
+            raise Exception()
 
 
 # ---------------------------------------------- Customer------------------------------------
@@ -274,7 +281,8 @@ class Customer(MagentoAPIBase):
         if response.status_code in [200, 201]:
             return response.json()
         else:
-            raise Exception(f"Failed to create customer: {response.status_code} - {response.text}")
+            logger.error(f"Failed to create customer: {response.status_code} - {response.text}")
+            raise Exception()
 
     @classmethod
     def update(cls, customer_id, final_payload):
@@ -282,9 +290,11 @@ class Customer(MagentoAPIBase):
         Sends the updated customer payload to Magento without doing any comparison logic.
         """
         if not customer_id:
-            raise ValueError("customer_id is required for update.")
+            logger.error("customer_id is required for update.")
+            raise Exception()
         if not final_payload:
-            raise ValueError("final_payload cannot be empty.")
+            logger.error("final_payload cannot be empty.")
+            raise Exception()
 
         url = f"{cls._get_base_url()}/rest/V1/customers/{customer_id}"
         payload = {"customer": final_payload}
@@ -293,7 +303,8 @@ class Customer(MagentoAPIBase):
         if response.status_code == 200:
             return response.json()
         else:
-            raise Exception(f"Failed to update customer: {response.status_code} - {response.text}")
+            logger.error(f"Failed to update customer: {response.status_code} - {response.text}")
+            raise Exception()
     
     @classmethod
     def sync(cls, payload):
@@ -387,13 +398,15 @@ class Customer(MagentoAPIBase):
         if response.status_code == 200:
             return response.json()
         else:
-            raise Exception(f"Failed to fetch customer: {response.status_code} - {response.text}")
+            logger.error(f"Failed to fetch customer: {response.status_code} - {response.text}")
+            raise Exception()
 
 
     @classmethod
     def get_by_id_contact_ebp(cls, contact_id):
         if not contact_id:
-            raise ValueError("Contact ID (id_contact_ebp) cannot be empty")
+            logger.error("Contact ID (id_contact_ebp) cannot be empty")
+            raise Exception()
         url = f"{cls._get_base_url()}/rest/V1/customers/search"
         params = [
             ("searchCriteria[filter_groups][0][filters][0][field]", "id_contact_ebp"),
@@ -405,18 +418,21 @@ class Customer(MagentoAPIBase):
         data = response.json()
         items = data.get("items", [])
         if not items:
-            raise ValueError(f"No customer found with id_contact_ebp = {contact_id}")
+            logger.error(f"No customer found with id_contact_ebp = {contact_id}")
+            raise Exception()
         return items[0]
 
     @classmethod
     def _get_contact_id(cls, payload):
         if not payload:
-            raise ValueError("Customer payload cannot be empty.")
+            logger.error("Customer payload cannot be empty.")
+            raise Exception()
         custom_attributes = payload.get("custom_attributes", [])
         for attr in custom_attributes:
             if attr.get("attribute_code") == "id_contact_ebp":
                 return attr.get("value")
-        raise ValueError("id_contact_ebp not found in customer payload.")
+        logger.error("id_contact_ebp not found in customer payload.")
+        raise Exception()
     
 
 
@@ -441,7 +457,8 @@ class Customer(MagentoAPIBase):
 
             response = requests.get(url, headers=cls._get_headers(), params=params)
             if response.status_code != 200:
-                raise Exception(f"❌ Failed to fetch customers on page {page}: {response.status_code} - {response.text}")
+                logger.error(f"Failed to fetch customers on page {page}: {response.status_code} - {response.text}")
+                raise Exception()
 
             data = response.json()
             items = data.get("items", [])
@@ -460,13 +477,15 @@ class Customer(MagentoAPIBase):
     @classmethod
     def delete(cls, customer_id):
         if not customer_id:
-            raise ValueError("Customer ID cannot be empty.")
+            logger.error("Customer ID cannot be empty.")
+            raise Exception()
         url = f"{cls._get_base_url()}/rest/V1/customers/{customer_id}"
         response = requests.delete(url, headers=cls._get_headers())
         if response.status_code == 200:
-            return {"message": f"✅ Customer with ID {customer_id} deleted successfully."}
+            return {"message": f"Customer with ID {customer_id} deleted successfully."}
         else:
-            raise Exception(f"❌ Failed to delete customer: {response.status_code} - {response.text}")
+            logger.error(f"Failed to delete customer: {response.status_code} - {response.text}")
+            raise Exception()
 
 
 # -------------------------------------------------------Address -------------------------------
@@ -479,7 +498,8 @@ class Address(MagentoAPIBase):
         try:
             customer_data = Customer.get_by_id(customer_id)
         except Exception as e:
-            raise Exception(f"Failed to fetch customer details: {e}")
+            logger.error(f"Failed to fetch customer details: {e}")
+            raise Exception()
         if "addresses" not in customer_data:
             customer_data["addresses"] = []
         address_data = address_payload.copy()
@@ -489,21 +509,25 @@ class Address(MagentoAPIBase):
             response = cls.update(customer_data)
             return response
         except Exception as e:
-            raise Exception(f"Failed to update customer with new address: {e}")
+            logger.error(f"Failed to update customer with new address: {e}")
+            raise Exception()
 
     @classmethod
     def sync(cls, updated_address_payload):
         customer_id = updated_address_payload.get("customer_id")
         if not customer_id:
-            raise Exception("Customer ID is required in the payload.")
+            logger.error("Customer ID is required in the payload.")
+            raise Exception()
 
         try:
             customer_data = Customer.get_by_id(customer_id)
         except Exception as e:
-            raise Exception(f"Failed to fetch customer data: {e}")
+            logger.error(f"Failed to fetch customer data: {e}")
+            raise Exception()
 
         if not customer_data:
-            raise Exception(f"No customer found with ID {customer_id}")
+            logger.error(f"No customer found with ID {customer_id}")
+            raise Exception()
 
         default_types = []
         if updated_address_payload.get("default_shipping"):
@@ -511,7 +535,8 @@ class Address(MagentoAPIBase):
         if updated_address_payload.get("default_billing"):
             default_types.append("billing")
         if not default_types:
-            raise Exception("Address must be marked as either default_shipping or default_billing.")
+            logger.error("Address must be marked as either default_shipping or default_billing.")
+            raise Exception()
 
         addresses = customer_data.get("addresses", []) or []
         shipping_ids = [addr.get("id") for addr in addresses if addr.get("default_shipping")]
@@ -643,7 +668,8 @@ class Address(MagentoAPIBase):
                                 break
 
         except Exception as e:
-            raise Exception(f"Error while updating customer address: {e}")
+            logger.error(f"Error while updating customer address: {e}")
+            raise Exception()
 
         if not needs_update:
             return "Skipped"
@@ -663,43 +689,51 @@ class Address(MagentoAPIBase):
         if response.status_code == 200:
             return response.json()
         else:
-            raise Exception(f"Failed to fetch address: {response.status_code} - {response.text}")
+            logger.error(f"Failed to fetch address: {response.status_code} - {response.text}")
+            raise Exception()
 
     @classmethod
     def delete(cls, address_id):
         url = f"{cls._get_base_url()}/rest/V1/customers/addresses/{address_id}"
         response = requests.delete(url, headers=cls._get_headers())
         if response.status_code != 200:
-            raise Exception(f"Failed to delete address: {response.status_code} - {response.text}")
+            logger.error(f"Failed to delete address: {response.status_code} - {response.text}")
+            raise Exception()
         
     @classmethod
     def update(cls, updated_payload):
         customer_id = updated_payload.get("id")
         if not customer_id:
-            raise Exception("customer_id is required but missing in payload.")
+            logger.error("customer_id is required but missing in payload.")
+            raise Exception()
         url = f"{cls._get_base_url()}/rest/V1/customers/{customer_id}"
         payload = {"customer": updated_payload}
         response = requests.put(url, headers=cls._get_headers(), json=payload)
         if response.status_code == 200:
             return response.json()
         else:
-            raise Exception(f"Failed to update customer: {response.status_code} - {response.text}")
+            logger.error(f"Failed to update customer: {response.status_code} - {response.text}")
+            raise Exception()
         
     @classmethod
     def get_id_by_default_type(cls, customer_id, default_type):
         if not customer_id:
-            raise ValueError("Customer ID cannot be empty")
+            logger.error("Customer ID cannot be empty")
+            raise Exception()
         if default_type not in ["shipping", "billing"]:
-            raise ValueError("Invalid address type, must be 'shipping' or 'billing'")
+            logger.error("Invalid address type, must be 'shipping' or 'billing'")
+            raise Exception()
         customer_data = Customer.get_by_id(customer_id)
         addresses = customer_data.get("addresses", [])
         for address in addresses:
             if address.get(f"default_{default_type}"):
                 address_id = address.get("id")
                 if not address_id:
-                    raise ValueError("Address ID not found in response")
+                    logger.error("Address ID not found in response")
+                    raise Exception()
                 return address_id
-        raise ValueError(f"No default {default_type} address found for customer_id: {customer_id}")
+        logger.error(f"No default {default_type} address found for customer_id: {customer_id}")
+        raise Exception()
 
 
     # ------------------------------------- Customer Group ----------------------------------
@@ -714,7 +748,8 @@ class CustomerGroup(MagentoAPIBase):
         if response.status_code == 200:
             return response.json()
         else:
-            raise Exception(f"Failed to create customer group: {response.status_code} - {response.text}")
+            logger.error(f"Failed to create customer group: {response.status_code} - {response.text}")
+            raise Exception()
 
     @classmethod
     def update(cls, group_id, final_payload):
@@ -722,9 +757,11 @@ class CustomerGroup(MagentoAPIBase):
         Sends the updated customer group payload to Magento without any comparison logic.
         """
         if not group_id:
-            raise ValueError("group_id is required for update.")
+            logger.error("group_id is required for update.")
+            raise Exception()
         if not final_payload:
-            raise ValueError("final_payload cannot be empty.")
+            logger.error("final_payload cannot be empty.")
+            raise Exception()
 
         url = f"{cls._get_base_url()}/rest/V1/customerGroups/{group_id}"
         wrapped_payload = {"group": final_payload}
@@ -733,7 +770,8 @@ class CustomerGroup(MagentoAPIBase):
         if response.status_code == 200:
             return response.json()
         else:
-            raise Exception(f"Failed to update group: {response.status_code} - {response.text}")
+            logger.error(f"Failed to update group: {response.status_code} - {response.text}")
+            raise Exception()
 
     @classmethod
     def sync(cls, payload):
@@ -745,7 +783,8 @@ class CustomerGroup(MagentoAPIBase):
         """
         full_code = payload.get("code")
         if not full_code or "\u0020-\u0020" not in full_code:
-            raise ValueError("Customer group 'code' must be in 'id-name' format (e.g., '123\u0020-\u0020B2B').")
+            logger.error("Customer group 'code' must be in 'id-name' format (e.g., '123\u0020-\u0020B2B').")
+            raise Exception()
 
         id_part, _ = full_code.split("\u0020-\u0020", 1)
 
@@ -753,7 +792,8 @@ class CustomerGroup(MagentoAPIBase):
         try:
             all_groups = cls.get_all()
         except Exception as e:
-            raise Exception(f"Failed to fetch customer groups: {e}")
+            logger.error(f"Failed to fetch customer groups: {e}")
+            raise Exception()
 
         matched_group = None
         for group in all_groups:
@@ -807,7 +847,8 @@ class CustomerGroup(MagentoAPIBase):
         params = {"searchCriteria[filter_groups]": ""}
         response = requests.get(url, headers=cls._get_headers(), params=params)
         if response.status_code != 200:
-            raise Exception(f"❌ Failed to fetch customer groups: {response.status_code} - {response.text}")
+            logger.error(f"Failed to fetch customer groups: {response.status_code} - {response.text}")
+            raise Exception()
         
         data = response.json()
         return data.get("items", [])
@@ -823,15 +864,18 @@ class CustomReference(MagentoAPIBase):
         client_id = payload.get("id_client")
         reference = payload.get("value")
         if not all([client_id, product_sku, reference]):
-            raise ValueError("Payload must include 'sku_produit', 'id_client', and 'value'")
+            logger.error("Payload must include 'sku_produit', 'id_client', and 'value'")
+            raise Exception()
         url = f"{cls._get_base_url()}/rest/V1/bleuagro/reference/add/{client_id}/{product_sku}/{reference}"
         response = requests.post(url, headers=cls._get_headers())
         if response.status_code in [200, 201]:
             return response.json()
         elif response.status_code == 409:
-            raise Exception("Reference already exists.")
+            logger.error("Reference already exists.")
+            raise Exception()
         else:
-            raise Exception(f"Failed to create customer reference: {response.status_code} - {response.text}")
+            logger.error(f"Failed to create customer reference: {response.status_code} - {response.text}")
+            raise Exception()
 
     @classmethod
     def update(cls, client_id, product_sku, reference_value):
@@ -840,7 +884,8 @@ class CustomReference(MagentoAPIBase):
         No comparison logic here — just the request.
         """
         if not all([client_id, product_sku, reference_value]):
-            raise ValueError("'client_id', 'product_sku', and 'reference_value' are required for update.")
+            logger.error("'client_id', 'product_sku', and 'reference_value' are required for update.")
+            raise Exception()
 
         handle = f"{client_id}-{product_sku}"
         url = f"{cls._get_base_url()}/rest/V1/bleuagro/reference/update/{handle}/{reference_value}"
@@ -849,9 +894,11 @@ class CustomReference(MagentoAPIBase):
         if response.status_code == 200:
             return response.json()
         elif response.status_code == 404:
-            raise Exception("Reference not found for update.")
+            logger.error("Reference not found for update.")
+            raise Exception()
         else:
-            raise Exception(f"Failed to update customer reference: {response.status_code} - {response.text}")
+            logger.error(f"Failed to update customer reference: {response.status_code} - {response.text}")
+            raise Exception()
     
     @classmethod
     def sync(cls, payload):
@@ -866,7 +913,8 @@ class CustomReference(MagentoAPIBase):
         value = payload.get("value")
 
         if not all([client_id, product_sku, value]):
-            raise ValueError("'id_client', 'sku_produit', and 'value' are required in payload.")
+            logger.error("'id_client', 'sku_produit', and 'value' are required in payload.")
+            raise Exception()
 
         # Try fetching the reference
         try:
@@ -896,23 +944,27 @@ class CustomReference(MagentoAPIBase):
         product_sku = payload.get("sku_produit")
         client_id = payload.get("id_client")
         if not all([client_id, product_sku]):
-            raise ValueError("Payload must include 'sku_produit' and 'id_client'")
+            logger.error("Payload must include 'sku_produit' and 'id_client'")
+            raise Exception()
         handle = f"{client_id}-{product_sku}"
         url = f"{cls._get_base_url()}/rest/V1/bleuagro/reference/delete/{handle}"
         response = requests.post(url, headers=cls._get_headers())
         if response.status_code == 200:
             return response.json()
         elif response.status_code == 404:
-            raise Exception("Reference not found for deletion.")
+            logger.error("Reference not found for deletion.")
+            raise Exception()
         else:
-            raise Exception(f"Failed to delete customer reference: {response.status_code} - {response.text}")
+            logger.error(f"Failed to delete customer reference: {response.status_code} - {response.text}")
+            raise Exception()
 
     @classmethod
     def get(cls, payload):
         client_id = payload.get("id_client")
         product_sku = payload.get("sku_produit")
         if not client_id or not product_sku:
-            raise ValueError("Payload must include both 'id_client' and 'sku_produit'.")
+            logger.error("Payload must include both 'id_client' and 'sku_produit'.")
+            raise Exception()
         handle = f"{client_id}-{product_sku}"
         url = f"{cls._get_base_url()}/rest/V1/bleuagro/reference/{handle}"
         response = requests.get(url, headers=cls._get_headers())
@@ -921,7 +973,8 @@ class CustomReference(MagentoAPIBase):
         elif response.status_code == 404:
             return {"error": "Reference not found", "status_code": 404}
         else:
-            raise Exception(f"Failed to fetch custom reference: {response.status_code} - {response.text}")
+            logger.error(f"Failed to fetch custom reference: {response.status_code} - {response.text}")
+            raise Exception()
 
     @classmethod
     def get_all(cls, updated_after=None):
@@ -942,7 +995,8 @@ class CustomReference(MagentoAPIBase):
                 ])
             response = requests.get(url, headers=cls._get_headers(), params=params)
             if response.status_code != 200:
-                raise Exception(f"❌ Failed to fetch references on page {page}: {response.status_code} - {response.text}")
+                logger.error(f"Failed to fetch references on page {page}: {response.status_code} - {response.text}")
+                raise Exception()
             
             data = response.json()
             items = data.get("items", [])
