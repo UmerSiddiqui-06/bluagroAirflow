@@ -286,7 +286,7 @@ def process_contact(record):
             return 
             
         result = MagentoAPIClient.Customer.sync(generate_customer_payload(record))
-        logger.info(f"✅ contact Id: {record['ContactFields_Name']} {result} successfully")
+        logger.info(f"✅ contact: {record['ContactFields_Name']} {result} successfully")
 
         # Process Addresses for Contact
         erp_customer = ERPDatabaseClient.Customer.get_by_id(record["AssociatedCustomerId"])
