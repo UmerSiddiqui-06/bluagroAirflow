@@ -138,7 +138,6 @@ class _Contact(_SMBBase):
         "ContactFields_Email": "E-mail",
         "ContactFields_CellPhone": "Téléphone portable",
         "ContactFields_Phone": "Téléphone fixe",
-        "IsMainDelivery": "Principal de relance",
         "AddressFields_Address1": "Adresse 1 (principale)",
         "AddressFields_Address2": "Adresse 2 (principale)",
         "AddressFields_Address3": "Adresse 3 (principale)",
