@@ -131,7 +131,7 @@ class Customer(ERPDatabaseBase):
             return cls.execute_query(query, tuple(params)) or []
         except Exception as e:
             logger.error(f"Failed to fetch customers: {str(e)}")
-            return []
+            raise
 
 
     @classmethod
@@ -154,7 +154,7 @@ class Customer(ERPDatabaseBase):
             return rows[0] if rows else None
         except Exception as e:
             logger.error(f"Failed to fetch customer by ID {id}: {str(e)}")
-            return None
+            raise
 
 # ---------- CustomerSubFamily ----------
 class CustomerSubFamily(ERPDatabaseBase):
@@ -167,7 +167,7 @@ class CustomerSubFamily(ERPDatabaseBase):
             return cls.execute_query(query, (since_datetime,) if since_datetime else None) or []
         except Exception as e:
             logger.error(f"Failed to fetch CustomerSubFamily: {str(e)}")
-            return []
+            raise
 
     @classmethod
     @lru_cache(maxsize=512)
@@ -180,7 +180,7 @@ class CustomerSubFamily(ERPDatabaseBase):
             return rows[0] if rows else None
         except Exception as e:
             logger.error(f"Failed to fetch CustomerSubFamily by ID {id}: {str(e)}")
-            return None
+            raise
 
     @classmethod
     @lru_cache(maxsize=512)
@@ -192,7 +192,7 @@ class CustomerSubFamily(ERPDatabaseBase):
             return cls.execute_query(query, (caption,)) or []
         except Exception as e:
             logger.error(f"Failed to fetch CustomerSubFamily: {str(e)}")
-            return []
+            raise
 
     @classmethod
     def get_by_ids(cls, ids: List[str], since_datetime: Optional[str] = None) -> List[Dict[str, Any]]:
@@ -216,7 +216,7 @@ class CustomerSubFamily(ERPDatabaseBase):
             return cls.execute_query(query, params) or []
         except Exception as e:
             logger.error(f"Failed to fetch CustomerSubFamily by IDs {ids}: {str(e)}")
-            return []
+            raise
 
 # ---------- Contact ----------
 class Contact(ERPDatabaseBase):
@@ -240,7 +240,7 @@ class Contact(ERPDatabaseBase):
             return cls.execute_query(query, tuple(params)) or []
         except Exception as e:
             logger.error(f"Failed to fetch contacts: {str(e)}")
-            return []
+            raise
 
     @classmethod
     @lru_cache(maxsize=2048)
@@ -253,7 +253,7 @@ class Contact(ERPDatabaseBase):
             return None if not rows else rows[0]
         except Exception as e:
             logger.error(f"Failed to fetch contact by ID {contact_id}: {str(e)}")
-            return None
+            raise
 
     @classmethod
     def get_by_customer(cls, customer_id: int) -> List[Dict[str, Any]]:
@@ -264,7 +264,7 @@ class Contact(ERPDatabaseBase):
             return cls.execute_query(query, (customer_id,)) or []
         except Exception as e:
             logger.error(f"Failed to fetch contacts for customer {customer_id}: {str(e)}")
-            return []
+            raise
 
     @classmethod
     @lru_cache(maxsize=1024)
@@ -285,7 +285,7 @@ class Contact(ERPDatabaseBase):
             return rows[0] if rows else None
         except Exception as e:
             logger.error(f"Failed to fetch main {contact_type} contact for customer {customer_id}: {str(e)}")
-            return None
+            raise
 
 # ---------- ThirdReference ----------
 class ThirdReference(ERPDatabaseBase):
@@ -313,7 +313,7 @@ class ThirdReference(ERPDatabaseBase):
             return cls.execute_query(query, tuple(params)) or []
         except Exception as e:
             logger.error(f"Failed to fetch ThirdReference: {str(e)}")
-            return []
+            raise
 
     @classmethod
     @lru_cache(maxsize=1024)
@@ -326,7 +326,7 @@ class ThirdReference(ERPDatabaseBase):
             return None if not rows else rows[0]
         except Exception as e:
             logger.error(f"Failed to fetch ThirdReference by ID {id}: {str(e)}")
-            return None
+            raise
 
     @classmethod
     @lru_cache(maxsize=2048)
@@ -345,9 +345,10 @@ class ThirdReference(ERPDatabaseBase):
             rows = cls.execute_query(query, (item_id, third_id))
             if len(rows) == 1:
                 return rows[0]
+            return None
         except Exception as e:
             logger.error(f"Failed to fetch ThirdReference by ItemId {item_id} and ThirdId {third_id}: {str(e)}")
-            return None
+            raise
     
     @classmethod
     @lru_cache(maxsize=2048)
@@ -359,7 +360,7 @@ class ThirdReference(ERPDatabaseBase):
             return cls.execute_query(query, (third_id,)) or []
         except Exception as e:
             logger.error(f"Failed to fetch ThirdReference by ThirdId {third_id}: {str(e)}")
-            return []
+            raise
 class Address(ERPDatabaseBase):
     @classmethod
     def get_by_id(cls, address_id: int) -> Optional[Dict[str, Any]]:
@@ -371,7 +372,7 @@ class Address(ERPDatabaseBase):
             return rows[0] if rows else None
         except Exception as e:
             logger.error(f"Failed to fetch address by ID {address_id}: {str(e)}")
-            return None
+            raise
     @classmethod
     def get_main_by_customer(cls, customer_id: int, address_type: str) -> Optional[Dict[str, Any]]:
         if customer_id is None or address_type not in {"delivery", "invoicing"}:
@@ -385,7 +386,7 @@ class Address(ERPDatabaseBase):
             return rows[0] if rows else None
         except Exception as e:
             logger.error(f"Failed to fetch main {address_type} address for customer {customer_id}: {str(e)}")
-            return None
+            raise
 # ---------- Central Client Wrapper ----------
 class ERPDatabaseClient:
     Customer = Customer
@@ -393,14 +394,3 @@ class ERPDatabaseClient:
     CustomerSubFamily = CustomerSubFamily
     ThirdReference = ThirdReference
     Address = Address
-
-    @staticmethod
-    def test_connection() -> bool:
-        """Test database connection"""
-        try:
-            hook = MSSQLConnectionManager.create_thread_hook()
-            result = hook.get_records("SELECT 1")
-            return bool(result and result[0][0] == 1)
-        except Exception as e:
-            logger.error(f"Database connection test failed: {e}")
-            return False
