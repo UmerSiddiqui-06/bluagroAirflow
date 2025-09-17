@@ -113,7 +113,7 @@ def generate_customer_payload(record):
         "SettlementModeId": extract_custom_attribute_value(record["custom_attributes"], "modalite_paiement"),
 
         # Id of magento customer
-        "id_customer_magento": record["id"],
+        "xx_id_customer_magento": record["id"],
     }
 
     return customer_payload
