@@ -83,9 +83,9 @@ def generate_customer_payload(record):
         "MainInvoicingAddress_CountryIsoCode": invoice_country,
 
         # Invoicing Contact
-        "MainInvoicingContact_Civility": billing_address.get("prefix", None),
-        "MainInvoicingContact_Name": billing_address.get("lastname", None),
-        "MainInvoicingContact_FirstName": billing_address.get("firstname", None),
+        "MainInvoicingContact_Civility": billing_address.get("prefix") if billing_address else None,
+        "MainInvoicingContact_Name": billing_address.get("lastname") if billing_address else None,
+        "MainInvoicingContact_FirstName": billing_address.get("firstname") if billing_address else None,
         "MainInvoicingContact_Phone": invoice_phone,
         "MainInvoicingContact_CellPhone": invoice_cell,
         "MainInvoicingContact_Email": invoice_email,
@@ -101,19 +101,19 @@ def generate_customer_payload(record):
         "MainDeliveryAddress_CountryIsoCode": delivery_country,
 
         # Delivery Contact
-        "MainDeliveryContact_Civility": shipping_address.get("prefix", None),
-        "MainDeliveryContact_Name": shipping_address.get("lastname", None),
-        "MainDeliveryContact_FirstName": shipping_address.get("firstname", None),
+        "MainDeliveryContact_Civility": shipping_address.get("prefix") if shipping_address else None,
+        "MainDeliveryContact_Name": shipping_address.get("lastname") if shipping_address else None,
+        "MainDeliveryContact_FirstName": shipping_address.get("firstname") if shipping_address else None,
         "MainDeliveryContact_Phone": delivery_phone,
         "MainDeliveryContact_CellPhone": delivery_cell,
         "MainDeliveryContact_Email": delivery_email,
 
         # Company & Legal
         "IntracommunityVATNumber": billing_address.get("vat_id") if billing_address else None,
-        "SettlementModeId": extract_custom_attribute_value(record["custom_attributes"], "modalite_paiement"),
+        "SettlementModeId": extract_custom_attribute_value(record.get("custom_attributes", []), "modalite_paiement"),
 
         # Id of magento customer
-        "xx_id_customer_magento": record["id"],
+        "xx_id_customer_magento": record.get("id"),
     }
 
     return customer_payload
