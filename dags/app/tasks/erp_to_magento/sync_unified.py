@@ -51,7 +51,7 @@ def sync_unified(**kwargs):
                 cleanup_company(record)
                 raise
     except Exception:
-        logger.error(f"Error in sync_customer_to_magento")
+        logger.error(f"Error in sync_customer_to_magento", exc_info=True)
         send_buffered_alerts(**kwargs)
         raise
 
