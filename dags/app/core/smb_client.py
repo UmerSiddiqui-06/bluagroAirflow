@@ -425,8 +425,8 @@ class _Customer(_SMBBase):
         "MainInvoicingContact_Phone", "MainInvoicingContact_CellPhone", 
         "MainInvoicingContact_Email", 
         "MainInvoicingContact_NaturalPerson", 
-        "MainInvoicingContact_OptIn", "NaturalPerson", "ThirdLanguage", 
-        "AllowUsePersonnalDatas", "SubFamilyId", "IntracommunityVATNumber", 
+        "MainInvoicingContact_OptIn", "NaturalPerson", 
+        "AllowUsePersonnalDatas", "IntracommunityVATNumber", 
         "SettlementModeId", "xx_Seuil_frais_de_port_gratuit_web", "IsCustomerAccount", 
         "xx_company_magento", "ActiveState"
     ]
@@ -435,9 +435,7 @@ class _Customer(_SMBBase):
         "Id": "Code (tiers)",
         "Civility": "Civilité",
         "Name": "Nom",
-        "SubFamilyId": "Code sous-famille client",
         "ActiveState": "Statut",
-        "ThirdLanguage": "Langue",
         "MainInvoicingAddress_Address1": "Adresse 1 (facturation)",
         "MainInvoicingAddress_Address2": "Adresse 2 (facturation)",
         "MainInvoicingAddress_Address3": "Adresse 3 (facturation)",
