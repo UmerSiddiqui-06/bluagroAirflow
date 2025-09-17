@@ -424,12 +424,9 @@ class _Customer(_SMBBase):
         "MainInvoicingContact_Civility", 
         "MainInvoicingContact_Name", "MainInvoicingContact_FirstName", 
         "MainInvoicingContact_Phone", "MainInvoicingContact_CellPhone", 
-        "MainInvoicingContact_Email", 
-        "MainInvoicingContact_NaturalPerson", 
-        "MainInvoicingContact_OptIn", "NaturalPerson", 
-        "AllowUsePersonnalDatas", "IntracommunityVATNumber", 
+        "MainInvoicingContact_Email", "IntracommunityVATNumber", 
         "SettlementModeId", "xx_Seuil_frais_de_port_gratuit_web", 
-        "xx_company_magento", "xx_id_customer_magento"
+        "xx_id_customer_magento"
     ]
 
     DB_KEYS_TO_CSV_KEYS = {
