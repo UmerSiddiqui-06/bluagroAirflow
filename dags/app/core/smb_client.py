@@ -428,15 +428,14 @@ class _Customer(_SMBBase):
         "MainInvoicingContact_NaturalPerson", 
         "MainInvoicingContact_OptIn", "NaturalPerson", 
         "AllowUsePersonnalDatas", "IntracommunityVATNumber", 
-        "SettlementModeId", "xx_Seuil_frais_de_port_gratuit_web", "IsCustomerAccount", 
-        "xx_company_magento", "ActiveState", "id_customer_magento"
+        "SettlementModeId", "xx_Seuil_frais_de_port_gratuit_web", 
+        "xx_company_magento", "id_customer_magento"
     ]
 
     DB_KEYS_TO_CSV_KEYS = {
         "Id": "Code (tiers)",
         "Civility": "Civilité",
         "Name": "Nom",
-        "ActiveState": "Statut",
         "MainInvoicingAddress_Address1": "Adresse 1 (facturation)",
         "MainInvoicingAddress_Address2": "Adresse 2 (facturation)",
         "MainInvoicingAddress_Address3": "Adresse 3 (facturation)",
@@ -467,7 +466,6 @@ class _Customer(_SMBBase):
         "MainDeliveryContact_Email": "E-mail (livraison)",
         "IntracommunityVATNumber": "Numéro de TVA intracommunautaire",
         "SettlementModeId": "Code mode de règlement",
-        "IsCustomerAccount": "Client en compte sur le site E-commerce",
         "id_customer_magento": "id_customer_magento"
     }
 
