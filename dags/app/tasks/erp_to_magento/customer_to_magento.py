@@ -443,7 +443,7 @@ def process_customer(record):
             try:
                 if record.get("xx_id_customer_magento") is not None:
                     cleanup_customer(record)
-                else
+                else:
                     cleanup_company(record)
                 return "success"
             except Exception as e:
