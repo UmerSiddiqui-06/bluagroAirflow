@@ -83,9 +83,9 @@ def generate_customer_payload(record):
         "MainInvoicingAddress_CountryIsoCode": invoice_country,
 
         # Invoicing Contact
-        "MainInvoicingContact_Civility": record.get("prefix", None),
-        "MainInvoicingContact_Name": record.get("lastname", None),
-        "MainInvoicingContact_FirstName": record.get("firstname", None),
+        "MainInvoicingContact_Civility": billing_address.get("prefix", None),
+        "MainInvoicingContact_Name": billing_address.get("lastname", None),
+        "MainInvoicingContact_FirstName": billing_address.get("firstname", None),
         "MainInvoicingContact_Phone": invoice_phone,
         "MainInvoicingContact_CellPhone": invoice_cell,
         "MainInvoicingContact_Email": invoice_email,
@@ -101,9 +101,9 @@ def generate_customer_payload(record):
         "MainDeliveryAddress_CountryIsoCode": delivery_country,
 
         # Delivery Contact
-        "MainDeliveryContact_Civility": record.get("prefix", None),
-        "MainDeliveryContact_Name": record.get("lastname", None),
-        "MainDeliveryContact_FirstName": record.get("firstname", None),
+        "MainDeliveryContact_Civility": shipping_address.get("prefix", None),
+        "MainDeliveryContact_Name": shipping_address.get("lastname", None),
+        "MainDeliveryContact_FirstName": shipping_address.get("firstname", None),
         "MainDeliveryContact_Phone": delivery_phone,
         "MainDeliveryContact_CellPhone": delivery_cell,
         "MainDeliveryContact_Email": delivery_email,
