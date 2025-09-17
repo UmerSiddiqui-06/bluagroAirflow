@@ -426,7 +426,7 @@ class _Customer(_SMBBase):
         "MainInvoicingContact_Email", "MainInvoicingContact_Function", 
         "MainInvoicingContact_Department", "MainInvoicingContact_NaturalPerson", 
         "MainInvoicingContact_OptIn", "NaturalPerson", "ThirdLanguage", 
-        "AllowUsePersonnalDatas", "Siren", "SubFamilyId", "IntracommunityVATNumber", 
+        "AllowUsePersonnalDatas", "SubFamilyId", "IntracommunityVATNumber", 
         "SettlementModeId", "xx_Seuil_frais_de_port_gratuit_web", "IsCustomerAccount", 
         "xx_company_magento", "ActiveState"
     ]
@@ -470,7 +470,6 @@ class _Customer(_SMBBase):
         "MainDeliveryContact_Phone": "Téléphone fixe (livraison)",
         "MainDeliveryContact_CellPhone": "Téléphone portable (livraison)",
         "MainDeliveryContact_Email": "E-mail (livraison)",
-        "Siren": "Siren",
         "IntracommunityVATNumber": "Numéro de TVA intracommunautaire",
         "SettlementModeId": "Code mode de règlement",
         "IsCustomerAccount": "Client en compte sur le site E-commerce"
