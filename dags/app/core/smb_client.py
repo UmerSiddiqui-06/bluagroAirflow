@@ -363,10 +363,180 @@ class _Address(_SMBBase):
             logger.error(f"Failed to sync address Id {entry.get('Id', 'UNKNOWN')}: {e}")
             raise
 
+class _Customer(_SMBBase):
+    CSV_KEYS = [
+        "Code (tiers)", "Civilité", "Nom", "Code Famille", "Libellé", 
+        "Code sous-famille client", "Libellé sous-famille client", "Statut", 
+        "Langue", "Adresse 1 (facturation)", "Adresse 2 (facturation)", 
+        "Adresse 3 (facturation)", "Adresse 4 (facturation)", "Code postal (facturation)", 
+        "Ville (facturation)", "Département (facturation)", "Code Pays (facturation)", 
+        "Site Web (facturation)", "Civilité (contact) (facturation)", 
+        "Nom (contact) (facturation)", "Prénom (facturation)", "Fonction (facturation)", 
+        "Service/Bureau (facturation)", "Téléphone fixe (facturation)", 
+        "Téléphone portable (facturation)", "Fax (facturation)", "E-mail (facturation)", 
+        "Civilité (adresse) (livraison)", "Nom (adresse) (livraison)", 
+        "Adresse 1 (livraison)", "Adresse 2 (livraison)", "Adresse 3 (livraison)", 
+        "Adresse 4 (livraison)", "Code postal (livraison)", "Ville (livraison)", 
+        "Département (livraison)", "Code Pays (livraison)", "Site Web (livraison)", 
+        "Civilité (contact) (livraison)", "Nom (contact) (livraison)", 
+        "Prénom (livraison)", "Fonction (livraison)", "Service/Bureau (livraison)", 
+        "Téléphone fixe (livraison)", "Téléphone portable (livraison)", 
+        "Fax (livraison)", "E-mail (livraison)", "Compte comptable", "% remise", 
+        "Code mode de règlement", "Siren", "Nic", "Siret", "Code NAF", 
+        "Numéro de TVA intracommunautaire", "Libellé du mode règlement", 
+        "Libellé du code NAF", "Est la banque principale", "Libellé de la banque", 
+        "Code pays de la banque", "Domiciliation 1 de la banque", 
+        "Domiciliation 2 de la banque", "Domiciliation 3 de la banque", "RIB / BBAN", 
+        "BIC", "IBAN", "Groupe 1", "Libellé du groupe 1", "Groupe 2", 
+        "Libellé du groupe 2", "Code de la catégorie tarifaire", 
+        "Libellé de la catégorie tarifaire", "Code commercial/collaborateur", 
+        "Nom du commercial/collaborateur", "Prénom du commercial/collaborateur", 
+        "% Remise 2", "% escompte", "Code ISO devise", "Tiers à facturer", 
+        "Code tiers payeur", "Date de dernière facturation", "Frais de facturation", 
+        "Taux de TVA frais de facturation", "Titulaire du compte de la banque", 
+        "Référence unique du mandat SEPA", "Date de signature du mandat SEPA", 
+        "Séquence de présentation SEPA", "Type de tiers", "Facturation TTC", 
+        "Code frais de port", "Client en compte sur le site E-commerce", 
+        "Type d'envoi des contacts sur le web", "Réservation de stock automatique", 
+        "Compte client douteux", "% acompte", "Référence de l'acheteur / Code service", 
+        "Nom - Raison sociale du siège social", "Adresse du siège social", 
+        "Adresse du siège social 1", "Adresse du siège social 2", 
+        "Adresse du siège social 3", "Code postal du siège social", 
+        "Ville du siège social", "Département du siège social", "Code Pays du siège social"
+    ]
+
+    DB_KEYS = [
+        "sysCreatedDate", "sysCreatedUser", "sysModifiedDate", "sysModifiedUser", 
+        "Id", "Civility", "Name", "UseInvoicingAddressAsDeliveryAddress", 
+        "UseInvoicingContactAsDeliveryContact", "MainDeliveryAddress_Address1", 
+        "MainDeliveryAddress_Address2", "MainDeliveryAddress_Address3", 
+        "MainDeliveryAddress_Address4", "MainDeliveryAddress_ZipCode", 
+        "MainDeliveryAddress_City", "MainDeliveryAddress_State", 
+        "MainDeliveryAddress_CountryIsoCode", "MainInvoicingAddress_Address1", 
+        "MainInvoicingAddress_Address2", "MainInvoicingAddress_Address3", 
+        "MainInvoicingAddress_Address4", "MainInvoicingAddress_ZipCode", 
+        "MainInvoicingAddress_City", "MainInvoicingAddress_State", 
+        "MainInvoicingAddress_CountryIsoCode", "MainDeliveryContact_Civility", 
+        "MainDeliveryContact_Name", "MainDeliveryContact_FirstName", 
+        "MainDeliveryContact_Phone", "MainDeliveryContact_CellPhone", 
+        "MainDeliveryContact_Email", "MainDeliveryContact_Function", 
+        "MainDeliveryContact_Department", "MainInvoicingContact_Civility", 
+        "MainInvoicingContact_Name", "MainInvoicingContact_FirstName", 
+        "MainInvoicingContact_Phone", "MainInvoicingContact_CellPhone", 
+        "MainInvoicingContact_Email", "MainInvoicingContact_Function", 
+        "MainInvoicingContact_Department", "MainInvoicingContact_NaturalPerson", 
+        "MainInvoicingContact_OptIn", "NaturalPerson", "ThirdLanguage", 
+        "AllowUsePersonnalDatas", "Siren", "SubFamilyId", "IntracommunityVATNumber", 
+        "SettlementModeId", "xx_Seuil_frais_de_port_gratuit_web", "IsCustomerAccount", 
+        "xx_company_magento", "ActiveState"
+    ]
+
+    DB_KEYS_TO_CSV_KEYS = {
+        "Id": "Code (tiers)",
+        "Civility": "Civilité",
+        "Name": "Nom",
+        "SubFamilyId": "Code sous-famille client",
+        "ActiveState": "Statut",
+        "ThirdLanguage": "Langue",
+        "MainInvoicingAddress_Address1": "Adresse 1 (facturation)",
+        "MainInvoicingAddress_Address2": "Adresse 2 (facturation)",
+        "MainInvoicingAddress_Address3": "Adresse 3 (facturation)",
+        "MainInvoicingAddress_Address4": "Adresse 4 (facturation)",
+        "MainInvoicingAddress_ZipCode": "Code postal (facturation)",
+        "MainInvoicingAddress_City": "Ville (facturation)",
+        "MainInvoicingAddress_State": "Département (facturation)",
+        "MainInvoicingAddress_CountryIsoCode": "Code Pays (facturation)",
+        "MainInvoicingContact_Civility": "Civilité (contact) (facturation)",
+        "MainInvoicingContact_Name": "Nom (contact) (facturation)",
+        "MainInvoicingContact_FirstName": "Prénom (facturation)",
+        "MainInvoicingContact_Function": "Fonction (facturation)",
+        "MainInvoicingContact_Department": "Service/Bureau (facturation)",
+        "MainInvoicingContact_Phone": "Téléphone fixe (facturation)",
+        "MainInvoicingContact_CellPhone": "Téléphone portable (facturation)",
+        "MainInvoicingContact_Email": "E-mail (facturation)",
+        "MainDeliveryAddress_Address1": "Adresse 1 (livraison)",
+        "MainDeliveryAddress_Address2": "Adresse 2 (livraison)",
+        "MainDeliveryAddress_Address3": "Adresse 3 (livraison)",
+        "MainDeliveryAddress_Address4": "Adresse 4 (livraison)",
+        "MainDeliveryAddress_ZipCode": "Code postal (livraison)",
+        "MainDeliveryAddress_City": "Ville (livraison)",
+        "MainDeliveryAddress_State": "Département (livraison)",
+        "MainDeliveryAddress_CountryIsoCode": "Code Pays (livraison)",
+        "MainDeliveryContact_Civility": "Civilité (contact) (livraison)",
+        "MainDeliveryContact_Name": "Nom (contact) (livraison)",
+        "MainDeliveryContact_FirstName": "Prénom (livraison)",
+        "MainDeliveryContact_Function": "Fonction (livraison)",
+        "MainDeliveryContact_Department": "Service/Bureau (livraison)",
+        "MainDeliveryContact_Phone": "Téléphone fixe (livraison)",
+        "MainDeliveryContact_CellPhone": "Téléphone portable (livraison)",
+        "MainDeliveryContact_Email": "E-mail (livraison)",
+        "Siren": "Siren",
+        "IntracommunityVATNumber": "Numéro de TVA intracommunautaire",
+        "SettlementModeId": "Code mode de règlement",
+        "IsCustomerAccount": "Client en compte sur le site E-commerce"
+    }
+
+    CSV_FILE = os.getenv('SMB_CUSTOMER_CSV', 'customer.csv')
+    SHARE = os.getenv('SMB_CUSTOMER_SHARE', '')
+
+    @classmethod
+    def sync(cls, entry: Dict[str, Any]) -> str:
+        try:
+            """Sync an entry and return the operation result"""
+            cls._ensure_initialized()
+            
+            # Convert entry Id to string for comparison
+            entry_id_str = str(entry["Id"])
+            
+            existing_record = ERPDatabaseClient.Customer.get_by_id(entry["Id"])
+            if existing_record:
+                # Convert all values to string for consistent comparison
+                existing_record = {k: str(v) if v is not None else None for k, v in existing_record.items()}
+
+            result = "Skipped"
+            if not existing_record:
+                logger.info(f"Customer {entry_id_str} not found, creating new record")
+                # Convert all entry values to string for storage
+                synced_record = {key: str(entry.get(key)) if entry.get(key) is not None else None for key in cls.DB_KEYS}
+                result = "Created"
+            else:
+                logger.info(f"Customer {entry_id_str} found, checking for updates")
+                is_modified = False
+                # Convert entry values to string for consistent comparison
+                entry_str = {k: str(v) if v is not None else None for k, v in entry.items()}
+                
+                for field in cls.DB_KEYS:
+                    if field in entry_str and entry_str[field] is not None:
+                        csv_value = existing_record.get(field)
+                        entry_value = entry_str[field]
+                        
+                        # Handle None values and string comparison
+                        if csv_value != entry_value:
+                            logger.info(f"Data difference found for field {field} - erp value:{csv_value} vs magento value:{entry_value}")
+                            is_modified = True
+                
+                if not is_modified:
+                    return result
+                
+                result = "Updated"
+                synced_record = {
+                    key: entry_str.get(key) if entry_str.get(key) is not None else existing_record.get(key)
+                    for key in cls.DB_KEYS
+                }
+
+            # Update in-memory data
+            # Add new/updated record
+            cls._data = pd.concat([cls._data, pd.DataFrame([synced_record])], ignore_index=True)
+            
+            return result
+        except Exception as e:
+            logger.error(f"Failed to sync customer Id {entry.get('Id', 'UNKNOWN')}: {e}")
+            raise
 class SMBClient:
     Contact = _Contact
     Address = _Address
     ThirdReference = _ThirdReference
+    Customer = _Customer  # Add this line
 
     @staticmethod
     def _generate_timestamped_filename(base_filename: str) -> str:
@@ -379,4 +549,5 @@ class SMBClient:
         cls.Contact.flush()
         cls.ThirdReference.flush()
         cls.Address.flush()
+        cls.Customer.flush()  # Add this line
         logger.info("All data flushed to SMB")
