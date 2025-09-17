@@ -126,7 +126,6 @@ def generate_customer_payload(record):
         # Id of magento customer
         "xx_id_customer_magento": record.get("id"),
     }
-
     return customer_payload
 
 def generate_contact_entry(record):
@@ -253,7 +252,7 @@ def sync_customer_to_erp(**kwargs):
                                 
                 logger.info(f"=================================================================================================")
             except Exception:
-                logger.error(f"❌ Error processing customer {customer['id']}")
+                logger.error(f"❌ Error processing customer {customer['id']}", exc_info=True)
                 raise
 
     except Exception:
