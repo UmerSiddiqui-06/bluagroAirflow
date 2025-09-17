@@ -197,13 +197,13 @@ def generate_customer_as_contact_payload(record):
         "value": str(record["Id"])
     })
 
-    # Parse "Name" field into prefix, firstname, lastname
-    prefix, firstname, lastname = None, None, None
+    # Parse "Name" field  firstname, lastname
+    firstname, lastname = None, None
     if record.get("Name"):
         try:
             parts = record["Name"].split("|")
-            if len(parts) >= 3:
-                prefix, firstname, lastname = parts[0], parts[1], parts[2]
+            if len(parts) >= 2:
+                firstname, lastname = parts[0], parts[1]
             else:
                 logger.warning(f"Unexpected Name format for customer {record['Id']}: {record['Name']}")
         except Exception as e:
@@ -218,6 +218,7 @@ def generate_customer_as_contact_payload(record):
     require(email, "email", error_log)
     require(firstname, "firstname", error_log)
     require(lastname, "lastname", error_log)
+    prefix = record.get("Civility")
     require(prefix, "prefix", error_log)
 
     # If there are any errors, log them all and raise exception
