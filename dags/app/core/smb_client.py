@@ -402,7 +402,8 @@ class _Customer(_SMBBase):
         "Nom - Raison sociale du siège social", "Adresse du siège social", 
         "Adresse du siège social 1", "Adresse du siège social 2", 
         "Adresse du siège social 3", "Code postal du siège social", 
-        "Ville du siège social", "Département du siège social", "Code Pays du siège social"
+        "Ville du siège social", "Département du siège social", "Code Pays du siège social",
+        "id_customer_magento"
     ]
 
     DB_KEYS = [
@@ -428,7 +429,7 @@ class _Customer(_SMBBase):
         "MainInvoicingContact_OptIn", "NaturalPerson", 
         "AllowUsePersonnalDatas", "IntracommunityVATNumber", 
         "SettlementModeId", "xx_Seuil_frais_de_port_gratuit_web", "IsCustomerAccount", 
-        "xx_company_magento", "ActiveState"
+        "xx_company_magento", "ActiveState", "id_customer_magento"
     ]
 
     DB_KEYS_TO_CSV_KEYS = {
@@ -466,7 +467,8 @@ class _Customer(_SMBBase):
         "MainDeliveryContact_Email": "E-mail (livraison)",
         "IntracommunityVATNumber": "Numéro de TVA intracommunautaire",
         "SettlementModeId": "Code mode de règlement",
-        "IsCustomerAccount": "Client en compte sur le site E-commerce"
+        "IsCustomerAccount": "Client en compte sur le site E-commerce",
+        "id_customer_magento": "id_customer_magento"
     }
 
     CSV_FILE = os.getenv('SMB_CUSTOMER_CSV', 'customer.csv')
