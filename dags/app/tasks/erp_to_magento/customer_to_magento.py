@@ -266,7 +266,7 @@ def generate_customer_as_shipping_address_payload(record):
     # ------------------- Magento Customer -------------------
     magento_customer = None
     try:
-        magento_customer = MagentoAPIClient.Customer.get_by_id_contact_ebp(record["xx_id_customer_magento"])
+        magento_customer = MagentoAPIClient.Customer.get_by_id(record["xx_id_customer_magento"])
     except ValueError:
         pass
     require(magento_customer, "customer_id", error_log)
