@@ -442,7 +442,8 @@ def process_customer(record):
         if record["xx_company_magento"] == 0 or record["ActiveState"] != 0:
             try:
                 if record.get("xx_id_customer_magento") is not None:
-                    cleanup_customer(record)
+                    MagentoAPIClient.Customer.delete(record["xx_id_customer_magento"])
+                    logger.info(f"✅ Deleted customer-as-contact for disabled customer Id: {record['Id
                 else:
                     cleanup_company(record)
                 return "success"
